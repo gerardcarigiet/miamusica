@@ -20,7 +20,7 @@
     "react-dom": "^18.2.0",
     "tailwind-merge": "^2.2.1",
     "three": "^0.186.0",
-    "zustand": "^4.5.0"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@types/node": "^20.11.16",

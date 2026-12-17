@@ -7,8 +7,6 @@ import { useUploadStore } from '@/store/useUploadStore';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import {
   useImportQueueStore,
-  isUrlImportJob,
-  isActiveImportStatus,
   ImportQueueJob,
 } from '@/store/useImportQueueStore';
 import { isNativeIosApp } from '@/lib/platform';
@@ -133,12 +131,6 @@ export default function ImportPage() {
   } = useImportQueueStore();
   const [activeTab, setActiveTab] = useState<'file' | 'cd'>('file');
   const [isIosNative, setIsIosNative] = useState(false);
-
-  const ytQueueJobs = allQueueJobs.filter(isUrlImportJob);
-  const ytActiveQueueCount = ytQueueJobs.filter((j) => isActiveImportStatus(j.status)).length;
-  const ytFinishedOrErrorCount = ytQueueJobs.filter(
-    (j) => j.status === 'completed' || j.status === 'error' || j.status === 'skipped'
-  ).length;
 
   useEffect(() => {
     setIsIosNative(isNativeIosApp());

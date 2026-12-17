@@ -161,7 +161,6 @@ interface HealthData {
   missing_files: number;
   audio_storage_mb: number;
   cover_storage_mb: number;
-  pending_worker_jobs: number;
   is_docker: boolean;
   backups?: BackupInfo[];
 }

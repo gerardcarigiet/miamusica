@@ -30,8 +30,6 @@ GEM_MIN_QUIET_DAYS = 30
 IMPRESSION_COOLDOWN_DAYS = 7
 IMPRESSION_RETENTION_DAYS = 30
 
-_YT_RESOLVE_CACHE: Dict[str, str] = {}
-
 _GENERIC_ARTISTS = {
     "",
     "unknown",
@@ -124,51 +122,6 @@ def _is_generic_artist(artist: Optional[str]) -> bool:
 
 def _is_generic_genre(genre: Optional[str]) -> bool:
     return _norm(genre) in _GENERIC_GENRES
-
-
-@router.get("/resolve-youtube")
-def resolve_youtube_video(
-    q: str = Query(..., min_length=2, max_length=200),
-    current_user: User = Depends(get_current_user),
-):
-    """Resolves the top YouTube video_id for a song query so the app can play it inline via official embed."""
-    clean_q = q.strip()
-    cache_key = clean_q.lower()
-    if cache_key in _YT_RESOLVE_CACHE:
-        vid = _YT_RESOLVE_CACHE[cache_key]
-        return {"video_id": vid, "embed_url": f"https://www.youtube-nocookie.com/embed/{vid}?autoplay=1&rel=0"}
-
-    video_id: Optional[str] = None
-
-    # 1. Fast direct YouTube search page parse (no API key required)
-    try:
-        res = requests.get(
-            f"https://www.youtube.com/results?search_query={requests.utils.quote(clean_q)}",
-            headers={
-                "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-                "Accept-Language": "de-CH,de;q=0.9,en;q=0.8",
-            },
-            timeout=6,
-        )
-        if res.status_code == 200:
-            match = re.search(r'"videoRenderer":\{"videoId":"([0-9A-Za-z_-]{11})"', res.text)
-            if not match:
-                match = re.search(r'"videoId":"([0-9A-Za-z_-]{11})"', res.text)
-            if match:
-                video_id = match.group(1)
-    except Exception:
-        pass
-
-    if video_id:
-        if len(_YT_RESOLVE_CACHE) > 500:
-            _YT_RESOLVE_CACHE.clear()
-        _YT_RESOLVE_CACHE[cache_key] = video_id
-        return {
-            "video_id": video_id,
-            "embed_url": f"https://www.youtube-nocookie.com/embed/{video_id}?autoplay=1&rel=0",
-        }
-
-    return {"video_id": None, "embed_url": None}
 
 
 def _track_to_rec(track: Track, reason: str) -> RecommendationItem:

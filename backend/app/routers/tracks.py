@@ -742,7 +742,7 @@ async def identify_track_metadata(
         except Exception as se:
             print(f"Shazam AI recognition pipeline error: {se}")
 
-    # STAGE 2: ImportJob original YouTube title recovery if generic
+    # STAGE 2: ImportJob original title recovery if generic
     if not found and is_generic_metadata(track.title, track.artist):
         job = session.exec(select(ImportJob).where(ImportJob.track_id == track.id)).first()
         if job and job.title and not is_generic_metadata(job.title, job.artist or ""):

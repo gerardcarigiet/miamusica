@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
-import { X, Tv, Film, ExternalLink, Sparkles, Loader2 } from 'lucide-react';
+import { X, Tv, Film, ExternalLink, Sparkles } from 'lucide-react';
 import { Track } from '@/types';
 import { usePlayerStore } from '@/store/usePlayerStore';
 
@@ -27,8 +26,6 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
 }) => {
   const { isPlaying, togglePlay } = usePlayerStore();
   const [activeTab, setActiveTab] = useState<'youtube' | 'local'>('youtube');
-  const [resolvedYoutubeId, setResolvedYoutubeId] = useState<string | null>(null);
-  const [resolving, setResolving] = useState(false);
 
   const directYoutubeId = track ? extractYouTubeId(track.youtube_url) || extractYouTubeId(track.title) : null;
   const isVideoFormat = track ? ['mp4', 'webm'].includes(track.file_format?.toLowerCase()) : false;
@@ -42,45 +39,9 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     }
   }, [isOpen]);
 
-  useEffect(() => {
-    if (!isOpen || !track) {
-      setResolvedYoutubeId(null);
-      setResolving(false);
-      return;
-    }
-    if (directYoutubeId || isVideoFormat) {
-      setResolvedYoutubeId(directYoutubeId);
-      setResolving(false);
-      return;
-    }
-    let cancelled = false;
-    setResolving(true);
-    setResolvedYoutubeId(null);
-    const query = `${track.artist || ''} - ${track.title || ''}`.trim();
-    axios
-      .get('/api/recommendations/resolve-youtube', {
-        params: { q: query },
-        withCredentials: true,
-      })
-      .then((res) => {
-        if (!cancelled) {
-          setResolvedYoutubeId(res.data?.video_id || null);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setResolvedYoutubeId(null);
-      })
-      .finally(() => {
-        if (!cancelled) setResolving(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, track?.id, track?.title, track?.artist, directYoutubeId, isVideoFormat]);
-
   if (!isOpen || !track) return null;
 
-  const youtubeId = directYoutubeId || resolvedYoutubeId;
+  const youtubeId = directYoutubeId;
 
   return (
     <div className="fixed inset-0 bg-black/90 backdrop-blur-lg flex items-center justify-center z-50 p-3 sm:p-6 animate-in fade-in duration-200">
@@ -141,14 +102,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
 
         {/* Player Window */}
         <div className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-purple-500/30 shadow-2xl">
-          {resolving ? (
-            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-3">
-              <Loader2 className="w-9 h-9 text-cyan-400 animate-spin" />
-              <p className="text-xs text-cyan-200 font-bold">
-                Lade YouTube-Video für „{track.title}“...
-              </p>
-            </div>
-          ) : youtubeId && (activeTab === 'youtube' || !isVideoFormat) ? (
+          {youtubeId && (activeTab === 'youtube' || !isVideoFormat) ? (
             <iframe
               src={`https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0`}
               title={track.title}

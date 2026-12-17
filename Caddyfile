@@ -1,0 +1,48 @@
+:80 {
+    # Komprimierung für JSON, HTML, JS & CSS (spart ~75-85% Bandbreite)
+    encode zstd gzip
+
+    # Defense-in-depth Security Headers für alle Routen (API + Frontend)
+    header {
+        -Server
+        -X-Powered-By
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+        Permissions-Policy "geolocation=(), camera=(self), microphone=(self)"
+        X-Robots-Tag "noindex, nofollow, noarchive"
+        Cross-Origin-Opener-Policy "same-origin"
+    }
+
+    # Erlaubt Uploads bis 250 MB
+    request_body {
+        max_size 250MB
+    }
+
+    # API und Streaming zum Backend
+    handle /api/* {
+        reverse_proxy backend:8000 {
+            # Wichtig für Range Requests und Audio Pufferung
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+        }
+    }
+
+    # Subsonic REST API (Apple CarPlay & Android Auto Apps)
+    handle /rest/* {
+        reverse_proxy backend:8000 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+        }
+    }
+
+    # Statische Cover-Bilder
+    handle /covers/* {
+        reverse_proxy backend:8000
+    }
+
+    # Frontend UI
+    handle {
+        reverse_proxy frontend:3000
+    }
+}

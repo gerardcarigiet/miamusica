@@ -1,0 +1,112 @@
+name: Build & Release MiaMusica Desktop (macOS, Windows, Linux)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: macos-arm64
+            cmd: npm run dist:mac
+          - os: windows-latest
+            name: windows-x64
+            cmd: npm run dist:win
+          - os: ubuntu-latest
+            name: linux-x64
+            cmd: npm run dist:linux
+
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build desktop installer (signed macOS if CSC_LINK secret is set)
+        if: matrix.os == 'macos-latest'
+        shell: bash
+        run: |
+          if [ -n "${CSC_LINK:-}" ]; then
+            echo "Building signed & notarized macOS installer..."
+            npm run dist:mac -- -c.mac.notarize=true
+          else
+            echo "Building unsigned macOS installer..."
+            CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:mac
+          fi
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
+      - name: Build desktop installer (Windows / Linux)
+        if: matrix.os != 'macos-latest'
+        run: ${{ matrix.cmd }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: miamusica-desktop-${{ matrix.name }}
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/*.exe
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+          if-no-files-found: ignore
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          body: |
+            ## 🎵 MiaMusica Desktop Hub (macOS, Windows & Linux)
+
+            **Downloads:**
+            - **macOS (Apple Silicon):** `*.dmg` *(beim ersten Start ggf. Rechtsklick → Öffnen)*
+            - **Windows:** `*.exe` *(beim ersten Start ggf. «Weitere Informationen → Trotzdem ausführen»)*
+            - **Linux:** `*.AppImage` oder `*.deb`
+
+            **Highlights:**
+            - Local-First 3-Wege-Startbildschirm (Lokal / Family Cloud / Eigener Server)
+            - Auto-Watch-Folder mit verschlüsseltem HTTPS-Delta-Sync
+            - Nativer Audio-CD-Ripper & Stapelmodus (macOS CoreAudio / FFmpeg)
+            - Menüleisten-/Tray-Icon & globale Medientasten
+          files: |
+            release-files/*.dmg
+            release-files/*.exe
+            release-files/*.AppImage
+            release-files/*.deb

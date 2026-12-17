@@ -1,0 +1,390 @@
+{
+  "name": "DJ Allegra",
+  "subtitle": "Jukebox-Guide & Schnellhilfe",
+  "footerNote": "100 % lokal im Browser · keine Cloud-KI · nichts wird gespeichert",
+  "greetingBody": "Ich bin **DJ Allegra** — dein schneller, lokaler Guide für MiaMusica.\n\nFrag mich zu **Setup, CD-/Vinyl-Import, CarPlay, Kosten, Datenschutz** oder **Vergleichen** — oder wähl direkt ein Thema:",
+  "starterChips": [
+    { "label": "🧭 Welches Setup passt?", "action": "startWizard" },
+    { "label": "💿 CDs & Vinyl", "intent": "cd_vinyl_import" },
+    { "label": "🚗 CarPlay einrichten", "intent": "carplay_setup" },
+    { "label": "🆚 Vs. Navidrome & Spotify", "intent": "comparison" },
+    { "label": "💰 Kosten & Lizenz", "intent": "pricing_beta" },
+    { "label": "🏔 Herkunft & 70/30-Topf", "intent": "origin_support" }
+  ],
+  "wizard": {
+    "step1": {
+      "text": "Gern! Zwei kurze Fragen, dann nenne ich dir den passenden Weg.\n\n**1/2 · Wo möchtest du deine Musik hauptsächlich hören?**",
+      "options": [
+        { "label": "🏠 Nur auf meinem Computer", "result": "local" },
+        { "label": "👨‍👩‍👧‍👦 Familie, Handy & Auto", "next": "step2" }
+      ]
+    },
+    "step2": {
+      "text": "**2/2 · Möchtest du selbst einen Server betreiben (Docker / NAS / VPS) — oder lieber fixfertig?**",
+      "options": [
+        { "label": "☁️ Lieber fixfertig ohne Technik", "result": "cloud" },
+        { "label": "🔧 Eigener Server / NAS", "result": "docker" }
+      ]
+    },
+    "results": {
+      "local": {
+        "text": "Perfekt für dich: **🏠 Lokal starten (Desktop-App)**.\n\nInstalliere einfach die App für **macOS, Windows oder Linux**, leg eine CD ein oder wähl deinen Musikordner — ganz ohne Konto, ohne Server und ohne Cloud.",
+        "actions": [
+          { "type": "link", "label": "⬇️ Desktop-App laden", "url": "https://github.com/gerardcarigiet/miamusica/releases/latest", "primary": true },
+          { "type": "scrollTo", "label": "Alle 3 Wege ansehen", "target": "#starten" }
+        ],
+        "followUps": [
+          { "label": "💿 Wie importiere ich CDs?", "intent": "cd_vinyl_import" },
+          { "label": "💰 Kostet das etwas?", "intent": "pricing_beta" }
+        ]
+      },
+      "cloud": {
+        "text": "Ideal für dich: **☁️ Family Cloud (CH/EU · Open Beta)**.\n\nDu bekommst in ca. 30 Sekunden deine eigene, isolierte Familien-Mediathek — inkl. Backups, QR-Einladung & CarPlay, komplett ohne eigene Server-Wartung. In der **Open Beta** aktuell kostenlos testbar.",
+        "actions": [
+          { "type": "link", "label": "🚀 Family Cloud starten", "url": "https://app.miamusica.io/signup", "primary": true },
+          { "type": "scrollTo", "label": "Alle 3 Wege ansehen", "target": "#starten" }
+        ],
+        "followUps": [
+          { "label": "💰 Was kostet es nach der Beta?", "intent": "pricing_beta" },
+          { "label": "🚗 CarPlay einrichten", "intent": "carplay_setup" }
+        ]
+      },
+      "docker": {
+        "text": "Stark — dann ist **🔧 Eigener Server / NAS (Docker)** genau dein Ding.\n\nIn 3 Befehlen läuft MiaMusica auf deinem VPS, Homeserver oder NAS — 100 % Open Source (AGPL-3.0), dauerhaft kostenlos und mit voller Subsonic-API für CarPlay.",
+        "actions": [
+          { "type": "copyDocker", "label": "📋 Docker-Befehle kopieren", "primary": true },
+          { "type": "link", "label": "GitHub & Anleitung", "url": "https://github.com/gerardcarigiet/miamusica" }
+        ],
+        "followUps": [
+          { "label": "🚗 CarPlay einrichten", "intent": "carplay_setup" },
+          { "label": "🆚 Vs. Navidrome / Jellyfin", "intent": "comparison" }
+        ]
+      }
+    }
+  },
+  "escalation": {
+    "email": "allegra@miamusica.io",
+    "subjectPrefix": "MiaMusica Frage: ",
+    "githubIssues": "https://github.com/gerardcarigiet/miamusica/issues/new"
+  },
+  "fallback": {
+    "text": "Hmm, zu dieser konkreten Frage habe ich leider noch keine Platte im Regal.\n\nVielleicht passt eines dieser Themen — oder schreib uns direkt (ich fülle dir die E-Mail schon sauber vor):",
+    "nearMissText": "Ganz sicher bin ich mir nicht — **meintest du vielleicht eines dieser Themen?**\n\nSonst schreib uns gern direkt, ich fülle dir die E-Mail schon vor:",
+    "actions": [
+      { "type": "mailto", "label": "✉️ E-Mail an Support", "primary": true },
+      { "type": "link", "label": "🐛 GitHub Issue öffnen", "url": "https://github.com/gerardcarigiet/miamusica/issues/new" }
+    ],
+    "followUps": [
+      { "label": "🧭 Welches Setup passt?", "action": "startWizard" },
+      { "label": "🛠 Häufige Probleme", "intent": "troubleshooting" },
+      { "label": "💰 Kosten & Lizenz", "intent": "pricing_beta" }
+    ]
+  },
+  "intents": [
+    {
+      "id": "greeting",
+      "title": "👋 Begrüssung & Start",
+      "noFeedback": true,
+      "keywords": ["hallo", "hi", "hey", "allegra", "gruezi", "gruetzi", "moin", "servus", "guten tag", "guten abend", "guten morgen", "hoi", "sali", "bun di", "buna saira"],
+      "text": "Allegra und willkommen im Studio! Schön, dass du vorbeischaust.\n\nWomit kann ich dir helfen — ein schneller Überblick, der Setup-Berater oder eine konkrete Frage?",
+      "followUps": [
+        { "label": "🧭 Welches Setup passt?", "action": "startWizard" },
+        { "label": "🎵 Was ist MiaMusica?", "intent": "what_is" },
+        { "label": "🎰 Wurlitzer-Skin testen", "intent": "try_wurlitzer" }
+      ]
+    },
+    {
+      "id": "who_are_you",
+      "title": "🎧 Wer ist DJ Allegra?",
+      "keywords": ["wer bist du", "bist du eine ki", "bist du ki", "chatbot", "wie funktionierst du", "echter mensch", "roboter", "bot", "ai bot", "ueber dich", "openai", "chatgpt", "gemini"],
+      "text": "Ehrlich gesagt: **Ich bin keine Cloud-KI** — und genau darauf bin ich stolz.\n\nIch bin ein kleines, **100 % lokales Programm direkt in deinem Browser**. Kein externer Server liest mit, deine Eingaben werden nirgends gespeichert, und ich erfinde keine Antworten. Wenn ich etwas nicht weiss, gebe ich es offen zu und bereite dir eine E-Mail an `allegra@miamusica.io` vor.",
+      "followUps": [
+        { "label": "🔒 Datenschutz & Privacy", "intent": "privacy_cloud" },
+        { "label": "🏔 Herkunft & Graubünden", "intent": "origin_support" }
+      ]
+    },
+    {
+      "id": "what_is",
+      "title": "🎵 Was ist MiaMusica?",
+      "keywords": ["was ist miamusica", "was ist das", "erklaer", "erklaerung", "ueberblick", "features", "funktionen", "was kann", "wofuer", "zweck"],
+      "text": "**MiaMusica** ist dein privates **Family Hi-Fi Studio** — eine kostenlose, selbstgehostete Alternative zu Spotify für deine **eigene** Musiksammlung.\n\nHighlights: Retro-Wurlitzer-Jukebox, direkter **CD-, MP3-CD- & Vinyl-Import**, lokale BPM-/Tonart-/Stimmungs-Analyse (ohne Cloud-KI), Familien-Funktionen (Musik-Tagebuch, Listen Together) und **Apple CarPlay / Android Auto**.",
+      "actions": [
+        { "type": "scrollTo", "label": "✨ Highlights ansehen", "target": "#highlights" },
+        { "type": "setSkin", "label": "🎰 Wurlitzer testen", "skin": "wurlitzer" }
+      ],
+      "followUps": [
+        { "label": "🧭 Welches Setup passt?", "action": "startWizard" },
+        { "label": "🆚 Vs. Navidrome & Spotify", "intent": "comparison" }
+      ]
+    },
+    {
+      "id": "setup_wizard",
+      "title": "🧭 Setup-Berater (2 Fragen)",
+      "noFeedback": true,
+      "keywords": ["welches setup", "wie starten", "einstieg", "anfangen", "beginnen", "beratung", "was passt", "empfehlung", "wie funktioniert der start", "einrichten", "welcher weg"],
+      "action": "startWizard"
+    },
+    {
+      "id": "pricing_beta",
+      "title": "💰 Kosten, Open Beta & Abo",
+      "keywords": ["kosten", "kostet", "preis", "preise", "gratis", "kostenlos", "abo", "beta", "open beta", "chf", "euro", "zahlen", "bezahlen", "freemium", "teuer", "kreditkarte"],
+      "text": "Aktuell in der **Open Beta** ist **alles komplett kostenlos** — ohne Kreditkarte.\n\n**Nach der Open Beta:**\n• **Desktop-App & Self-Hosting (Docker):** dauerhaft kostenlos & Open Source (AGPL-3.0).\n• **Family Cloud (optionales Hosting):** fair & transparent für alle, die keinen eigenen Server betreiben möchten — Frühnutzer der Open Beta erhalten dauerhafte Vorteile. Ein Wechsel zu lokal oder Self-Hosting ist jederzeit möglich.",
+      "actions": [
+        { "type": "link", "label": "🚀 Kostenlos starten", "url": "https://app.miamusica.io/signup" },
+        { "type": "link", "label": "⬇️ Desktop-App laden", "url": "https://github.com/gerardcarigiet/miamusica/releases/latest" }
+      ],
+      "followUps": [
+        { "label": "💡 Lohnt sich das vs. Spotify?", "intent": "savings_calc" },
+        { "label": "📜 Lizenz & Open Source", "intent": "license_opensource" }
+      ]
+    },
+    {
+      "id": "savings_calc",
+      "title": "💡 Ersparnis vs. Streaming-Abo",
+      "keywords": ["lohnt sich", "sparen", "ersparnis", "rechnen", "familienabo", "200 chf", "vergleich kosten", "guenstiger"],
+      "text": "Ein typisches Streaming-Familienabo kostet **über CHF 200 pro Jahr** — nach 5 Jahren sind das **rund CHF 1'000+**, und sobald du kündigst, verschwindet die gesamte Sammlung.\n\nMit **MiaMusica (lokal oder Self-Hosting)** zahlst du **CHF 0 Abo-Gebühr** — und deine eigenen CDs, LPs & Dateien gehören **für immer dir**.",
+      "followUps": [
+        { "label": "🧭 Welches Setup passt?", "action": "startWizard" },
+        { "label": "🆚 Vs. Navidrome & Spotify", "intent": "comparison" }
+      ]
+    },
+    {
+      "id": "origin_support",
+      "title": "🏔 Herkunft & 70/30 Studiozeit-Topf",
+      "keywords": ["herkunft", "graubuenden", "raetoromanisch", "rumantsch", "broil", "brigels", "schweizer projekt", "unterstuetzen", "spenden", "spende", "studiozeit", "topf", "70 30", "foerderung", "wer steckt dahinter", "entwickler", "autor"],
+      "text": "MiaMusica entsteht unabhängig in **Graubünden** und bleibt frei und lokal nutzbar.\n\nFreiwillige Unterstützungsbeiträge fliessen (nach allfälligen Zahlungsgebühren) zu:\n• **70 %** in Betrieb & Weiterentwicklung\n• **30 %** in den **Studiozeit-Topf** für junge rätoromanische Musik (**CHF 1'000 = 1 Studiotag** inkl. Tontechnik, 100 % der Rechte bleiben bei den Musiker:innen).\n\n*Hinweis: Kein gemeinnütziger Verein — Beiträge sind nicht steuerlich absetzbar.*",
+      "actions": [
+        { "type": "scrollTo", "label": "🏔 Mehr dazu lesen", "target": "#unterstuetzen", "primary": true },
+        { "type": "link", "label": "✉️ Bei Interesse schreiben", "url": "mailto:allegra@miamusica.io?subject=MiaMusica%20unterst%C3%BCtzen" }
+      ]
+    },
+    {
+      "id": "license_opensource",
+      "title": "📜 Lizenz & Open Source (AGPL-3.0)",
+      "keywords": ["lizenz", "agpl", "open source", "opensource", "quellcode", "source code", "kommerziell", "dual licensing", "github", "mit lizenz", "gpl"],
+      "text": "MiaMusica ist unter der **GNU AGPL-3.0** veröffentlicht — ein unabhängiges Open-Source-Projekt aus der Schweiz.\n\n• **Privat & Familie:** kostenlos nutzbar, voll einsehbar & selbst hostbar.\n• **Kommerziell / SaaS:** Für modifizierte Netzwerk-Dienste Dritter gilt AGPL-3.0 oder auf Wunsch eine **kommerzielle Lizenz** (`LICENSING.md`).",
+      "actions": [
+        { "type": "link", "label": "GitHub Repository", "url": "https://github.com/gerardcarigiet/miamusica" },
+        { "type": "link", "label": "LICENSING.md", "url": "https://github.com/gerardcarigiet/miamusica/blob/main/LICENSING.md" }
+      ]
+    },
+    {
+      "id": "desktop_os",
+      "title": "💻 Desktop-App (macOS, Windows, Linux)",
+      "keywords": ["macos", "mac", "apple silicon", "windows", "linux", "dmg", "exe", "appimage", "deb", "betriebssystem", "desktop", "herunterladen", "download", "computer"],
+      "text": "Die native **MiaMusica Desktop-App** gibt es kostenlos auf GitHub Releases für:\n\n• **macOS** (`.dmg`)\n• **Windows** (`.exe`)\n• **Linux** (`.AppImage` / `.deb`)\n\nInklusive Menüleisten-/Tray-Icon, globalen Medientasten, **Auto-Watch-Folder** und direktem **CD- & Vinyl-Import**.",
+      "actions": [
+        { "type": "link", "label": "⬇️ Aktuelle Version laden", "url": "https://github.com/gerardcarigiet/miamusica/releases/latest", "primary": true }
+      ],
+      "followUps": [
+        { "label": "💿 CDs & Vinyl importieren", "intent": "cd_vinyl_import" }
+      ]
+    },
+    {
+      "id": "cd_vinyl_import",
+      "title": "💿 CDs, MP3-CDs & Vinyl importieren",
+      "keywords": ["cd", "cds", "rippen", "ripper", "audio-cd", "mp3-cd", "daten-cd", "dvd", "vinyl", "schallplatte", "schallplatten", "plattenspieler", "lp", "lps", "kassette", "kassetten", "minidisc", "digitalisieren", "import", "importieren", "watch-folder", "stapelmodus"],
+      "text": "Das übernimmt die **MiaMusica Desktop-App** (macOS, Windows, Linux) direkt eingebaut:\n\n• **Audio-CDs:** automatisches Rippen inkl. MusicBrainz-Cover & Metadaten + Stapelmodus.\n• **MP3-/Daten-CDs & DVDs:** direkter Upload *ohne* Neukodierung (ID3-Tags bleiben erhalten).\n• **Vinyl, Kassette & MiniDisc:** Analog-Recorder mit Auto-Splitting & Entknistern.\n• **Watch-Folder:** automatischer HTTPS-Delta-Sync aus deinem Musikordner.",
+      "actions": [
+        { "type": "link", "label": "⬇️ Desktop-App laden", "url": "https://github.com/gerardcarigiet/miamusica/releases/latest", "primary": true }
+      ],
+      "followUps": [
+        { "label": "🎧 Unterstützte Formate", "intent": "formats" },
+        { "label": "⚖️ Ist das legal?", "intent": "legal_disclaimer" }
+      ]
+    },
+    {
+      "id": "formats",
+      "title": "🎧 Unterstützte Audioformate",
+      "keywords": ["format", "formate", "mp3", "flac", "m4a", "wav", "ogg", "aiff", "aac", "wma", "opus", "dateien", "dateiformat", "transkodierung", "verlustfrei", "lossless", "id3", "usb"],
+      "text": "MiaMusica unterstützt alle gängigen Audioformate:\n\n• **Direkt / verlustfrei:** `MP3`, `FLAC`, `M4A`, `WAV`, `OGG`, `AIFF` — bestehende ID3-/FLAC-/M4A-Tags bleiben erhalten.\n• **Automatische Transkodierung:** z. B. `AAC`, `WMA`, `Opus`.\n• **Extra:** USB-Stick-MP3-Exporter fürs Auto oder Kinder-MP3-Player.",
+      "followUps": [
+        { "label": "💿 CDs & Vinyl importieren", "intent": "cd_vinyl_import" },
+        { "label": "🚗 Offline & Daten-Sparmodus", "intent": "carplay_mobile" }
+      ]
+    },
+    {
+      "id": "carplay_mobile",
+      "title": "📱 Handy, Offline & CarPlay",
+      "keywords": ["carplay", "apple carplay", "android auto", "auto", "handy", "smartphone", "ios", "iphone", "android", "ipad", "subsonic", "amperfy", "substreamer", "symfonium", "offline", "pwa", "mobile", "app", "unterwegs", "drive mode"],
+      "text": "Unterwegs läuft MiaMusica auf zwei Wegen:\n\n• **Apple CarPlay & Android Auto:** Über die integrierte **Subsonic-REST-API** (`/rest/*`) direkt mit bewährten Apps wie **Amperfy**, **Substreamer** oder **Symfonium**.\n• **Mobile Web-App / PWA:** Daumenfreundliche Oberfläche mit **Offline-Speicher**, **128-kbps-Daten-Sparmodus** und eigenem **Auto-/Drive-Modus**.",
+      "followUps": [
+        { "label": "🔧 CarPlay in 3 Schritten", "intent": "carplay_setup" },
+        { "label": "🧭 Wie komme ich aufs Handy?", "action": "startWizard" }
+      ]
+    },
+    {
+      "id": "carplay_setup",
+      "title": "🚗 CarPlay / Subsonic in 3 Schritten",
+      "keywords": ["carplay einrichten", "subsonic einrichten", "amperfy einrichten", "symfonium", "carplay verbinden", "server url", "carplay anleitung", "android auto einrichten"],
+      "text": "So verbindest du CarPlay / Android Auto in **3 Schritten**:\n\n1. **App installieren:** z. B. **Amperfy** (iOS/CarPlay), **Substreamer** (iOS/Android) oder **Symfonium** (Android Auto).\n2. **Server eintragen:** Deine MiaMusica-Adresse **ohne** `/rest` am Ende (die App hängt `/rest/*` selbst an).\n3. **Anmelden:** Mit deinem normalen MiaMusica-Benutzernamen & Passwort — fertig!",
+      "followUps": [
+        { "label": "🛠 Verbindung klappt nicht?", "intent": "troubleshooting" },
+        { "label": "📱 Offline & Daten-Sparmodus", "intent": "carplay_mobile" }
+      ]
+    },
+    {
+      "id": "comparison",
+      "title": "🆚 Vs. Spotify, Navidrome & Plexamp",
+      "keywords": ["vergleich", "unterschied", "spotify", "apple music", "navidrome", "jellyfin", "plex", "plexamp", "alternative", "besser", "warum", "vs", "tidal", "deezer"],
+      "text": "Kurz auf den Punkt:\n\n• **Vs. Spotify / Apple Music:** 100 % deine Musik, kein Abo-Zwang, 0 Werbung, 0 Tracking — dafür kein fremder Streaming-Katalog.\n• **Vs. Navidrome / Jellyfin:** Ebenfalls Docker & Subsonic/CarPlay, *plus* Retro-Wurlitzer-Jukebox, eingebauter CD-/Vinyl-Import, lokale BPM-/Mood-Analyse & Familien-Tagebuch.\n• **Vs. Plexamp:** 100 % Open Source (AGPL-3.0), kein Plex-Konto nötig, schlanker Single-Stack.",
+      "actions": [
+        { "type": "scrollTo", "label": "📊 Vergleichstabelle öffnen", "target": "#vergleich", "primary": true }
+      ]
+    },
+    {
+      "id": "docker_install",
+      "title": "🐳 Docker & NAS Installation",
+      "keywords": ["docker", "install", "installieren", "installation", "nas", "synology", "unraid", "vps", "server", "selfhost", "self-hosting", "compose", "env", "raspberry", "port", "update"],
+      "text": "Self-Hosting läuft in **3 Befehlen** mit Docker Compose:\n\n1. `git clone https://github.com/gerardcarigiet/miamusica.git`\n2. `cd miamusica && cp .env.example .env`\n3. `docker compose up -d --build`\n\nBeim ersten Aufruf startet automatisch der **Ersteinrichtungs-Assistent** für Familienname und Admin-Konto.",
+      "actions": [
+        { "type": "copyDocker", "label": "📋 Befehle kopieren", "primary": true },
+        { "type": "link", "label": "GitHub & Docs", "url": "https://github.com/gerardcarigiet/miamusica" }
+      ],
+      "followUps": [
+        { "label": "🛠 Docker startet nicht?", "intent": "troubleshooting" },
+        { "label": "☁️ Lieber ohne eigenen Server?", "intent": "setup_wizard" }
+      ]
+    },
+    {
+      "id": "family_features",
+      "title": "👨‍👩‍👧‍👦 Familien-Funktionen & QR",
+      "keywords": ["familie", "kinder", "eltern", "einladen", "einladung", "qr", "listen together", "zusammen", "tagebuch", "musik-tagebuch", "erinnerungen", "party", "connect", "wrapped", "konto", "benutzer", "multi-user", "tipps", "kiosk", "tv"],
+      "text": "MiaMusica ist gezielt für Familien gebaut:\n\n• **Einladungen:** eigene Konten per Link oder **lokalem QR-Code**, inkl. Löschschutz.\n• **Gemeinsam hören:** *Listen Together* (synchron), *Party-QR-Queue* für Gäste & *MiaMusica Connect* (Handy steuert Wohnzimmer-PC/TV-Kiosk).\n• **Persönlich:** *Musik-Tagebuch* (Erinnerungen pro Song), 1-Klick-Familien-Tipps, Schlaf-Timer & *MiaMusica Wrapped*.",
+      "actions": [
+        { "type": "scrollTo", "label": "✨ Highlights ansehen", "target": "#highlights" }
+      ]
+    },
+    {
+      "id": "audio_ai_jukebox",
+      "title": "🎰 Wurlitzer-Jukebox & Audio-Analyse",
+      "keywords": ["wurlitzer", "jukebox", "skin", "skins", "design", "bpm", "tonart", "camelot", "wellenform", "mood", "stimmung", "radar", "dna", "auto-dj", "sweet fades", "karaoke", "vu", "visualizer", "neon", "hifi"],
+      "text": "Unser Herzstück: **Retro-Charme + lokale Audio-Intelligenz** (komplett ohne Cloud-KI):\n\n• **Optik:** Vollbild-Wurlitzer-Jukebox mit Mini-LP-Wechsler, Dual-VU-Metern, 80-Balken-Wellenform, 3D-Visualizer, Live-Karaoke & wechselbaren Skins.\n• **Analyse:** BPM, Camelot-Tonart, Energie, Stimmung, LUFS-Lautheit, 2D-Stimmungs-Radar, Musik-DNA, Harmonischer Auto-DJ & *Sweet Fades*.\n\nProbier die Skins direkt oben in der Live-Preview aus:",
+      "actions": [
+        { "type": "setSkin", "label": "🎰 Wurlitzer", "skin": "wurlitzer" },
+        { "type": "setSkin", "label": "⚡ Neon Club", "skin": "neon" },
+        { "type": "setSkin", "label": "🎛 Hi-Fi Studio", "skin": "hifi" }
+      ]
+    },
+    {
+      "id": "try_wurlitzer",
+      "title": "🎰 Wurlitzer-Skin aktivieren",
+      "noFeedback": true,
+      "keywords": ["zeig wurlitzer", "wurlitzer testen", "wurlitzer skin", "wurlitzer modus", "retro modus"],
+      "autoAction": { "type": "setSkin", "skin": "wurlitzer" },
+      "text": "Nadel bereit — ich habe die Studio-Preview oben auf **Wurlitzer Jukebox** umgeschaltet! 🎰",
+      "actions": [
+        { "type": "setSkin", "label": "⚡ Neon Club testen", "skin": "neon" },
+        { "type": "nextTrack", "label": "⏭ Nächster Demo-Track" }
+      ]
+    },
+    {
+      "id": "try_neon",
+      "title": "⚡ Neon-Club-Skin aktivieren",
+      "noFeedback": true,
+      "keywords": ["zeig neon", "neon testen", "neon skin", "neon club"],
+      "autoAction": { "type": "setSkin", "skin": "neon" },
+      "text": "Licht aus, Spot an — **Neon Club** ist aktiv! ⚡",
+      "actions": [
+        { "type": "setSkin", "label": "🎛 Zurück zu Hi-Fi", "skin": "hifi" },
+        { "type": "nextTrack", "label": "⏭ Nächster Demo-Track" }
+      ]
+    },
+    {
+      "id": "try_hifi",
+      "title": "🎛 Hi-Fi-Studio-Skin aktivieren",
+      "noFeedback": true,
+      "keywords": ["zeig hifi", "hifi testen", "hifi skin", "hi-fi studio", "standard skin"],
+      "autoAction": { "type": "setSkin", "skin": "hifi" },
+      "text": "Zurück im klaren **Hi-Fi Studio**! 🎛",
+      "actions": [
+        { "type": "setSkin", "label": "🎰 Wurlitzer testen", "skin": "wurlitzer" }
+      ]
+    },
+    {
+      "id": "next_track",
+      "title": "⏭ Nächster Demo-Track",
+      "noFeedback": true,
+      "keywords": ["naechster song", "naechster track", "skip", "weiter", "anderes lied", "musik wechseln", "track wechseln"],
+      "autoAction": { "type": "nextTrack" },
+      "text": "Platte gewechselt! ⏭ Der nächste Demo-Track läuft oben — mein Vinyl passt sich direkt den neuen BPM an.",
+      "actions": [
+        { "type": "togglePlay", "label": "⏯ Play / Pause" },
+        { "type": "nextTrack", "label": "⏭ Noch einer" }
+      ]
+    },
+    {
+      "id": "prev_track",
+      "title": "⏮ Vorheriger Demo-Track",
+      "noFeedback": true,
+      "keywords": ["vorheriger song", "vorheriger track", "zurueck", "letztes lied"],
+      "autoAction": { "type": "prevTrack" },
+      "text": "Einen Track zurück! ⏮"
+    },
+    {
+      "id": "toggle_play",
+      "title": "⏯ Preview Play / Pause",
+      "noFeedback": true,
+      "keywords": ["pause", "stopp", "stop", "anhalten", "abspielen", "play"],
+      "autoAction": { "type": "togglePlay" },
+      "text": "Erledigt — ich habe Play/Pause in der Studio-Preview umgeschaltet. ⏯"
+    },
+    {
+      "id": "privacy_cloud",
+      "title": "🔒 Datenschutz & Privacy-First",
+      "keywords": ["datenschutz", "privacy", "ki", "ai", "cloud", "cloud-ki", "tracking", "cookies", "cookie", "dsgvo", "revdsg", "sicherheit", "daten", "schweiz", "werbung", "stealth", "speicherst du"],
+      "text": "**Privacy-First** ist bei uns kein Schlagwort:\n\n• **Deine Musik:** bleibt auf deinem Rechner, NAS oder (optional) auf einem isolierten Family-Cloud-Server in CH/EU.\n• **Audio-Analyse:** 100 % lokal — **keine Cloud-KI**, keine Datenweitergabe.\n• **Diese Website & ich:** keine Cookies, keine Tracker, keine Werbung. Selbst dieser Chat läuft **komplett lokal in deinem Browser**.",
+      "actions": [
+        { "type": "link", "label": "Datenschutzerklärung", "url": "/datenschutz.html" }
+      ]
+    },
+    {
+      "id": "backup_security",
+      "title": "🛡 Backups, Sicherheit & Löschschutz",
+      "keywords": ["backup", "backups", "sicherung", "loeschschutz", "verloren", "geloescht", "verschluesselung", "https", "passwort", "sicher", "stealth-login"],
+      "text": "Für ruhigen Schlaf bei deiner Sammlung:\n\n• **Unscheinbarer Stealth-Login:** Schützt private Instanzen vor neugierigen Blicken.\n• **Löschschutz:** Verhindert, dass Familienmitglieder versehentlich Songs entfernen.\n• **Backups:** In der **Family Cloud** automatisch enthalten; beim Self-Hosting sicherst du einfach dein Docker-Volume wie gewohnt.",
+      "actions": [
+        { "type": "link", "label": "Architektur & Sicherheit", "url": "https://github.com/gerardcarigiet/miamusica/blob/main/docs/ARCHITECTURE.md" }
+      ]
+    },
+    {
+      "id": "legal_disclaimer",
+      "title": "⚖️ Urheberrecht & eigene Musik",
+      "keywords": ["legal", "illegal", "urheberrecht", "kopierschutz", "copyright", "rechtlich", "eigene musik", "katalog", "streaming", "privatkopie"],
+      "text": "Wichtiger Hinweis: **MiaMusica liefert keinerlei Musikinhalte aus** — es ist kein Streaming-Katalog wie Spotify.\n\nDu bist selbst dafür verantwortlich, nur eigene oder rechtmässig lizenzierte Audiodateien gemäss lokalem Urheberrecht (z. B. Privatkopie) zu verwenden.",
+      "actions": [
+        { "type": "link", "label": "DISCLAIMER.md lesen", "url": "https://github.com/gerardcarigiet/miamusica/blob/main/DISCLAIMER.md" }
+      ]
+    },
+    {
+      "id": "troubleshooting",
+      "title": "🛠 Häufige Probleme & Hilfe",
+      "keywords": ["problem", "probleme", "fehler", "bug", "klappt nicht", "geht nicht", "hilfe", "support", "funktioniert nicht", "cd wird nicht erkannt", "kontakt", "melden", "frage", "email", "mail", "startet nicht", "login"],
+      "text": "Die häufigsten Stolpersteine auf einen Blick:\n\n• **Docker startet nicht:** Prüfe, ob `.env` angelegt wurde (`cp .env.example .env`) und der Port frei ist.\n• **CD wird nicht erkannt:** Desktop-App mit angeschlossenem Laufwerk neu öffnen; bei MP3-CDs den MP3-/Daten-CD-Import wählen.\n• **CarPlay/Subsonic verbindet nicht:** Server-URL **ohne** `/rest` angeben (die App hängt `/rest/*` selbst an).\n\nWenn es ein konkreter Bug ist, schreib uns direkt — **ich fülle dir die Vorlage schon vor**:",
+      "actions": [
+        { "type": "mailto", "label": "✉️ Support-Mail vorbereiten", "primary": true },
+        { "type": "link", "label": "🐛 GitHub Issue melden", "url": "https://github.com/gerardcarigiet/miamusica/issues/new" }
+      ]
+    },
+    {
+      "id": "english_overview",
+      "title": "🇬🇧 English quick overview",
+      "keywords": ["english", "hello", "how does", "is it free", "pricing", "what is miamusica", "self hosted", "can i use", "download app"],
+      "text": "**Allegra!** MiaMusica is a free, open-source (**AGPL-3.0**), self-hosted family Hi-Fi music server & studio built in Switzerland.\n\n• **Local-only intelligence:** BPM, Camelot key, mood & waveform — zero cloud AI.\n• **Desktop app (macOS/Win/Linux):** direct Audio-CD, MP3-CD & vinyl digitization.\n• **CarPlay & Android Auto:** via full Subsonic API (`/rest/*`).\n\nFeel free to write to `allegra@miamusica.io` anytime — this local guide mainly speaks German, plus our full English overview is in `llms.txt` & GitHub.",
+      "actions": [
+        { "type": "link", "label": "GitHub Repository", "url": "https://github.com/gerardcarigiet/miamusica", "primary": true },
+        { "type": "link", "label": "English summary (llms.txt)", "url": "/llms.txt" }
+      ]
+    },
+    {
+      "id": "thanks_bye",
+      "title": "🙏 Danke & Abschied",
+      "noFeedback": true,
+      "keywords": ["danke", "merci", "thx", "thanks", "super", "cool", "toll", "klasse", "perfekt", "tschuess", "ciao", "ade", "revair", "a revair", "bye"],
+      "text": "Sehr gern — viel Freude beim Hören und Entdecken deiner Sammlung! 🎵\n\n*A revair*, ich bin jederzeit unten rechts im Studio, falls noch etwas auftaucht.",
+      "followUps": [
+        { "label": "🎰 Wurlitzer-Skin testen", "intent": "try_wurlitzer" }
+      ]
+    }
+  ]
+}

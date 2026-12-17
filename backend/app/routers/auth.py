@@ -1,0 +1,745 @@
+import hashlib
+import os
+import re
+import secrets
+import threading
+from datetime import datetime, timedelta, timezone
+from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException, Response, Request, status
+from pydantic import BaseModel
+from sqlmodel import Session, select
+from app.database import get_session
+from app.models import (
+    User,
+    AppSetting,
+    Family,
+    FamilyInvite,
+    PasswordResetToken,
+    DEFAULT_FREE_STORAGE_QUOTA_BYTES,
+)
+from app.services.tenant_service import (
+    get_family_id,
+    get_or_create_family,
+    generate_unique_family_slug,
+    validate_requested_slug,
+    get_app_base_domain,
+    build_family_workspace_url,
+    get_family_member_count,
+    serialize_family_summary,
+    should_enforce_quotas,
+)
+from app.services.email_service import send_password_reset_email
+from app.auth import (
+    DUMMY_PASSWORD_HASH,
+    verify_password,
+    get_password_hash,
+    create_access_token,
+    get_current_user,
+    require_admin,
+)
+from app.security import (
+    LOGIN_RATE_LIMITER,
+    INVITE_RATE_LIMITER,
+    SETUP_RATE_LIMITER,
+    get_real_client_ip,
+    validate_password_strength,
+)
+
+router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+_SETUP_LOCK = threading.Lock()
+_INVITE_LOCK = threading.Lock()
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+class UserResponse(BaseModel):
+    id: int
+    username: str
+    email: Optional[str] = None
+    role: str
+    family_id: int = 1
+    data_saver: bool = False
+
+class UserPreferencesUpdate(BaseModel):
+    data_saver: Optional[bool] = None
+
+class RegisterFamilyRequest(BaseModel):
+    family_name: str
+    username: str
+    password: str
+    email: Optional[str] = None
+    slug: Optional[str] = None
+
+class ForgotPasswordRequest(BaseModel):
+    identifier: str  # email or username
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+class CreateFamilyUserRequest(BaseModel):
+    username: str
+    password: str
+    role: str = "family"
+
+@router.post("/login")
+def login(
+    payload: LoginRequest,
+    response: Response,
+    request: Request,
+    session: Session = Depends(get_session)
+):
+    client_ip = get_real_client_ip(request)
+    if LOGIN_RATE_LIMITER.is_limited(client_ip):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Zu viele fehlgeschlagene Anmeldeversuche. Bitte 5 Minuten warten."
+        )
+
+    clean_username = (payload.username or "").strip().lower()
+    statement = select(User).where(User.username == clean_username)
+    user = session.exec(statement).first()
+    if not user:
+        # Equalize response timing to prevent username enumeration
+        verify_password(payload.password or "", DUMMY_PASSWORD_HASH)
+        LOGIN_RATE_LIMITER.record(client_ip)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password"
+        )
+
+    if not verify_password(payload.password, user.hashed_password):
+        LOGIN_RATE_LIMITER.record(client_ip)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password"
+        )
+
+    LOGIN_RATE_LIMITER.reset(client_ip)
+    token = create_access_token(data={"sub": user.username, "role": user.role})
+
+    _set_auth_cookie(response, request, token)
+
+    from app.services.notify_service import send_admin_push
+    send_admin_push(
+        title="MiaMusica Login",
+        message=f"{user.username} nutzt gerade MiaMusica.",
+        tags="headphones",
+        dedupe_key=f"login:{user.username}",
+        cooldown_sec=7200,
+    )
+
+    return {
+        "id": user.id,
+        "username": user.username,
+        "email": user.email,
+        "role": user.role,
+        "family_id": get_family_id(user),
+        "data_saver": bool(getattr(user, "data_saver", False)),
+        "token": token,
+    }
+
+@router.post("/logout")
+def logout(response: Response, request: Request):
+    response.delete_cookie(key="access_token", path="/")
+    base_domain = get_app_base_domain()
+    req_host = (
+        request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+    ).split(",")[0].split(":")[0].strip().lower()
+    if base_domain and (req_host == base_domain or req_host.endswith(f".{base_domain}")):
+        response.delete_cookie(key="access_token", path="/", domain=f".{base_domain}")
+    return {"message": "Logged out successfully"}
+
+@router.get("/me", response_model=UserResponse)
+def get_me(current_user: User = Depends(get_current_user)):
+    return current_user
+
+@router.get("/family")
+def get_my_family(
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    return serialize_family_summary(session, get_family_id(current_user))
+
+
+def _is_public_signup_enabled() -> bool:
+    raw = (os.getenv("ALLOW_PUBLIC_SIGNUP", "true") or "true").strip().lower()
+    return raw not in ("0", "false", "no")
+
+
+def _validate_optional_email(raw: Optional[str]) -> Optional[str]:
+    if not raw or not raw.strip():
+        return None
+    email = raw.strip().lower()
+    if len(email) > 120 or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        raise HTTPException(status_code=400, detail="Bitte eine gültige E-Mail-Adresse eingeben.")
+    return email
+
+
+@router.post("/register-family")
+def register_family(
+    payload: RegisterFamilyRequest,
+    response: Response,
+    request: Request,
+    session: Session = Depends(get_session),
+):
+    """SaaS self-service signup: creates an isolated Family workspace + its initial admin user."""
+    if not _is_public_signup_enabled():
+        raise HTTPException(status_code=403, detail="Öffentliche Registrierung ist auf dieser Instanz deaktiviert.")
+
+    client_ip = get_real_client_ip(request)
+    if not SETUP_RATE_LIMITER.check_and_record(f"signup:{client_ip}"):
+        raise HTTPException(status_code=429, detail="Zu viele Registrierungsversuche. Bitte später erneut versuchen.")
+
+    fam_name = (payload.family_name or "").strip()[:60]
+    if len(fam_name) < 2:
+        raise HTTPException(status_code=400, detail="Bitte einen Familiennamen eingeben (mind. 2 Zeichen).")
+
+    uname = _validate_username(payload.username)
+    pwd = validate_password_strength(payload.password, min_length=8)
+    clean_email = _validate_optional_email(payload.email)
+
+    with _SETUP_LOCK:
+        if session.exec(select(User).where(User.username == uname)).first():
+            raise HTTPException(status_code=409, detail="Dieser Benutzername ist bereits vergeben.")
+        if clean_email and session.exec(select(User).where(User.email == clean_email)).first():
+            raise HTTPException(status_code=409, detail="Diese E-Mail-Adresse ist bereits registriert.")
+
+        slug = (
+            validate_requested_slug(session, payload.slug)
+            if payload.slug and payload.slug.strip()
+            else generate_unique_family_slug(session, fam_name)
+        )
+        family = Family(
+            name=fam_name,
+            slug=slug,
+            plan="free",
+            storage_quota_bytes=DEFAULT_FREE_STORAGE_QUOTA_BYTES,
+            max_members=2,
+        )
+        session.add(family)
+        session.flush()
+
+        admin_user = User(
+            family_id=family.id,
+            username=uname,
+            email=clean_email,
+            hashed_password=get_password_hash(pwd),
+            role="admin",
+        )
+        session.add(admin_user)
+        session.commit()
+        session.refresh(admin_user)
+        session.refresh(family)
+
+    token = create_access_token(
+        data={"sub": admin_user.username, "role": admin_user.role, "family_id": family.id}
+    )
+    _set_auth_cookie(response, request, token)
+    workspace_url = build_family_workspace_url(family.slug)
+    return {
+        "id": admin_user.id,
+        "username": admin_user.username,
+        "email": admin_user.email,
+        "role": admin_user.role,
+        "family_id": family.id,
+        "family_slug": family.slug,
+        "workspace_url": workspace_url,
+        "family": serialize_family_summary(session, family.id),
+        "token": token,
+    }
+
+
+@router.post("/forgot-password")
+def forgot_password(
+    payload: ForgotPasswordRequest,
+    request: Request,
+    session: Session = Depends(get_session),
+):
+    """Generate a 1-hour password reset token and email it if SMTP is configured."""
+    client_ip = get_real_client_ip(request)
+    if not INVITE_RATE_LIMITER.check_and_record(f"forgot:{client_ip}"):
+        raise HTTPException(status_code=429, detail="Zu viele Anfragen. Bitte später erneut versuchen.")
+
+    ident = (payload.identifier or "").strip().lower()
+    if ident:
+        user = session.exec(
+            select(User).where((User.email == ident) | (User.username == ident))
+        ).first()
+        if user and user.email:
+            raw_token = secrets.token_urlsafe(32)
+            token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+            prt = PasswordResetToken(
+                user_id=user.id,
+                token_hash=token_hash,
+                expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+                used=False,
+            )
+            session.add(prt)
+            session.commit()
+
+            app_domain = (os.getenv("APP_DOMAIN") or "").strip()
+            base_url = f"https://{app_domain}" if app_domain else str(request.base_url).rstrip("/")
+            reset_url = f"{base_url}/login?reset_token={raw_token}"
+            send_password_reset_email(user.email, user.username, reset_url)
+
+    return {
+        "ok": True,
+        "message": "Falls ein Konto mit diesen Angaben existiert, wurde ein Link zum Zurücksetzen gesendet.",
+    }
+
+
+@router.post("/reset-password")
+def reset_password(
+    payload: ResetPasswordRequest,
+    request: Request,
+    session: Session = Depends(get_session),
+):
+    client_ip = get_real_client_ip(request)
+    if not INVITE_RATE_LIMITER.check_and_record(f"reset:{client_ip}"):
+        raise HTTPException(status_code=429, detail="Zu viele Anfragen. Bitte später erneut versuchen.")
+
+    raw_token = (payload.token or "").strip()
+    if not raw_token:
+        raise HTTPException(status_code=400, detail="Ungültiger Reset-Token.")
+
+    new_pwd = validate_password_strength(payload.new_password, min_length=8)
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    prt = session.exec(
+        select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash)
+    ).first()
+    now = datetime.now(timezone.utc)
+    if not prt or prt.used:
+        raise HTTPException(status_code=400, detail="Reset-Link ist ungültig oder wurde bereits verwendet.")
+    exp = prt.expires_at if prt.expires_at.tzinfo else prt.expires_at.replace(tzinfo=timezone.utc)
+    if exp <= now:
+        raise HTTPException(status_code=400, detail="Reset-Link ist abgelaufen.")
+
+    user = session.get(User, prt.user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="Benutzer nicht gefunden.")
+
+    user.hashed_password = get_password_hash(new_pwd)
+    prt.used = True
+    session.add(user)
+    session.add(prt)
+    session.commit()
+    return {"ok": True, "message": "Passwort erfolgreich zurückgesetzt."}
+
+@router.patch("/preferences")
+def update_user_preferences(
+    payload: UserPreferencesUpdate,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    if payload.data_saver is not None:
+        current_user.data_saver = bool(payload.data_saver)
+    session.add(current_user)
+    session.commit()
+    session.refresh(current_user)
+    return {"data_saver": bool(getattr(current_user, "data_saver", False))}
+
+@router.post("/change-password")
+def change_password(
+    payload: ChangePasswordRequest,
+    request: Request,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    client_ip = get_real_client_ip(request)
+    if LOGIN_RATE_LIMITER.is_limited(f"chpw:{client_ip}"):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Zu viele Versuche. Bitte später erneut versuchen."
+        )
+    new_pwd = validate_password_strength(payload.new_password, min_length=8)
+    if not verify_password(payload.current_password, current_user.hashed_password):
+        LOGIN_RATE_LIMITER.record(f"chpw:{client_ip}")
+        raise HTTPException(status_code=400, detail="Aktuelles Passwort ist nicht korrekt.")
+    LOGIN_RATE_LIMITER.reset(f"chpw:{client_ip}")
+    current_user.hashed_password = get_password_hash(new_pwd)
+    session.add(current_user)
+    session.commit()
+    return {"status": "ok", "message": "Passwort erfolgreich geändert!"}
+
+@router.get("/users", response_model=List[UserResponse])
+def list_family_users(
+    session: Session = Depends(get_session),
+    admin: User = Depends(require_admin),
+):
+    fid = get_family_id(admin)
+    return session.exec(select(User).where(User.family_id == fid).order_by(User.id.asc())).all()
+
+@router.post("/users", response_model=UserResponse)
+def create_family_user(
+    payload: CreateFamilyUserRequest,
+    session: Session = Depends(get_session),
+    admin: User = Depends(require_admin),
+):
+    fid = get_family_id(admin)
+    fam = get_or_create_family(session, fid)
+    if should_enforce_quotas() and get_family_member_count(session, fid) >= int(fam.max_members or 2):
+        raise HTTPException(
+            status_code=402,
+            detail="Mitglieder-Limit erreicht. Upgrade auf MiaMusica Family Cloud für bis zu 8 Familienmitglieder.",
+        )
+    uname = _validate_username(payload.username)
+    pwd = validate_password_strength(payload.password, min_length=8)
+    existing = session.exec(select(User).where(User.username == uname)).first()
+    if existing:
+        raise HTTPException(status_code=409, detail="Dieser Benutzername existiert bereits.")
+    role = "admin" if payload.role == "admin" else "family"
+    new_user = User(family_id=fid, username=uname, hashed_password=get_password_hash(pwd), role=role)
+    session.add(new_user)
+    session.commit()
+    session.refresh(new_user)
+    return new_user
+
+@router.delete("/users/{user_id}")
+def delete_family_user(
+    user_id: int,
+    session: Session = Depends(get_session),
+    admin: User = Depends(require_admin),
+):
+    if user_id == admin.id:
+        raise HTTPException(status_code=400, detail="Du kannst deinen eigenen Admin-Account nicht löschen.")
+    target = session.get(User, user_id)
+    if not target or int(getattr(target, "family_id", 1) or 1) != get_family_id(admin):
+        raise HTTPException(status_code=404, detail="Benutzer nicht gefunden.")
+    session.delete(target)
+    session.commit()
+    return {"status": "ok"}
+
+
+# ---------------------------------------------------------------------------
+# First-Run Setup Wizard & Instance Settings (Open-Source Ready)
+# ---------------------------------------------------------------------------
+class SetupRequest(BaseModel):
+    instance_name: str = "MiaMusica"
+    username: str
+    password: str
+
+
+class SettingsUpdateRequest(BaseModel):
+    instance_name: str
+
+
+def _get_setting(session: Session, key: str, default: str = "") -> str:
+    row = session.get(AppSetting, key)
+    return row.value if row else default
+
+
+def _set_setting(session: Session, key: str, value: str) -> None:
+    row = session.get(AppSetting, key)
+    if row:
+        row.value = value
+        row.updated_at = datetime.now(timezone.utc)
+    else:
+        row = AppSetting(key=key, value=value)
+    session.add(row)
+
+
+def _set_auth_cookie(response: Response, request: Request, token: str) -> None:
+    forwarded_proto = request.headers.get("x-forwarded-proto", "").lower()
+    is_secure = forwarded_proto == "https" or request.url.scheme == "https"
+    req_host = (
+        request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+    ).split(",")[0].split(":")[0].strip().lower()
+    base_domain = get_app_base_domain()
+    cookie_domain = (
+        f".{base_domain}"
+        if base_domain and (req_host == base_domain or req_host.endswith(f".{base_domain}"))
+        else None
+    )
+    response.set_cookie(
+        key="access_token",
+        value=token,
+        httponly=True,
+        max_age=30 * 24 * 3600,
+        samesite="lax",
+        secure=is_secure,
+        path="/",
+        domain=cookie_domain,
+    )
+
+
+def _validate_username(raw: str) -> str:
+    uname = raw.strip().lower()
+    if len(uname) < 2 or len(uname) > 32 or not re.match(r"^[a-z0-9._-]+$", uname):
+        raise HTTPException(
+            status_code=400,
+            detail="Benutzername muss 2–32 Zeichen lang sein (a-z, 0-9, ., _, -).",
+        )
+    return uname
+
+
+@router.get("/setup-status")
+def get_setup_status(session: Session = Depends(get_session)):
+    has_user = session.exec(select(User).limit(1)).first() is not None
+    return {
+        "initialized": has_user,
+        "allow_public_signup": _is_public_signup_enabled(),
+        "app_base_domain": get_app_base_domain() or None,
+    }
+
+
+@router.get("/tenant-info")
+def get_tenant_info(request: Request, session: Session = Depends(get_session)):
+    """Resolve the active family workspace from the request's subdomain (e.g. sonounitaliano.miamusica.io)."""
+    base_domain = get_app_base_domain()
+    req_host = (
+        request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+    ).split(",")[0].split(":")[0].strip().lower()
+    if not base_domain or not req_host.endswith(f".{base_domain}"):
+        return {"found": False, "slug": None, "name": None}
+
+    sub = req_host[: -(len(base_domain) + 1)].strip().lower()
+    if not sub or "." in sub:
+        return {"found": False, "slug": None, "name": None}
+
+    fam = session.exec(select(Family).where(Family.slug == sub)).first()
+    if not fam:
+        return {"found": False, "slug": sub, "name": None}
+    return {"found": True, "slug": fam.slug, "name": fam.name}
+
+
+@router.post("/setup")
+def run_first_setup(
+    payload: SetupRequest,
+    response: Response,
+    request: Request,
+    session: Session = Depends(get_session),
+):
+    client_ip = get_real_client_ip(request)
+    if not SETUP_RATE_LIMITER.check_and_record(client_ip):
+        raise HTTPException(status_code=429, detail="Zu viele Anfragen. Bitte später erneut versuchen.")
+
+    with _SETUP_LOCK:
+        if session.exec(select(User).limit(1)).first() is not None:
+            raise HTTPException(status_code=403, detail="Einrichtung wurde bereits abgeschlossen.")
+
+        uname = _validate_username(payload.username)
+        pwd = validate_password_strength(payload.password, min_length=8)
+
+        inst_name = (payload.instance_name or "MiaMusica").strip()[:60] or "MiaMusica"
+        admin_user = User(username=uname, hashed_password=get_password_hash(pwd), role="admin")
+        session.add(admin_user)
+        _set_setting(session, "instance_name", inst_name)
+        session.commit()
+        session.refresh(admin_user)
+
+    token = create_access_token(data={"sub": admin_user.username, "role": admin_user.role})
+    _set_auth_cookie(response, request, token)
+    return {
+        "id": admin_user.id,
+        "username": admin_user.username,
+        "role": admin_user.role,
+        "instance_name": inst_name,
+        "token": token,
+    }
+
+
+@router.get("/settings")
+def get_instance_settings(
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    return {"instance_name": _get_setting(session, "instance_name", "MiaMusica")}
+
+
+@router.patch("/settings")
+def update_instance_settings(
+    payload: SettingsUpdateRequest,
+    session: Session = Depends(get_session),
+    admin: User = Depends(require_admin),
+):
+    inst_name = payload.instance_name.strip()[:60]
+    if not inst_name:
+        raise HTTPException(status_code=400, detail="Name darf nicht leer sein.")
+    _set_setting(session, "instance_name", inst_name)
+    session.commit()
+    return {"instance_name": inst_name}
+
+
+# ---------------------------------------------------------------------------
+# Family Invite Links & QR Codes
+# ---------------------------------------------------------------------------
+class CreateInviteRequest(BaseModel):
+    label: str = "Familienmitglied"
+    role: str = "family"
+    max_uses: int = 1
+    expires_in_days: int = 7
+
+
+class AcceptInviteRequest(BaseModel):
+    username: str
+    password: str
+
+
+def _is_invite_valid(inv: FamilyInvite) -> bool:
+    now = datetime.now(timezone.utc)
+    exp = inv.expires_at
+    if exp.tzinfo is None:
+        exp = exp.replace(tzinfo=timezone.utc)
+    return inv.use_count < inv.max_uses and exp > now
+
+
+@router.get("/invites")
+def list_invites(
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    fid = get_family_id(current_user)
+    stmt = select(FamilyInvite).where(FamilyInvite.family_id == fid)
+    if current_user.role != "admin":
+        stmt = stmt.where(FamilyInvite.created_by_user_id == current_user.id)
+    invites = session.exec(stmt.order_by(FamilyInvite.created_at.desc())).all()
+    now = datetime.now(timezone.utc)
+    result = []
+    for inv in invites:
+        exp = inv.expires_at if inv.expires_at.tzinfo else inv.expires_at.replace(tzinfo=timezone.utc)
+        if inv.use_count >= inv.max_uses:
+            inv_status = "used"
+        elif exp <= now:
+            inv_status = "expired"
+        else:
+            inv_status = "active"
+        result.append({
+            "id": inv.id,
+            "token": inv.token,
+            "label": inv.label,
+            "role": inv.role,
+            "max_uses": inv.max_uses,
+            "use_count": inv.use_count,
+            "expires_at": exp.isoformat(),
+            "status": inv_status,
+        })
+    return result
+
+
+@router.post("/invites")
+def create_invite(
+    payload: CreateInviteRequest,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    role = "admin" if (current_user.role == "admin" and payload.role == "admin") else "family"
+    max_uses = max(1, min(20, int(payload.max_uses or 1)))
+    days = max(1, min(30, int(payload.expires_in_days or 7)))
+    label = (payload.label or "Familienmitglied").strip()[:50] or "Familienmitglied"
+
+    inv = FamilyInvite(
+        family_id=get_family_id(current_user),
+        token=secrets.token_urlsafe(24),
+        label=label,
+        role=role,
+        created_by_user_id=current_user.id,
+        max_uses=max_uses,
+        use_count=0,
+        expires_at=datetime.now(timezone.utc) + timedelta(days=days),
+    )
+    session.add(inv)
+    session.commit()
+    session.refresh(inv)
+    return {
+        "id": inv.id,
+        "token": inv.token,
+        "label": inv.label,
+        "role": inv.role,
+        "max_uses": inv.max_uses,
+        "use_count": inv.use_count,
+        "expires_at": inv.expires_at.isoformat(),
+        "status": "active",
+    }
+
+
+@router.delete("/invites/{invite_id}")
+def revoke_invite(
+    invite_id: int,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    inv = session.get(FamilyInvite, invite_id)
+    if not inv or int(getattr(inv, "family_id", 1) or 1) != get_family_id(current_user):
+        raise HTTPException(status_code=404, detail="Einladung nicht gefunden.")
+    if current_user.role != "admin" and inv.created_by_user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Keine Berechtigung für diese Einladung.")
+    session.delete(inv)
+    session.commit()
+    return {"status": "ok"}
+
+
+@router.get("/invite/{token}")
+def check_invite(token: str, request: Request, session: Session = Depends(get_session)):
+    client_ip = get_real_client_ip(request)
+    if not INVITE_RATE_LIMITER.check_and_record(client_ip):
+        raise HTTPException(status_code=429, detail="Zu viele Anfragen. Bitte später erneut versuchen.")
+
+    inv = session.exec(select(FamilyInvite).where(FamilyInvite.token == token)).first()
+    if not inv or not _is_invite_valid(inv):
+        raise HTTPException(status_code=404, detail="Einladungslink ist ungültig oder abgelaufen.")
+    return {
+        "valid": True,
+        "label": inv.label,
+        "role": inv.role,
+        "expires_at": inv.expires_at.isoformat(),
+    }
+
+
+@router.post("/invite/{token}/accept")
+def accept_invite(
+    token: str,
+    payload: AcceptInviteRequest,
+    response: Response,
+    request: Request,
+    session: Session = Depends(get_session),
+):
+    client_ip = get_real_client_ip(request)
+    if not INVITE_RATE_LIMITER.check_and_record(client_ip):
+        raise HTTPException(status_code=429, detail="Zu viele Anfragen. Bitte später erneut versuchen.")
+
+    with _INVITE_LOCK:
+        inv = session.exec(select(FamilyInvite).where(FamilyInvite.token == token)).first()
+        if not inv or not _is_invite_valid(inv):
+            raise HTTPException(status_code=404, detail="Einladungslink ist ungültig oder abgelaufen.")
+
+        uname = _validate_username(payload.username)
+        pwd = validate_password_strength(payload.password, min_length=8)
+
+        if session.exec(select(User).where(User.username == uname)).first():
+            raise HTTPException(status_code=409, detail="Dieser Benutzername ist bereits vergeben.")
+
+        inv_fid = int(getattr(inv, "family_id", 1) or 1)
+        fam = get_or_create_family(session, inv_fid)
+        if should_enforce_quotas() and get_family_member_count(session, inv_fid) >= int(fam.max_members or 2):
+            raise HTTPException(
+                status_code=402,
+                detail="Diese Familie hat das Mitglieder-Limit erreicht. Bitte auf Family Cloud upgraden.",
+            )
+
+        new_user = User(
+            family_id=inv_fid,
+            username=uname,
+            hashed_password=get_password_hash(pwd),
+            role=inv.role,
+        )
+        inv.use_count += 1
+        session.add(new_user)
+        session.add(inv)
+        session.commit()
+        session.refresh(new_user)
+
+    jwt_token = create_access_token(data={"sub": new_user.username, "role": new_user.role})
+    _set_auth_cookie(response, request, jwt_token)
+    return {
+        "id": new_user.id,
+        "username": new_user.username,
+        "role": new_user.role,
+        "token": jwt_token,
+    }

@@ -1,0 +1,143 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: miamusica-postgres
+    restart: always
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-miamusica}
+      - POSTGRES_USER=${POSTGRES_USER:-miamusica}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-miamusica_change_me}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-miamusica} -d ${POSTGRES_DB:-miamusica}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - default
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: miamusica-backend
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - DOCKER_ENV=1
+      - STORAGE_DIR=/storage
+      - DATABASE_URL=${DATABASE_URL:-}
+      - APP_DOMAIN=${APP_DOMAIN:-}
+      - APP_BASE_DOMAIN=${APP_BASE_DOMAIN:-}
+      - CORS_ORIGINS=${CORS_ORIGINS:-}
+      - SECRET_KEY=${SECRET_KEY:-}
+      - SUBSONIC_LEGACY_PASSWORDS=${SUBSONIC_LEGACY_PASSWORDS:-}
+      - INITIAL_ADMIN_USER=${INITIAL_ADMIN_USER:-}
+      - INITIAL_ADMIN_PASS=${INITIAL_ADMIN_PASS:-}
+      - APP_RELEASE_MODE=${APP_RELEASE_MODE:-open_beta}
+      - REVERSE_TRIAL_DAYS=${REVERSE_TRIAL_DAYS:-30}
+      - BILLING_MODE=${BILLING_MODE:-open_beta}
+      - LEMONSQUEEZY_WEBHOOK_SECRET=${LEMONSQUEEZY_WEBHOOK_SECRET:-}
+      - LEMONSQUEEZY_CHECKOUT_SINGLE_SKIN=${LEMONSQUEEZY_CHECKOUT_SINGLE_SKIN:-}
+      - LEMONSQUEEZY_CHECKOUT_ALL_WORLDS=${LEMONSQUEEZY_CHECKOUT_ALL_WORLDS:-}
+      - LEMONSQUEEZY_CHECKOUT_PRO_STUDIO=${LEMONSQUEEZY_CHECKOUT_PRO_STUDIO:-}
+      - LEMONSQUEEZY_CHECKOUT_FAMILY_CLOUD=${LEMONSQUEEZY_CHECKOUT_FAMILY_CLOUD:-}
+      - LEMONSQUEEZY_CHECKOUT_SUPPORTER_COIN=${LEMONSQUEEZY_CHECKOUT_SUPPORTER_COIN:-}
+      - LEMONSQUEEZY_CUSTOMER_PORTAL_URL=${LEMONSQUEEZY_CUSTOMER_PORTAL_URL:-}
+      - GLOBAL_TRENDS_HUB_URL=${GLOBAL_TRENDS_HUB_URL:-}
+      - IMPRINT_NAME=${IMPRINT_NAME:-}
+      - IMPRINT_ADDRESS=${IMPRINT_ADDRESS:-}
+      - IMPRINT_EMAIL=${IMPRINT_EMAIL:-}
+      - IMPRINT_COUNTRY=${IMPRINT_COUNTRY:-Schweiz}
+      - NTFY_TOPIC=${NTFY_TOPIC:-}
+      - NTFY_SERVER=${NTFY_SERVER:-https://ntfy.sh}
+      - STORAGE_WARN_PCT=${STORAGE_WARN_PCT:-70}
+      - STORAGE_CRIT_PCT=${STORAGE_CRIT_PCT:-85}
+      - STORAGE_TARGET_PROVIDER=${STORAGE_TARGET_PROVIDER:-Infomaniak (CH Object Storage)}
+      - ALLOW_PUBLIC_SIGNUP=${ALLOW_PUBLIC_SIGNUP:-true}
+      - ENFORCE_STORAGE_QUOTAS=${ENFORCE_STORAGE_QUOTAS:-false}
+      - STORAGE_BACKEND=${STORAGE_BACKEND:-local}
+      - S3_ENDPOINT_URL=${S3_ENDPOINT_URL:-}
+      - S3_REGION=${S3_REGION:-ch-dk-2}
+      - S3_BUCKET=${S3_BUCKET:-}
+      - S3_ACCESS_KEY_ID=${S3_ACCESS_KEY_ID:-}
+      - S3_SECRET_ACCESS_KEY=${S3_SECRET_ACCESS_KEY:-}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - SMTP_FROM=${SMTP_FROM:-}
+      - SMTP_TLS=${SMTP_TLS:-true}
+    volumes:
+      - app_storage:/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - default
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: miamusica-frontend
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - BACKEND_URL=http://backend:8000
+    depends_on:
+      - backend
+    networks:
+      - default
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: miamusica-caddy
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:8080:80"
+    networks:
+      - default
+      - proxy
+      - proxy-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy-network"
+      - "traefik.http.routers.miamusica.rule=Host(`${APP_DOMAIN:-localhost}`)"
+      - "traefik.http.routers.miamusica.entrypoints=websecure"
+      - "traefik.http.routers.miamusica.tls=true"
+      - "traefik.http.routers.miamusica.tls.certresolver=letsencrypt"
+      - "traefik.http.services.miamusica.loadbalancer.server.port=80"
+      # Optional wildcard family subdomains (e.g. *.miamusica.io) — requires DNS-01 certresolver in Traefik
+      # Low priority ensures exact hosts (www., stats., app.) always take precedence.
+      - "traefik.http.routers.miamusica-wildcard.rule=HostRegexp(`^[a-z0-9-]+\\.${APP_BASE_DOMAIN:-wildcard.invalid}$`)"
+      - "traefik.http.routers.miamusica-wildcard.priority=1"
+      - "traefik.http.routers.miamusica-wildcard.entrypoints=websecure"
+      - "traefik.http.routers.miamusica-wildcard.tls=true"
+      - "traefik.http.routers.miamusica-wildcard.tls.certresolver=${WILDCARD_CERTRESOLVER:-letsencrypt-dns}"
+      - "traefik.http.routers.miamusica-wildcard.tls.domains[0].main=${APP_BASE_DOMAIN:-wildcard.invalid}"
+      - "traefik.http.routers.miamusica-wildcard.tls.domains[0].sans=*.${APP_BASE_DOMAIN:-wildcard.invalid}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+      - frontend
+
+volumes:
+  app_storage:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  proxy:
+    external: true
+  proxy-network:
+    external: true

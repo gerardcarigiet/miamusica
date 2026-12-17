@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiaMusica — Deine eigene Musik, für immer.</title>
+  <meta name="description" content="Private Familien-Musikplattform mit Wurlitzer-Jukebox, CD/LP-Digitizer, lokaler Song-Analyse, 11 Skins, Desktop-Zentrale und iPhone/CarPlay-Support." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="MiaMusica — Deine eigene Musik, für immer." />
+  <meta property="og:description" content="Private Familien-Musikplattform mit Wurlitzer-Jukebox, CD/LP-Digitizer, 11 Skins, Desktop-App & iPhone/CarPlay — aktuell 100 % kostenlos in der Open Beta." />
+  <meta property="og:image" content="https://gerardcarigiet.github.io/miamusica/icon.png" />
+  <meta property="og:url" content="https://gerardcarigiet.github.io/miamusica/" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="MiaMusica — Deine eigene Musik, für immer." />
+  <meta name="twitter:description" content="Deine private Familien-Musikplattform — Wurlitzer-Jukebox, CD-Ripper, 11 Skins, iPhone & CarPlay." />
+  <meta name="twitter:image" content="https://gerardcarigiet.github.io/miamusica/icon.png" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <style>
+    :root {
+      --bg: #080412;
+      --bg-2: #120826;
+      --surface: rgba(20, 12, 38, 0.78);
+      --border: rgba(168, 85, 247, 0.25);
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent-1: #ec4899;
+      --accent-2: #8b5cf6;
+      --accent-3: #06b6d4;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 500px at 15% -5%, rgba(236, 72, 153, 0.22), transparent 65%),
+        radial-gradient(800px 500px at 85% 10%, rgba(6, 182, 212, 0.18), transparent 65%),
+        linear-gradient(180deg, #0b0519 0%, #07030f 100%);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+
+    /* Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(8, 4, 18, 0.75);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      box-shadow: 0 0 18px rgba(236, 72, 153, 0.35);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 14px;
+      color: #d4d4d8;
+    }
+    .nav-links a:hover { color: #fff; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s, border-color 0.15s;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.95; }
+    .btn-primary {
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2), var(--accent-3));
+      color: #fff;
+      box-shadow: 0 8px 28px rgba(236, 72, 153, 0.28);
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+    .btn-sm { padding: 8px 14px; font-size: 13px; border-radius: 10px; }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 56px;
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 44px;
+      align-items: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(236, 72, 153, 0.14);
+      border: 1px solid rgba(236, 72, 153, 0.4);
+      color: #f9a8d4;
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(36px, 5vw, 56px);
+      line-height: 1.07;
+      letter-spacing: -0.03em;
+      margin: 0 0 18px;
+    }
+    .grad {
+      background: linear-gradient(90deg, #f472b6, #c084fc, #67e8f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p.lead {
+      font-size: 17px;
+      color: #c4c4cc;
+      margin: 0 0 28px;
+      max-width: 540px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Interactive Skin Preview Card */
+    .preview-shell {
+      border-radius: 24px;
+      padding: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(16, 10, 32, 0.9);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+      transition: all 0.25s ease;
+    }
+    .skin-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .skin-tab {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: #d4d4d8;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .skin-tab.active {
+      background: #fff;
+      color: #090412;
+      border-color: #fff;
+    }
+    .player-mock {
+      border-radius: 18px;
+      padding: 20px;
+      transition: all 0.3s ease;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .player-top {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .vinyl {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at center, #ec4899 0 18%, #18181b 19% 24%, #09090b 25% 100%);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      flex-shrink: 0;
+      animation: spin 9s linear infinite;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .track-title { font-size: 17px; font-weight: 800; margin: 0 0 3px; }
+    .track-artist { font-size: 13px; opacity: 0.78; margin: 0 0 8px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .wave {
+      display: grid;
+      grid-template-columns: repeat(28, 1fr);
+      gap: 3px;
+      align-items: end;
+      height: 44px;
+      margin: 14px 0 12px;
+    }
+    .wave span {
+      display: block;
+      border-radius: 3px;
+      background: currentColor;
+      opacity: 0.75;
+    }
+    .player-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      opacity: 0.8;
+    }
+
+    /* Sections */
+    section { padding: 64px 0; }
+    .section-head { text-align: center; max-width: 680px; margin: 0 auto 40px; }
+    .section-head h2 { font-size: clamp(26px, 3.6vw, 38px); margin: 0 0 10px; letter-spacing: -0.02em; }
+    .section-head p { color: var(--muted); margin: 0; font-size: 15px; }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .card .ico { font-size: 26px; margin-bottom: 10px; }
+    .card h3 { font-size: 17px; margin: 0 0 8px; }
+    .card p { font-size: 14px; color: var(--muted); margin: 0; }
+
+    /* Pricing / 3 Ways */
+    .tier {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .tier.featured {
+      border-color: rgba(236, 72, 153, 0.7);
+      box-shadow: 0 0 40px rgba(236, 72, 153, 0.16);
+      background: linear-gradient(180deg, rgba(35, 14, 58, 0.92), rgba(16, 10, 32, 0.92));
+    }
+    .price { font-size: 28px; font-weight: 800; margin: 8px 0 4px; }
+    .price small { font-size: 13px; font-weight: 500; color: var(--muted); }
+    .checklist { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; font-size: 13px; color: #d4d4d8; }
+    .checklist li::before { content: "✓ "; color: #67e8f9; font-weight: 800; }
+
+    /* Comparison Table */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+    th { font-size: 13px; color: #e4e4e7; background: rgba(255, 255, 255, 0.03); }
+    td.center, th.center { text-align: center; }
+    tr:last-child td { border-bottom: none; }
+
+    /* Beta Box */
+    .beta-box {
+      border-radius: 26px;
+      padding: 40px 32px;
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.18), rgba(139, 92, 246, 0.16), rgba(6, 182, 212, 0.16));
+      border: 1px solid rgba(236, 72, 153, 0.45);
+      text-align: center;
+    }
+    .beta-box h2 { margin: 0 0 10px; font-size: clamp(24px, 3.2vw, 34px); }
+    .beta-box p { max-width: 620px; margin: 0 auto 24px; color: #e4e4e7; font-size: 15px; }
+    .code-box {
+      max-width: 560px;
+      margin: 22px auto 0;
+      text-align: left;
+      background: rgba(8, 4, 18, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #67e8f9;
+      overflow-x: auto;
+    }
+
+    /* FAQ */
+    .faq-list {
+      max-width: 780px;
+      margin: 0 auto;
+      display: grid;
+      gap: 12px;
+    }
+    details.faq {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+    }
+    details.faq summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 15px;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    details.faq summary::-webkit-details-marker { display: none; }
+    details.faq summary::after {
+      content: "+";
+      font-size: 20px;
+      color: #67e8f9;
+      font-weight: 400;
+      flex-shrink: 0;
+    }
+    details.faq[open] summary::after { content: "−"; }
+    details.faq p {
+      margin: 12px 0 0;
+      font-size: 14px;
+      color: #c4c4cc;
+    }
+
+    .support-note {
+      max-width: 780px;
+      margin: 0 auto 56px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      font-size: 14px;
+      color: #c4c4cc;
+    }
+    .support-note h3 { margin: 0 0 8px; font-size: 16px; color: #fff; }
+    .support-note p { margin: 0 0 10px; line-height: 1.65; }
+    .support-note-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .support-note-foot a { color: #67e8f9; font-weight: 600; }
+
+    footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      padding: 32px 0 46px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .foot-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 18px; }
+    .foot-links a:hover { color: #fff; }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding-top: 44px; }
+      .grid-3 { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#">
+        <img src="./icon.png" alt="MiaMusica Logo" />
+        <span>MiaMusica</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Highlights</a>
+        <a href="#wege">3 Wege</a>
+        <a href="#vergleich">Vergleich</a>
+        <a href="#faq">FAQ</a>
+        <a href="#beta">Open Beta</a>
+      </nav>
+      <a class="btn btn-primary btn-sm" href="https://github.com/gerardcarigiet/miamusica/releases/latest" target="_blank" rel="noopener">
+        ⬇️ App laden
+      </a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <div class="pill">🎉 Open Beta · Alle Funktionen aktuell 100 % kostenlos</div>
+        <h1>Deine eigene Musik — <span class="grad">für immer.</span></h1>
+        <p class="lead">
+          Die private Musik-Plattform für Familien &amp; Sammler: Wurlitzer-Jukebox, CD- &amp; Vinyl-Digitizer,
+          lokale Song-Analyse, 11 Skins, Desktop-Zentrale und iPhone-/CarPlay-Support — ohne Abo-Zwang und ohne Werbung.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/gerardcarigiet/miamusica/releases/latest" target="_blank" rel="noopener">
+            ⬇️ Desktop-App (macOS · Win · Linux)
+          </a>
+          <a class="btn btn-secondary" href="#beta">
+            📱 iPhone Beta &amp; Selbsthosten
+          </a>
+        </div>
+        <div class="hero-meta">
+          <span>🔒 100 % Privat &amp; Werbefrei</span>
+          <span>💿 Direkter CD- &amp; LP-Import</span>
+          <span>⚖️ Open Source (AGPL-3.0)</span>
+        </div>
+      </div>
+
+      <!-- Interactive Skin Preview -->
+      <div class="preview-shell" id="previewShell">
+        <div class="skin-tabs" role="tablist" aria-label="MiaMusica Skins">
+          <button class="skin-tab active" data-skin="glass">✨ Neon Glass</button>
+          <button class="skin-tab" data-skin="walnut">🪵 Walnut 1978</button>
+          <button class="skin-tab" data-skin="lcars">🖖 Starbridge LCARS</button>
+          <button class="skin-tab" data-skin="block">👾 BlockWorld</button>
+        </div>
+        <div class="player-mock" id="playerMock">
+          <div class="player-top">
+            <div class="vinyl" aria-hidden="true"></div>
+            <div>
+              <p class="track-title">Midnight Vinyl Session</p>
+              <p class="track-artist">Familien-Sammlung · FLAC 24-Bit</p>
+              <div class="tags">
+                <span class="tag">118 BPM</span>
+                <span class="tag">8A · Warm</span>
+                <span class="tag">Sweet Fades</span>
+              </div>
+            </div>
+          </div>
+          <div class="wave" id="waveBars" aria-hidden="true"></div>
+          <div class="player-foot">
+            <span>📻 Wurlitzer-Jukebox · Listen Together</span>
+            <span>02:14 / 04:08</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features">
+      <div class="section-head">
+        <h2>Retro-Charme trifft moderne Hi-Fi-Technik</h2>
+        <p>Gebaut für echte Musiksammlungen — vom Dachboden-Regal bis ins Wohnzimmer und ins Auto.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="ico">🎰</div>
+          <h3>Wurlitzer-Jukebox &amp; 11 Skins</h3>
+          <p>Vollbild-Jukebox mit Mini-LP-Wechsler, 3D-Visualizer, Live-Karaoke und 11 komplett umschaltbaren Themes — von Cupertino Light bis Walnut 1978.</p>
+        </div>
+        <div class="card">
+          <div class="ico">💿</div>
+          <h3>CD-, Vinyl- &amp; MiniDisc-Digitizer</h3>
+          <p>Audio-CDs direkt in der Desktop-App rippen (inkl. Stapelmodus), Schallplatten &amp; MiniDiscs digitalisieren und automatisch auf den Familien-Server synchronisieren.</p>
+        </div>
+        <div class="card">
+          <div class="ico">🧠</div>
+          <h3>Lokale Audio-Intelligenz</h3>
+          <p>Automatische BPM-, Camelot-Tonart-, Energie-, Stimmungs- und 80-Balken-Wellenform-Analyse — 100 % lokal ohne Cloud-KI.</p>
+        </div>
+        <div class="card">
+          <div class="ico">👨‍👩‍👧‍👦</div>
+          <h3>Echtes Familien-Gefühl</h3>
+          <p>Listen Together, Musik-Tagebuch pro Song, 1-Klick-Familien-Tipps, Party-Queue, XP-Level &amp; QR-Einladungen für jedes Familienmitglied.</p>
+        </div>
+        <div class="card">
+          <div class="ico">🚗</div>
+          <h3>Mobil, Offline &amp; CarPlay</h3>
+          <p>Native iPhone-App (Beta), 128-kbps-Datensparmodus, weltweites Webradio und volle Subsonic-API für Apple CarPlay &amp; Android Auto.</p>
+        </div>
+        <div class="card">
+          <div class="ico">🔒</div>
+          <h3>100 % Privatsphäre</h3>
+          <p>Kein Tracking, keine Werbung, unscheinbare Stealth-Login-Seite und Open Source (GNU AGPL-3.0). Deine Musik verschwindet nie durch gekündigte Abos.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Ways -->
+    <section id="wege">
+      <div class="section-head">
+        <h2>3 Wege zu deiner MiaMusica-Welt</h2>
+        <p>Starte lokal in 1 Minute — ganz ohne Server-Wissen. Erweitere später jederzeit auf Familie &amp; Handy.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card tier">
+          <div>
+            <div class="ico">🏠</div>
+            <h3>Lokal starten</h3>
+            <div class="price">Gratis <small>/ für immer</small></div>
+            <p>Desktop-App installieren und sofort auf dem eigenen Mac, Windows-PC oder Linux-Rechner loslegen.</p>
+            <ul class="checklist">
+              <li>Ohne Server &amp; ohne Konto</li>
+              <li>CD-Ripper &amp; Ordner-Import</li>
+              <li>Jukebox, 11 Skins &amp; Song-Analyse</li>
+            </ul>
+          </div>
+          <a class="btn btn-secondary" href="https://github.com/gerardcarigiet/miamusica/releases/latest" target="_blank" rel="noopener">
+            Desktop-App laden
+          </a>
+        </div>
+
+        <div class="card tier featured">
+          <div>
+            <div class="ico">☁️</div>
+            <h3>MiaMusica Family Cloud</h3>
+            <div class="price">CHF 0.– <small>in Open Beta (danach CHF 6.90/Mt.)</small></div>
+            <p>Fixfertiger privater Familien-Server in CH/EU — ideal für Familien ohne eigene Server-Technik.</p>
+            <ul class="checklist">
+              <li>100 GB privater Musik-Speicher</li>
+              <li>Tägliche Backups &amp; SSL inklusive</li>
+              <li>QR-Einladungen, iPhone-App &amp; CarPlay</li>
+              <li>Frühnutzer erhalten dauerhafte Vorteile</li>
+            </ul>
+          </div>
+          <a class="btn btn-primary" href="#beta">Open-Beta-Zugang anfragen</a>
+        </div>
+
+        <div class="card tier">
+          <div>
+            <div class="ico">🔧</div>
+            <h3>Eigener Server (Self-Hosted)</h3>
+            <div class="price">Gratis <small>/ Open Source</small></div>
+            <p>Betreibe MiaMusica auf deinem eigenen NAS, Raspberry Pi oder VPS mit Docker Compose.</p>
+            <ul class="checklist">
+              <li>Volle Kontrolle über alle Dateien</li>
+              <li>Docker-Setup in 3 Schritten</li>
+              <li>Desktop-, Web- &amp; iPhone-App kompatibel</li>
+            </ul>
+          </div>
+          <a class="btn btn-secondary" href="https://github.com/gerardcarigiet/miamusica" target="_blank" rel="noopener">
+            Auf GitHub ansehen
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison -->
+    <section id="vergleich">
+      <div class="section-head">
+        <h2>Warum MiaMusica?</h2>
+        <p>Der direkte Vergleich mit Streaming-Abos und klassischen Self-Hosting-Playern.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Funktion</th>
+              <th class="center">Spotify / Apple Music</th>
+              <th class="center">Navidrome / Jellyfin</th>
+              <th class="center">MiaMusica</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Musik gehört zu 100 % dir (für immer)</td>
+              <td class="center">❌</td>
+              <td class="center">✅</td>
+              <td class="center">✅</td>
+            </tr>
+            <tr>
+              <td>0 Werbung, 0 Tracking, Stealth-Login</td>
+              <td class="center">❌</td>
+              <td class="center">✅</td>
+              <td class="center">✅</td>
+            </tr>
+            <tr>
+              <td>Wurlitzer-Jukebox, Mini-LP &amp; 11 Skins</td>
+              <td class="center">❌</td>
+              <td class="center">❌</td>
+              <td class="center">✅</td>
+            </tr>
+            <tr>
+              <td>Lokale BPM/Key/Mood-Analyse &amp; Sweet Fades</td>
+              <td class="center">❌</td>
+              <td class="center">❌</td>
+              <td class="center">✅</td>
+            </tr>
+            <tr>
+              <td>Direkter CD- &amp; LP-Digitizer in der Desktop-App</td>
+              <td class="center">❌</td>
+              <td class="center">❌</td>
+              <td class="center">✅</td>
+            </tr>
+            <tr>
+              <td>Familien-Erinnerungen, Tipps &amp; Listen Together</td>
+              <td class="center">❌</td>
+              <td class="center">❌</td>
+              <td class="center">✅</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq">
+      <div class="section-head">
+        <h2>Häufige Fragen</h2>
+        <p>Kurz &amp; ehrlich beantwortet — für Familien und Musiksammler.</p>
+      </div>
+      <div class="faq-list">
+        <details class="faq" open>
+          <summary>Ist MiaMusica legal für meine eigenen CDs, LPs und MP3s?</summary>
+          <p>Ja, zu 100 %. MiaMusica ist für deine eigenen Tonträger und privat gekauften Musikdateien gebaut. Deine Musik bleibt in deiner privaten Familien-Instanz — es gibt kein öffentliches Teilen zwischen fremden Nutzern.</p>
+        </details>
+        <details class="faq">
+          <summary>Brauche ich einen eigenen Server oder Technik-Wissen?</summary>
+          <p>Nein. Mit der Desktop-App kannst du sofort lokal auf Mac, Windows oder Linux starten. Und sobald ihr zu Hause und unterwegs auf allen Handys hören wollt, übernimmt die MiaMusica Family Cloud den Server-Betrieb komplett für euch.</p>
+        </details>
+        <details class="faq">
+          <summary>Funktioniert MiaMusica auf dem iPhone und im Auto (CarPlay)?</summary>
+          <p>Ja! Es gibt unsere native iPhone-App (Open Beta via TestFlight), die Web-App für jeden Browser sowie volle Subsonic-Unterstützung für Apple CarPlay &amp; Android Auto (z. B. mit Amperfy oder Symfonium).</p>
+        </details>
+        <details class="faq">
+          <summary>Was passiert nach der Open Beta?</summary>
+          <p>Die lokale Desktop-Version und Self-Hosting bleiben dauerhaft kostenlos (Open Source). Für die gehostete Family Cloud erhalten alle Open-Beta-Familien dauerhafte Frühnutzer-Vorteile — ohne versteckte Abo-Falle.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Open Beta & TestFlight -->
+    <section id="beta">
+      <div class="beta-box">
+        <h2>🎉 Jetzt bei der Open Beta dabei sein</h2>
+        <p>
+          Wir suchen aktuell die ersten <strong>10–20 Test-Familien</strong>. Lade dir die Desktop-App direkt herunter
+          oder schreib uns kurz für deinen kostenlosen <strong>iPhone-TestFlight- &amp; Family-Cloud-Zugang</strong>.
+        </p>
+        <div class="hero-actions" style="justify-content: center;">
+          <a class="btn btn-primary" href="https://github.com/gerardcarigiet/miamusica/releases/latest" target="_blank" rel="noopener">
+            ⬇️ Desktop-App (macOS · Win · Linux)
+          </a>
+          <a class="btn btn-secondary" href="mailto:allegra@miamusica.io?subject=MiaMusica%20Open%20Beta%20%2F%20iOS%20TestFlight&amp;body=Hallo%20MiaMusica-Team%2C%0A%0Awir%20m%C3%B6chten%20gerne%20bei%20der%20Open%20Beta%20dabei%20sein!%0A%0AGer%C3%A4te%20(z.%20B.%20Mac%2C%20iPhone)%3A%20%0A">
+            ✉️ Beta &amp; TestFlight anfragen (allegra@miamusica.io)
+          </a>
+        </div>
+        <div class="code-box">
+          git clone https://github.com/gerardcarigiet/miamusica.git &amp;&amp; cd miamusica<br />
+          cp .env.example .env &amp;&amp; docker compose up -d --build
+        </div>
+      </div>
+    </section>
+
+    <section id="unterstuetzen" style="padding: 0 20px;">
+      <div class="support-note">
+        <h3>Herkunft &amp; Unterstützung</h3>
+        <p>
+          MiaMusica entsteht unabhängig in Graubünden. Freiwillige Unterstützungsbeiträge fliessen (nach allfälligen
+          Zahlungsgebühren) zu <strong>70&nbsp;% in Betrieb &amp; Entwicklung</strong> und zu
+          <strong>30&nbsp;% in unseren Studiozeit-Topf</strong> für junge rätoromanische Musik. Sobald
+          <strong>CHF&nbsp;1’000</strong> erreicht sind, finanzieren wir damit einen Studiotag inkl. Tontechnik in
+          Graubünden — vergeben gemeinsam mit einer unabhängigen rätoromanischen Kultur- oder Musikstelle und mit
+          kurzem Rückblick. Alle Rechte bleiben bei den Musikerinnen und Musikern.
+        </p>
+        <div class="support-note-foot">
+          <span>Kein gemeinnütziger Verein — Beiträge sind nicht als Spende steuerlich absetzbar.</span>
+          <a href="mailto:allegra@miamusica.io?subject=MiaMusica%20unterst%C3%BCtzen">allegra@miamusica.io →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container foot-row">
+      <div>© 2026 MiaMusica · Private Family Hi-Fi Studio</div>
+      <div class="foot-links">
+        <a href="mailto:allegra@miamusica.io">Kontakt: allegra@miamusica.io</a>
+        <a href="https://github.com/gerardcarigiet/miamusica" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/gerardcarigiet/miamusica/blob/main/LICENSING.md" target="_blank" rel="noopener">Lizenz (AGPL-3.0 / Dual)</a>
+        <a href="https://github.com/gerardcarigiet/miamusica/blob/main/docs/SHOWCASE.md" target="_blank" rel="noopener">Produkt-Übersicht</a>
+        <a href="#unterstuetzen">Unterstützen</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Render waveform bars
+    const wave = document.getElementById('waveBars');
+    const heights = [28, 45, 70, 52, 88, 95, 62, 40, 76, 92, 68, 54, 84, 100, 74, 48, 66, 90, 82, 58, 42, 72, 86, 60, 44, 68, 50, 32];
+    heights.forEach((h) => {
+      const bar = document.createElement('span');
+      bar.style.height = h + '%';
+      wave.appendChild(bar);
+    });
+
+    // Interactive Skin Switcher
+    const skins = {
+      glass: {
+        bg: 'linear-gradient(135deg, rgba(236,72,153,0.22), rgba(139,92,246,0.24), rgba(6,182,212,0.2))',
+        color: '#f8fafc',
+        wave: '#67e8f9',
+        font: '-apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif',
+        radius: '18px'
+      },
+      walnut: {
+        bg: 'linear-gradient(135deg, #3b2314, #23140b)',
+        color: '#fde68a',
+        wave: '#f59e0b',
+        font: 'Georgia, "Times New Roman", serif',
+        radius: '14px'
+      },
+      lcars: {
+        bg: 'linear-gradient(135deg, #090912, #17122b)',
+        color: '#fbbf24',
+        wave: '#f97316',
+        font: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+        radius: '26px'
+      },
+      block: {
+        bg: 'linear-gradient(180deg, #1b4332, #081c15)',
+        color: '#d8f3dc',
+        wave: '#52b788',
+        font: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+        radius: '6px'
+      }
+    };
+
+    const mock = document.getElementById('playerMock');
+    const tabs = document.querySelectorAll('.skin-tab');
+
+    function applySkin(key) {
+      const s = skins[key] || skins.glass;
+      mock.style.background = s.bg;
+      mock.style.color = s.color;
+      mock.style.fontFamily = s.font;
+      mock.style.borderRadius = s.radius;
+      wave.style.color = s.wave;
+      tabs.forEach((t) => t.classList.toggle('active', t.dataset.skin === key));
+    }
+
+    tabs.forEach((t) => t.addEventListener('click', () => applySkin(t.dataset.skin)));
+    applySkin('glass');
+  </script>
+</body>
+</html>

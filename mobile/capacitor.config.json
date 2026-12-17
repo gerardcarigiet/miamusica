@@ -1,0 +1,18 @@
+{
+  "appId": "org.miamusica.mobile",
+  "appName": "MiaMusica",
+  "webDir": "www",
+  "server": {
+    "allowNavigation": ["*"],
+    "cleartext": true
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "allowsLinkPreview": false,
+    "backgroundColor": "#090412"
+  },
+  "android": {
+    "backgroundColor": "#090412",
+    "allowMixedContent": true
+  }
+}

@@ -1,0 +1,45 @@
+name: Bug Report
+description: Einen Fehler oder ein unerwartetes Verhalten in MiaMusica melden
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke, dass du dir Zeit nimmst, einen Fehler zu melden!
+  - type: textarea
+    id: description
+    attributes:
+      label: Was ist passiert?
+      description: Kurze, klare Beschreibung des Fehlers.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Schritte zum Reproduzieren
+      placeholder: |
+        1. Öffne ...
+        2. Klicke auf ...
+        3. Fehler tritt auf
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Betroffene Plattform
+      options:
+        - Web (Desktop-Browser)
+        - Mobile Web / iOS PWA
+        - Desktop-App (macOS)
+        - Desktop-App (Windows)
+        - Desktop-App (Linux)
+        - Backend / Docker
+        - Subsonic / CarPlay / Android Auto
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Screenshots (optional)
+      description: Relevante Konsolen- oder Server-Logs (bitte ohne Passwörter oder Tokens).

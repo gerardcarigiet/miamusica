@@ -1,0 +1,365 @@
+"""Public 7-Day Share Links & Per-User Likes/Dislikes routes (mounted under /api/extras)."""
+import os
+import re
+import json
+import time
+import uuid
+import random
+import sqlite3
+import asyncio
+import requests
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+from typing import List, Optional, Dict, Any
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Query, status
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from sqlmodel import Session, select
+from app.database import get_session, engine, AUDIO_DIR, COVERS_DIR, BACKUPS_DIR, DB_PATH
+from app.models import Track, User, PlayEvent, PartyQueueItem, ImportJob, TrackMemory, FamilyTip, FeatureEvent, AppSetting, GlobalTrendPulse, GuestPartyPass, ShareLink, Playlist, PlaylistItem, TrackDislike, TrackLike, Favorite
+from app.auth import get_current_user
+from app.services.cd_ripper import get_available_encoders
+from app.services.storage_service import storage_backend
+from app.services.plan_service import get_user_plan_status, ALLOWED_FEATURE_EVENT_KEYS, require_feature
+from app.services.tenant_service import get_family_id, serialize_family_summary
+from app.services.enrichment_service import (
+    is_generic_meta as _is_generic_meta,
+    track_has_valid_cover as _track_has_valid_cover,
+    save_cover_from_url as _save_cover_from_url,
+    lookup_deezer_cover as _lookup_deezer_cover,
+    lookup_itunes_cover as _lookup_itunes_cover,
+    populate_missing_release_years,
+    populate_track_order_and_album_artist,
+)
+from app.utils.quality import LOSSLESS_FORMATS, resolve_track_file_path
+from app.utils.metadata import sync_metadata_to_file
+from app.services.taste_service import (
+    build_recent_mix,
+    build_top_played_mix,
+    build_unplayed_gems_mix,
+    build_user_taste_profile,
+    make_rotation_rng,
+    recency_cooldown_factor,
+    taste_affinity_score,
+    weighted_diverse_sample,
+)
+
+
+router = APIRouter(tags=["extras"])
+
+# --- Web-App Superpower #3: 1-Click 7-Day Share Links (Zero-Login) ---
+
+class ShareLinkCreateRequest(BaseModel):
+    kind: str = "track"  # "track" | "playlist"
+    target_id: int
+    days: int = 7
+
+
+def _get_valid_share_link(session: Session, token: str) -> ShareLink:
+    link = session.exec(select(ShareLink).where(ShareLink.token == token)).first()
+    if not link:
+        raise HTTPException(status_code=404, detail="Hörlink nicht gefunden.")
+    exp = link.expires_at if link.expires_at.tzinfo else link.expires_at.replace(tzinfo=timezone.utc)
+    if datetime.now(timezone.utc) > exp:
+        raise HTTPException(status_code=410, detail="Dieser Hörlink ist abgelaufen.")
+    return link
+
+
+def _get_shared_tracks(session: Session, link: ShareLink) -> tuple[str, List[Track]]:
+    if link.kind == "playlist":
+        pl = session.get(Playlist, link.target_id)
+        if not pl:
+            raise HTTPException(status_code=404, detail="Playlist nicht gefunden.")
+        items = session.exec(
+            select(PlaylistItem).where(PlaylistItem.playlist_id == pl.id).order_by(PlaylistItem.position.asc())
+        ).all()
+        tracks = [session.get(Track, it.track_id) for it in items]
+        return pl.name, [t for t in tracks if t is not None]
+    tr = session.get(Track, link.target_id)
+    if not tr:
+        raise HTTPException(status_code=404, detail="Song nicht gefunden.")
+    return f"{tr.artist} – {tr.title}", [tr]
+
+
+@router.post("/share-links")
+def create_share_link(
+    payload: ShareLinkCreateRequest,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    import secrets
+    fid = get_family_id(current_user)
+    kind = "playlist" if payload.kind == "playlist" else "track"
+    if kind == "track":
+        tr = session.get(Track, payload.target_id)
+        if not tr or int(getattr(tr, "family_id", 1) or 1) != fid:
+            raise HTTPException(status_code=404, detail="Song nicht gefunden.")
+    if kind == "playlist":
+        pl = session.get(Playlist, payload.target_id)
+        if not pl or int(getattr(pl, "family_id", 1) or 1) != fid:
+            raise HTTPException(status_code=404, detail="Playlist nicht gefunden.")
+    token = secrets.token_urlsafe(18)
+    days = max(1, min(int(payload.days or 7), 30))
+    expires_at = datetime.now(timezone.utc) + timedelta(days=days)
+    link = ShareLink(
+        family_id=fid,
+        token=token,
+        kind=kind,
+        target_id=payload.target_id,
+        created_by_user_id=current_user.id,
+        created_by_username=current_user.username,
+        expires_at=expires_at,
+    )
+    session.add(link)
+    session.commit()
+    return {
+        "token": token,
+        "kind": kind,
+        "expires_at": expires_at.isoformat(),
+    }
+
+
+@router.get("/share/{token}")
+def get_public_share_info(token: str, session: Session = Depends(get_session)):
+    link = _get_valid_share_link(session, token)
+    title, tracks = _get_shared_tracks(session, link)
+    return {
+        "kind": link.kind,
+        "title": title,
+        "shared_by": link.created_by_username,
+        "expires_at": link.expires_at.isoformat(),
+        "tracks": [
+            {
+                "id": t.id,
+                "title": t.title,
+                "artist": t.artist,
+                "album": t.album,
+                "duration": t.duration,
+                "stream_url": f"/api/extras/share/{token}/stream/{t.id}",
+                "cover_url": f"/api/extras/share/{token}/cover/{t.id}" if t.cover_path else None,
+            }
+            for t in tracks
+        ],
+    }
+
+
+@router.get("/share/{token}/stream/{track_id}")
+def stream_public_shared_track(
+    token: str,
+    track_id: int,
+    session: Session = Depends(get_session),
+):
+    import mimetypes
+    link = _get_valid_share_link(session, token)
+    _title, tracks = _get_shared_tracks(session, link)
+    target = next((t for t in tracks if t.id == track_id), None)
+    if not target:
+        raise HTTPException(status_code=403, detail="Titel ist nicht Teil dieses Hörlinks.")
+    resolved = resolve_track_file_path(target.file_path)
+    if not resolved or not resolved.exists():
+        raise HTTPException(status_code=404, detail="Audiodatei nicht gefunden.")
+    mime, _ = mimetypes.guess_type(str(resolved))
+    return FileResponse(
+        path=str(resolved),
+        media_type=mime or "audio/mpeg",
+        headers={"Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.get("/share/{token}/cover/{track_id}")
+def cover_public_shared_track(
+    token: str,
+    track_id: int,
+    session: Session = Depends(get_session),
+):
+    link = _get_valid_share_link(session, token)
+    _title, tracks = _get_shared_tracks(session, link)
+    target = next((t for t in tracks if t.id == track_id), None)
+    if not target or not target.cover_path:
+        raise HTTPException(status_code=404, detail="Cover nicht gefunden.")
+    fname = os.path.basename(target.cover_path.replace("/api/covers/", ""))
+    cover_file = (COVERS_DIR / fname).resolve()
+    if not cover_file.exists():
+        raise HTTPException(status_code=404, detail="Cover nicht gefunden.")
+    return FileResponse(path=str(cover_file), headers={"Cache-Control": "public, max-age=86400"})
+
+
+# --- User-Scoped Track Likes & Dislikes (Strictly Per-User, Zero Family Cross-Influence) ---
+
+@router.get("/likes")
+def get_user_likes(
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Return current user's liked track IDs (favorites always count as liked in the background)."""
+    liked = set(
+        session.exec(select(TrackLike.track_id).where(TrackLike.user_id == current_user.id)).all()
+    )
+    favs = set(
+        session.exec(select(Favorite.track_id).where(Favorite.user_id == current_user.id)).all()
+    )
+    return {"liked_ids": sorted(liked | favs)}
+
+
+@router.post("/likes/{track_id}")
+def toggle_track_like(
+    track_id: int,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Toggle current user's like on a track (strictly per-user)."""
+    if not session.get(Track, track_id):
+        raise HTTPException(status_code=404, detail="Track nicht gefunden.")
+
+    existing_like = session.exec(
+        select(TrackLike).where(
+            TrackLike.user_id == current_user.id,
+            TrackLike.track_id == track_id,
+        )
+    ).first()
+    existing_fav = session.exec(
+        select(Favorite).where(
+            Favorite.user_id == current_user.id,
+            Favorite.track_id == track_id,
+        )
+    ).first()
+
+    if existing_like or existing_fav:
+        # Unliking also removes favorite so the invariant (favorite => liked) stays consistent
+        if existing_like:
+            session.delete(existing_like)
+        if existing_fav:
+            session.delete(existing_fav)
+        session.commit()
+        return {
+            "liked": False,
+            "is_favorite": False,
+            "is_disliked": False,
+            "track_id": track_id,
+        }
+    else:
+        session.add(TrackLike(user_id=current_user.id, track_id=track_id))
+        # Clear any personal dislike for this track
+        existing_dislike = session.exec(
+            select(TrackDislike).where(
+                TrackDislike.user_id == current_user.id,
+                TrackDislike.track_id == track_id,
+            )
+        ).first()
+        if existing_dislike:
+            session.delete(existing_dislike)
+        session.commit()
+        return {
+            "liked": True,
+            "is_favorite": False,
+            "is_disliked": False,
+            "track_id": track_id,
+        }
+
+
+class DislikeThresholdRequest(BaseModel):
+    threshold: int
+
+
+def _get_dislike_threshold(session: Session) -> int:
+    row = session.get(AppSetting, "dislike_hide_threshold")
+    if row:
+        try:
+            return max(1, min(int(row.value), 10))
+        except Exception:
+            pass
+    return 1
+
+
+@router.get("/dislikes")
+def get_user_dislikes(
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Return strictly current user's dislikes (zero cross-user influence)."""
+    my_ids = list(
+        session.exec(
+            select(TrackDislike.track_id).where(TrackDislike.user_id == current_user.id)
+        ).all()
+    )
+    return {
+        "threshold": 1,
+        "my_disliked_ids": my_ids,
+        "counts": {str(tid): 1 for tid in my_ids},
+        "hidden_track_ids": my_ids,
+    }
+
+
+@router.post("/dislikes/{track_id}")
+def toggle_track_dislike(
+    track_id: int,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Toggle current user's personal dislike on a track (affects only this user)."""
+    if not session.get(Track, track_id):
+        raise HTTPException(status_code=404, detail="Track nicht gefunden.")
+    existing = session.exec(
+        select(TrackDislike).where(
+            TrackDislike.user_id == current_user.id,
+            TrackDislike.track_id == track_id,
+        )
+    ).first()
+    if existing:
+        session.delete(existing)
+        session.commit()
+        disliked = False
+    else:
+        session.add(TrackDislike(user_id=current_user.id, track_id=track_id))
+        # Disliking clears personal like & favorite for this user only
+        existing_like = session.exec(
+            select(TrackLike).where(
+                TrackLike.user_id == current_user.id,
+                TrackLike.track_id == track_id,
+            )
+        ).first()
+        if existing_like:
+            session.delete(existing_like)
+        existing_fav = session.exec(
+            select(Favorite).where(
+                Favorite.user_id == current_user.id,
+                Favorite.track_id == track_id,
+            )
+        ).first()
+        if existing_fav:
+            session.delete(existing_fav)
+        session.commit()
+        disliked = True
+
+    return {
+        "disliked": disliked,
+        "count": 1 if disliked else 0,
+        "threshold": 1,
+        "is_hidden": disliked,
+        "is_liked": False,
+        "is_favorite": False,
+        "track_id": track_id,
+    }
+
+
+@router.post("/dislikes-threshold")
+def set_dislike_threshold(
+    payload: DislikeThresholdRequest,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Configure how many family dislikes auto-hide a track (admin only)."""
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required.")
+    val = max(1, min(int(payload.threshold or 2), 10))
+    row = session.get(AppSetting, "dislike_hide_threshold")
+    if row:
+        row.value = str(val)
+        row.updated_at = datetime.now(timezone.utc)
+        session.add(row)
+    else:
+        session.add(AppSetting(key="dislike_hide_threshold", value=str(val)))
+    session.commit()
+    return {"status": "ok", "threshold": val}
+
+

@@ -1,0 +1,93 @@
+services:
+  website:
+    image: caddy:2-alpine
+    container_name: miamusica-website
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - UMAMI_WEBSITE_ID=${UMAMI_WEBSITE_ID:-}
+    networks:
+      - proxy-network
+      - analytics-internal
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy-network"
+      - "traefik.http.routers.miamusica-web.rule=Host(`${WEBSITE_DOMAIN:-localhost}`) || Host(`www.${WEBSITE_DOMAIN:-localhost}`)"
+      - "traefik.http.routers.miamusica-web.entrypoints=websecure"
+      - "traefik.http.routers.miamusica-web.tls=true"
+      - "traefik.http.routers.miamusica-web.tls.certresolver=letsencrypt"
+      - "traefik.http.services.miamusica-web.loadbalancer.server.port=80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./public:/srv:ro
+      - ./logs:/var/log/caddy
+
+  # Variante 1: GoAccess (On-Demand Server-Log-Auswertung, 0 MB RAM im Leerlauf)
+  goaccess:
+    image: allinurl/goaccess:latest
+    container_name: miamusica-goaccess
+    profiles: ["goaccess"]
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./logs:/var/log/caddy:ro
+      - ./reports:/reports
+    entrypoint: ["/bin/goaccess"]
+    command: ["/var/log/caddy/access.log", "--log-format=CADDY", "--anonymize-ip"]
+
+  # Variante 2: Umami (Selbstgehostetes, cookiefreies Analytics-Dashboard)
+  umami:
+    image: ghcr.io/umami-software/umami:postgresql-latest
+    container_name: miamusica-umami
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - DATABASE_URL=postgresql://${UMAMI_DB_USER:-umami}:${UMAMI_DB_PASSWORD:-umami_change_me}@umami-db:5432/${UMAMI_DB_NAME:-umami}
+      - DATABASE_TYPE=postgresql
+      - APP_SECRET=${UMAMI_APP_SECRET:-change_me_to_a_long_random_secret}
+      - DISABLE_TELEMETRY=1
+    depends_on:
+      umami-db:
+        condition: service_healthy
+    networks:
+      - proxy-network
+      - analytics-internal
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy-network"
+      - "traefik.http.routers.miamusica-umami.rule=Host(`${UMAMI_DOMAIN:-stats.localhost}`)"
+      - "traefik.http.routers.miamusica-umami.entrypoints=websecure"
+      - "traefik.http.routers.miamusica-umami.tls=true"
+      - "traefik.http.routers.miamusica-umami.tls.certresolver=letsencrypt"
+      - "traefik.http.services.miamusica-umami.loadbalancer.server.port=3000"
+
+  umami-db:
+    image: postgres:16-alpine
+    container_name: miamusica-umami-db
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - POSTGRES_DB=${UMAMI_DB_NAME:-umami}
+      - POSTGRES_USER=${UMAMI_DB_USER:-umami}
+      - POSTGRES_PASSWORD=${UMAMI_DB_PASSWORD:-umami_change_me}
+    volumes:
+      - umami_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${UMAMI_DB_USER:-umami} -d ${UMAMI_DB_NAME:-umami}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - analytics-internal
+
+volumes:
+  umami_db_data:
+
+networks:
+  proxy-network:
+    external: true
+  analytics-internal:
+    internal: true

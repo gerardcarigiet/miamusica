@@ -1,0 +1,13 @@
+# Default owner for all pull requests
+* @gerardcarigiet
+
+# Security-critical paths always require maintainer review
+/.github/ @gerardcarigiet
+/backend/app/auth.py @gerardcarigiet
+/backend/app/security.py @gerardcarigiet
+/backend/app/routers/suggestions.py @gerardcarigiet
+/docker-compose.yml @gerardcarigiet
+/Caddyfile @gerardcarigiet
+/LICENSE @gerardcarigiet
+/LICENSING.md @gerardcarigiet
+/SECURITY.md @gerardcarigiet

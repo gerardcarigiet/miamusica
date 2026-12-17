@@ -1,0 +1,32 @@
+# Node / Next.js / Desktop / Mobile
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/tsconfig.tsbuildinfo
+desktop/node_modules/
+desktop/dist/
+mobile/node_modules/
+mobile/ios/
+mobile/android/
+
+# Python / Virtualenv
+backend/venv/
+backend/__pycache__/
+backend/*/__pycache__/
+backend/*/*/__pycache__/
+*.pyc
+*.pyo
+
+# Storage & DB
+storage/
+backend/storage/
+*.db
+
+# OS / Environment
+.DS_Store
+.env
+.env.local
+
+# Website Analytics Logs & Reports
+website/logs/
+website/reports/

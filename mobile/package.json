@@ -1,0 +1,22 @@
+{
+  "name": "miamusica-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MiaMusica Mobile App (iOS & Android) via Capacitor",
+  "scripts": {
+    "ios:init": "npx cap add ios --packagemanager SPM && npx cap sync ios",
+    "ios:sync": "npx cap sync ios",
+    "ios:open": "npx cap open ios",
+    "android:init": "npx cap add android && npx cap sync android",
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/ios": "^6.2.0"
+  }
+}

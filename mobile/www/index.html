@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090412" />
+  <title>MiaMusica · Verbinden</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at 20% 15%, #1b0b33, #090412 72%);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      color: #f4f4f5;
+    }
+    body {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+    }
+    .card {
+      width: 100%;
+      max-width: 400px;
+      background: rgba(17, 10, 32, 0.92);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      border-radius: 22px;
+      padding: 28px 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+      text-align: center;
+    }
+    .logo {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 14px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #ec4899, #8b5cf6, #06b6d4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+      box-shadow: 0 0 28px rgba(236, 72, 153, 0.35);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: #67e8f9;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    h1 {
+      font-size: 26px;
+      margin: 0 0 8px;
+      background: linear-gradient(90deg, #f472b6, #c084fc, #67e8f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    p {
+      font-size: 13px;
+      color: #a1a1aa;
+      margin: 0 0 22px;
+      line-height: 1.5;
+    }
+    label {
+      display: block;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      color: #d4d4d8;
+      margin-bottom: 6px;
+    }
+    input {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(9, 4, 18, 0.95);
+      color: #fff;
+      font-size: 15px;
+      margin-bottom: 14px;
+    }
+    input:focus {
+      outline: none;
+      border-color: #22d3ee;
+    }
+    button {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: linear-gradient(90deg, #db2777, #0891b2);
+      color: #fff;
+    }
+    .btn-secondary {
+      margin-top: 10px;
+      background: rgba(39, 39, 42, 0.85);
+      color: #e4e4e7;
+      border: 1px solid rgba(113, 113, 122, 0.4);
+      font-size: 13px;
+      padding: 10px 14px;
+    }
+    .status {
+      margin-top: 14px;
+      font-size: 12px;
+      color: #67e8f9;
+      min-height: 18px;
+    }
+    .error {
+      color: #fda4af;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="logo">🎵</div>
+    <div class="badge">Private Family Hi-Fi Studio</div>
+    <h1>MiaMusica</h1>
+
+    <section id="autoView" class="hidden">
+      <p id="autoLabel">Verbinde mit deinem MiaMusica-Server…</p>
+      <button type="button" id="cancelAutoBtn" class="btn-secondary">Server-Adresse ändern</button>
+    </section>
+
+    <section id="setupView">
+      <p>Gib einmalig die Adresse deines MiaMusica-Servers ein (HTTPS oder Heimnetz-IP).</p>
+      <form id="connectForm">
+        <label for="serverUrl">MiaMusica Server-URL</label>
+        <input
+          id="serverUrl"
+          type="url"
+          inputmode="url"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+          placeholder="https://musik.deinefamilie.ch"
+          required
+        />
+        <button type="submit" class="btn-primary">Mit Server verbinden</button>
+      </form>
+      <div id="status" class="status"></div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'miamusica_mobile_server_url';
+    const setupView = document.getElementById('setupView');
+    const autoView = document.getElementById('autoView');
+    const autoLabel = document.getElementById('autoLabel');
+    const cancelAutoBtn = document.getElementById('cancelAutoBtn');
+    const form = document.getElementById('connectForm');
+    const input = document.getElementById('serverUrl');
+    const statusEl = document.getElementById('status');
+
+    let autoTimer = null;
+
+    function normalizeUrl(raw) {
+      let clean = (raw || '').trim().replace(/\/+$/, '');
+      if (!clean) return null;
+      if (!/^https?:\/\//i.test(clean)) {
+        clean = 'https://' + clean;
+      }
+      try {
+        const parsed = new URL(clean);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+        const cleanPath = parsed.pathname.replace(/\/+$/, '');
+        const fullUrl = parsed.origin + cleanPath + parsed.search;
+        const baseUrl = cleanPath.startsWith('/invite') ? parsed.origin : (parsed.origin + cleanPath);
+        return { fullUrl, baseUrl };
+      } catch {
+        return null;
+      }
+    }
+
+    async function openServer(targetUrl, healthBaseUrl) {
+      const checkBase = healthBaseUrl || targetUrl;
+      statusEl.className = 'status';
+      statusEl.textContent = 'Prüfe Verbindung zu ' + checkBase + ' …';
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 4500);
+        await fetch(checkBase + '/api/health', { mode: 'no-cors', signal: controller.signal });
+        clearTimeout(timer);
+        statusEl.textContent = 'Öffne ' + targetUrl + ' …';
+        window.location.replace(targetUrl);
+      } catch {
+        autoView.classList.add('hidden');
+        setupView.classList.remove('hidden');
+        statusEl.className = 'status error';
+        statusEl.textContent = 'Server nicht erreichbar. Bitte URL oder WLAN/Internet prüfen und erneut versuchen.';
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const parsed = normalizeUrl(input.value);
+      if (!parsed) {
+        statusEl.className = 'status error';
+        statusEl.textContent = 'Bitte eine gültige http:// oder https:// Adresse eingeben.';
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY, parsed.baseUrl);
+      openServer(parsed.fullUrl, parsed.baseUrl);
+    });
+
+    cancelAutoBtn.addEventListener('click', () => {
+      if (autoTimer) clearTimeout(autoTimer);
+      autoView.classList.add('hidden');
+      setupView.classList.remove('hidden');
+      input.focus();
+    });
+
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      input.value = saved;
+      setupView.classList.add('hidden');
+      autoView.classList.remove('hidden');
+      autoLabel.textContent = 'Verbinde mit ' + saved + ' …';
+      autoTimer = setTimeout(() => openServer(saved), 1200);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+name: Feature Request
+description: Eine neue Funktion oder Verbesserung für MiaMusica vorschlagen
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Welches Problem oder Bedürfnis löst die Idee?
+      description: Beschreibe kurz den Anwendungsfall im Alltag.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Gewünschte Lösung
+      description: Wie sollte sich die Funktion verhalten?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Zusätzlicher Kontext (optional)
+      description: Skizzen, Beispiele oder betroffene Plattformen.

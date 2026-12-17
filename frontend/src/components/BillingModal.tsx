@@ -79,7 +79,7 @@ export default function BillingModal({ isOpen, onClose }: BillingModalProps) {
 
   if (!isOpen) return null;
 
-  const handleCheckout = async (product: 'pro_studio' | 'family_cloud') => {
+  const handleCheckout = async (product: 'family_cloud') => {
     setCheckoutLoading(product);
     setStatusMessage(null);
     try {
@@ -122,7 +122,7 @@ export default function BillingModal({ isOpen, onClose }: BillingModalProps) {
           <div className="flex items-center gap-2.5">
             <Crown className="w-5 h-5 text-amber-400" />
             <div>
-              <h2 className="text-base font-bold text-white">Abo & Familienspeicher</h2>
+              <h2 className="text-base font-bold text-white">Family Cloud &amp; Speicher</h2>
               <p className="text-xs text-slate-400">
                 {fam ? `${fam.name} · ${fam.member_count} / ${fam.max_members} Mitglieder` : 'MiaMusica Workspace'}
               </p>
@@ -188,59 +188,29 @@ export default function BillingModal({ isOpen, onClose }: BillingModalProps) {
                 </div>
               )}
 
-              {/* Upgrade Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4 flex flex-col justify-between gap-4">
-                  <div className="space-y-2.5">
-                    <div className="flex items-baseline justify-between">
-                      <h3 className="text-sm font-bold text-white">Digitizer Studio Pro</h3>
-                      <span className="text-sm font-bold text-sky-300">CHF 19.90</span>
-                    </div>
-                    <p className="text-[11px] text-slate-400">Einmalzahlung · Lifetime-Lizenz</p>
-                    <ul className="space-y-1.5 text-xs text-slate-300 pt-1">
-                      <li className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        CD-Batch-Ripper & Album Bulk-Edit
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        Audio-Analyse, Mood-Radar & Auto-DJ
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        CarPlay / Subsonic & Offline-Batch
-                      </li>
-                    </ul>
-                  </div>
-                  <button
-                    onClick={() => handleCheckout('pro_studio')}
-                    disabled={checkoutLoading !== null}
-                    className="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition disabled:opacity-50"
-                  >
-                    {checkoutLoading === 'pro_studio' ? 'Wird geöffnet...' : 'Pro Studio wählen'}
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
+              {/* Optional Hosting Card */}
+              <div className="grid grid-cols-1 gap-4">
                 <div className="rounded-xl border border-amber-500/40 bg-gradient-to-b from-amber-500/10 to-slate-900/70 p-4 flex flex-col justify-between gap-4">
                   <div className="space-y-2.5">
-                    <div className="flex items-baseline justify-between">
-                      <h3 className="text-sm font-bold text-white">Family Cloud</h3>
-                      <span className="text-sm font-bold text-amber-300">CHF 6.90 / Mt.</span>
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h3 className="text-sm font-bold text-white">MiaMusica Family Cloud (optional)</h3>
+                      <span className="text-sm font-bold text-amber-300">Open Beta · gratis</span>
                     </div>
-                    <p className="text-[11px] text-amber-200/80">100 GB CH/EU Object Storage · bis 8 Mitglieder</p>
+                    <p className="text-[11px] text-amber-200/80">
+                      Optionales CH/EU-Hosting · bis 8 Mitglieder · finaler Hosting-Beitrag folgt nach der Open Beta (Frühnutzer erhalten dauerhafte Vorteile)
+                    </p>
                     <ul className="space-y-1.5 text-xs text-slate-200 pt-1">
                       <li className="flex items-center gap-2">
                         <Check className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        100 GB sicherer CH/EU Familienspeicher
+                        Eigene, isolierte Familien-Mediathek inkl. Backups in CH/EU
                       </li>
                       <li className="flex items-center gap-2">
                         <Check className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        Bis zu 8 Familienmitglieder & Einladungen
+                        Bis zu 8 Familienmitglieder, QR-Einladungen &amp; Listen Together
                       </li>
                       <li className="flex items-center gap-2">
                         <Check className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        Alle Pro-Features + Listen Together
+                        Kein Lock-in — jederzeit lokal oder auf eigenem Server nutzbar
                       </li>
                     </ul>
                   </div>
@@ -249,10 +219,17 @@ export default function BillingModal({ isOpen, onClose }: BillingModalProps) {
                     disabled={checkoutLoading !== null}
                     className="w-full py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-50"
                   >
-                    {checkoutLoading === 'family_cloud' ? 'Wird geöffnet...' : 'Family Cloud aktivieren'}
+                    {checkoutLoading === 'family_cloud'
+                      ? 'Wird geöffnet...'
+                      : plan?.mode === 'open_beta'
+                      ? 'Open Beta · bereits aktiv'
+                      : 'Family Cloud aktivieren'}
                     <ExternalLink className="w-3.5 h-3.5" />
                   </button>
                 </div>
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Die MiaMusica-Software selbst (Desktop-App &amp; Self-Hosting per Docker) ist mit allen Funktionen dauerhaft kostenlos &amp; Open Source (AGPL-3.0).
+                </p>
               </div>
 
               {plan?.customer_portal_url && (

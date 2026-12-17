@@ -5,7 +5,6 @@ import { createPortal } from 'react-dom';
 import { Check, Crown, Flame, Gift, Lock, Palette, Pin, Sparkles, Star, Unlock, X, Zap } from 'lucide-react';
 import {
   fetchEntitlementsFromServer,
-  getBillingMode,
   getEarlyAdopterFlag,
   getIndividuallyUnlockedSkins,
   getRecordedPlays,
@@ -428,7 +427,6 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
   const [unlockAll, setUnlockAll] = useState(false);
   const [unlockedSkins, setUnlockedSkins] = useState<SkinId[]>([]);
   const [earlyAdopter, setEarlyAdopter] = useState(true);
-  const [billingMode, setBillingMode] = useState<'open_beta' | 'paid' | 'store'>('open_beta');
   const [instantUnlockTarget, setInstantUnlockTarget] = useState<SkinOption | null>(null);
   const [unlockBusy, setUnlockBusy] = useState(false);
   const [unlockError, setUnlockError] = useState<string | null>(null);
@@ -459,7 +457,6 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
       setUnlockAll(getUnlockAllOverride());
       setUnlockedSkins(getIndividuallyUnlockedSkins());
       setEarlyAdopter(getEarlyAdopterFlag());
-      setBillingMode(getBillingMode());
     };
     refreshProgress();
     fetchEntitlementsFromServer();
@@ -572,16 +569,7 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
     const res = await setAllWorldsPassOnServer(next);
     setUnlockBusy(false);
     if (!res.ok) {
-      if (res.paymentRequired && res.checkoutUrl) {
-        window.open(res.checkoutUrl, '_blank', 'noopener,noreferrer');
-        setUnlockError('Checkout im neuen Tab geöffnet. Nach Abschluss einfach kurz aktualisieren!');
-        return;
-      }
-      setUnlockError(
-        res.paymentRequired
-          ? 'Der All-Worlds Pass (CHF 7.90) ist bereit — Checkout-Link wird noch im Server-Setup hinterlegt.'
-          : res.error || 'Aktion fehlgeschlagen.'
-      );
+      setUnlockError(res.error || 'Aktion fehlgeschlagen.');
       return;
     }
     setUnlockAll(next);
@@ -593,16 +581,7 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
     const res = await instantUnlockSkin(target.id);
     setUnlockBusy(false);
     if (!res.ok) {
-      if (res.paymentRequired && res.checkoutUrl) {
-        window.open(res.checkoutUrl, '_blank', 'noopener,noreferrer');
-        setUnlockError(`Checkout für „${target.label}“ im neuen Tab geöffnet — nach Zahlung wird die Welt automatisch freigeschaltet.`);
-        return;
-      }
-      setUnlockError(
-        res.paymentRequired
-          ? `Sofort-Freischaltung für „${target.label}“ (CHF 1.90) ist bereit — Checkout-Link wird noch im Server-Setup hinterlegt.`
-          : res.error || 'Freischaltung fehlgeschlagen.'
-      );
+      setUnlockError(res.error || 'Freischaltung fehlgeschlagen.');
       return;
     }
     setInstantUnlockTarget(null);
@@ -615,16 +594,7 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
     const res = await setAllWorldsPassOnServer(true);
     setUnlockBusy(false);
     if (!res.ok) {
-      if (res.paymentRequired && res.checkoutUrl) {
-        window.open(res.checkoutUrl, '_blank', 'noopener,noreferrer');
-        setUnlockError('All-Worlds Pass Checkout im neuen Tab geöffnet — nach Zahlung werden alle Welten automatisch freigeschaltet.');
-        return;
-      }
-      setUnlockError(
-        res.paymentRequired
-          ? 'Der All-Worlds Pass (CHF 7.90) ist bereit — Checkout-Link wird noch im Server-Setup hinterlegt.'
-          : res.error || 'Freischaltung fehlgeschlagen.'
-      );
+      setUnlockError(res.error || 'Freischaltung fehlgeschlagen.');
       return;
     }
     setUnlockAll(true);
@@ -863,7 +833,7 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
                       <span className="text-2xl flex-shrink-0">{instantUnlockTarget.emoji}</span>
                       <div className="min-w-0">
                         <p className="text-[10px] font-mono uppercase tracking-widest text-amber-300 font-bold">
-                          ⚡ Sofort freischalten · Fast-Track
+                          ⚡ Sofort freischalten
                         </p>
                         <h3 className="text-sm font-black text-white truncate">
                           {instantUnlockTarget.label}
@@ -889,12 +859,9 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
                     </button>
                   </div>
 
-                  {billingMode === 'open_beta' && (
-                    <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/40 px-3 py-2 text-[11px] text-emerald-200">
-                      🎉 <strong>Open Beta:</strong> Aktuell kostenlos testbar — dein Account ist als{' '}
-                      <strong>Early Adopter</strong> vorgemerkt (später regulär CHF 1.90 pro Welt bzw. CHF 7.90 All-Worlds Pass).
-                    </div>
-                  )}
+                  <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/40 px-3 py-2 text-[11px] text-emerald-200">
+                    ✨ <strong>Dauerhaft kostenlos:</strong> Alle Themenwelten gehören zu MiaMusica (Open Source) — erspiel sie dir beim Hören oder schalte sie direkt frei.
+                  </div>
 
                   {unlockError && (
                     <p className="text-[11px] text-rose-300 font-mono">{unlockError}</p>
@@ -908,9 +875,7 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-mono font-black transition disabled:opacity-50"
                     >
                       <Zap className="w-3.5 h-3.5" />
-                      <span>
-                        Diese Welt freischalten ({billingMode === 'open_beta' ? 'Open Beta gratis' : 'CHF 1.90'})
-                      </span>
+                      <span>Diese Welt sofort freischalten (gratis)</span>
                     </button>
                     <button
                       type="button"
@@ -919,9 +884,7 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/60 text-cyan-100 text-xs font-mono font-bold transition disabled:opacity-50"
                     >
                       <Crown className="w-3.5 h-3.5 text-amber-300" />
-                      <span>
-                        All-Worlds Pass: Alle {SKINS.length} Welten ({billingMode === 'open_beta' ? 'Beta gratis' : 'CHF 7.90'})
-                      </span>
+                      <span>Alle {SKINS.length} Welten freischalten (gratis)</span>
                     </button>
                   </div>
                 </div>

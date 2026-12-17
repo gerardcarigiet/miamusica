@@ -136,14 +136,14 @@
     <div class="header">
       <div class="badge">MiaMusica Desktop · Open Beta · Alle Funktionen kostenlos</div>
       <h1>Wie möchtest du MiaMusica nutzen?</h1>
-      <p class="subtitle">Starte sofort lokal ohne Server — oder verbinde deine Familie über Cloud oder eigenen Server.<br><span style="color:#67e8f9;font-size:11px;">Open Beta: Alle Pro- &amp; Familien-Funktionen sind aktuell komplett kostenfrei (später Freemium + 30 Tage Pro-Testphase).</span></p>
+      <p class="subtitle">Starte sofort lokal ohne Server — oder verbinde deine Familie über Cloud oder eigenen Server.<br><span style="color:#67e8f9;font-size:11px;">Desktop-App &amp; Self-Hosting sind dauerhaft kostenlos (Open Source, AGPL-3.0).</span></p>
     </div>
 
     <div class="grid">
       <!-- Option 1: Local-First (Normaluser) -->
       <div class="card primary">
         <div>
-          <span class="tag">Empfohlen · Sofort starten</span>
+          <span class="tag">Empfohlen · Kostenlos</span>
           <div class="icon">🏠</div>
           <h2>Lokal auf diesem Computer</h2>
           <p>Kein Server, kein Konto nötig. CDs rippen, Musikordner einlesen, Jukebox & Song-Analyse direkt offline nutzen.</p>
@@ -154,18 +154,18 @@
       <!-- Option 2: Family Cloud (Managed SaaS) -->
       <div class="card">
         <div>
-          <span class="tag" style="background:rgba(34,211,238,0.18);color:#67e8f9;">Ohne Technik-Aufwand</span>
+          <span class="tag" style="background:rgba(34,211,238,0.18);color:#67e8f9;">Optionales Hosting · Open Beta</span>
           <div class="icon">☁️</div>
           <h2>MiaMusica Family Cloud</h2>
-          <p>Fixfertiger privater Familien-Server in CH/EU inkl. Handy-Sync, QR-Einladungen & Apple CarPlay.</p>
+          <p>Fixfertiger privater Familien-Server in CH/EU inkl. Handy-Sync, QR-Einladungen & Apple CarPlay. In der Open Beta kostenlos, danach fairer Hosting-Beitrag.</p>
         </div>
-        <button id="btn-cloud" type="button" class="btn-cloud">Mehr erfahren / Freischalten</button>
+        <button id="btn-cloud" type="button" class="btn-cloud">Open Beta starten ↗</button>
       </div>
 
       <!-- Option 3: Self-Hosted Server (VPS / NAS) -->
       <div class="card">
         <div>
-          <span class="tag" style="background:rgba(168,85,247,0.2);color:#d8b4fe;">VPS / NAS</span>
+          <span class="tag" style="background:rgba(168,85,247,0.2);color:#d8b4fe;">Kostenlos · VPS / NAS</span>
           <div class="icon">🔧</div>
           <h2>Eigener Server</h2>
           <p>Verbinde die Desktop-App als Zentrale mit deinem eigenen MiaMusica-Server (HTTPS + Watch-Folder + CD-Ripper).</p>
@@ -197,7 +197,9 @@
     });
 
     document.getElementById('btn-cloud').addEventListener('click', () => {
-      err.textContent = 'MiaMusica Family Cloud befindet sich im Aufbau — starte bis dahin lokal oder verbinde deinen eigenen Server!';
+      window.open('https://app.miamusica.io/signup', '_blank', 'noopener,noreferrer');
+      err.style.color = '#67e8f9';
+      err.textContent = 'Anmeldeseite wird im Browser geöffnet — danach kannst du deine Server-URL rechts bei «Eigener Server» eintragen.';
     });
 
     document.getElementById('form').addEventListener('submit', async (e) => {

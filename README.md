@@ -3,7 +3,7 @@
 > **Deine eigene Musik — für immer.**  
 > Selbstgehostete Musik-Plattform für Familien & Musiksammler mit Retro-Wurlitzer-Jukebox, Mini-LP-Wechsler, lokaler Song-Analyse (BPM, Tonart, Wellenform), CD-Direktimport, Desktop-Zentrale (macOS / Windows / Linux) und Apple CarPlay / Subsonic-Unterstützung.
 >
-> **🎉 Open Beta:** Aktuell sind **alle Funktionen komplett kostenlos** nutzbar — ohne Kreditkarte, ohne Cloud-Zwang. Nach der Open Beta bleibt die lokale Basis-Version dauerhaft gratis (Freemium + 30 Tage unverbindliche Pro-Testphase für neue Nutzer; Frühnutzer der Open Beta erhalten dauerhafte Vorteile).
+> **🎉 Open Beta:** Aktuell ist **alles komplett kostenlos** nutzbar — ohne Kreditkarte, ohne Cloud-Zwang. **Desktop-App und Self-Hosting (Docker) bleiben dauerhaft kostenlos (Open Source, AGPL-3.0).** Optional gibt es die gehostete Family Cloud für alle ohne eigenen Server (in der Open Beta gratis, danach gegen einen fairen Hosting-Beitrag; Frühnutzer erhalten dauerhafte Vorteile).
 
 ### ⬇️ Desktop-App herunterladen (macOS · Windows · Linux)
 

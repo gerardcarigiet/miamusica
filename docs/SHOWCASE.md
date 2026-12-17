@@ -34,11 +34,10 @@
 ## 4. Local-First 3-Wege-Onboarding (Für alle Nutzertypen)
 MiaMusica zwingt Normalnutzer **nicht** zur Server-Einrichtung:
 1. **🏠 Lokal starten *(Standard, 1 Klick)*:** Sofort loslegen ohne Server & ohne Konto (CDs rippen, Ordner einlesen, Jukebox, Wellenform, Song-Analyse).
-2. **☁️ MiaMusica Family Cloud *(1-Klick-Upgrade, CHF 6.90/Mt.)*:** Sobald die Sammlung auf Handy, CarPlay & Familie erweitert werden soll — fixfertiger privater Server in CH/EU (100 GB, Backups, QR-Einladung, 100 % rechtssicher für eigene Tonträger).
+2. **☁️ MiaMusica Family Cloud *(optionales Hosting)*:** Sobald die Sammlung auf Handy, CarPlay & Familie erweitert werden soll — fixfertiger privater Server in CH/EU (Backups, QR-Einladung, 100 % rechtssicher für eigene Tonträger; in der Open Beta kostenlos, finaler Hosting-Beitrag folgt danach).
 3. **🔧 Eigener Server *(VPS / NAS, kostenlos Open Source)*:** Self-Hoster verbinden die Desktop-App per HTTPS direkt mit ihrer eigenen Instanz.
 
-## 5. Open-Core & Wertschöpfung
-1. **Open Source (kostenlos):** Self-Hosting (Docker) + Desktop-Basis → maximales Vertrauen & Community.
-2. **MiaMusica Family Cloud (CHF 6.90/Mt.):** Fixfertiger privater Server in CH/EU (100 GB Speicher, Backups, QR-Einladung, rein für eigene Tonträger).
-3. **Digitizer Studio Pro (Einmal-Kauf):** CD-Stapelmodus, Vinyl-LP-Assistent (Auto-Splitting & Entknistern) & MiniDisc-USB-Import.
-4. **Mobile & CarPlay Unlock / Retro-Skins:** Einmalige Freischaltungen statt Abo-Müdigkeit.
+## 5. Open Source & Wertschöpfung
+1. **Open-Source-Software (dauerhaft kostenlos, AGPL-3.0):** Self-Hosting (Docker) + Desktop-App mit allen Funktionen & Themenwelten → maximales Vertrauen & kein Lock-in.
+2. **MiaMusica Family Cloud (optionales Hosting):** Fixfertiger privater Server in CH/EU inkl. Backups & QR-Einladung für Familien ohne eigene Server-Technik (in der Open Beta gratis, danach fairer Hosting-Beitrag).
+3. **Freiwillige Unterstützung:** 70 % Betrieb & Entwicklung, 30 % Studiozeit-Topf für junge rätoromanische Musik.

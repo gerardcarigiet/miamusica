@@ -1192,7 +1192,7 @@ export default function FamilyHubModal({
                   <span className="font-black text-cyan-300 uppercase">
                     {adminKpis.release_mode === 'open_beta'
                       ? '🎉 Open Beta (Alle Features kostenlos)'
-                      : '💎 Freemium + 30 Tage Reverse Trial'}
+                      : '☁️ Regulär (Open Source + Family Cloud)'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">

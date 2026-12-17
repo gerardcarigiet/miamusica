@@ -12,7 +12,7 @@
     "android:open": "npx cap open android"
   },
   "dependencies": {
-    "@capacitor/core": "^6.2.0"
+    "@capacitor/core": "^9.2.0"
   },
   "devDependencies": {
     "@capacitor/android": "^6.2.0",

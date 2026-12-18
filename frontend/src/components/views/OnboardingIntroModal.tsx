@@ -261,7 +261,7 @@ export default function OnboardingIntroModal({
               <Layers className="w-4 h-4 text-pink-400 flex-shrink-0 mt-0.5" />
               <span>
                 <strong className="text-white">Überall identisch (Daten &amp; Prozesse):</strong>{' '}
-                Deine gesamte Mediathek, Favoriten, Playlists, 24/7-Live-Radio, Mia DJ &amp; Familien-Party sind auf allen Geräten synchron.
+                Deine gesamte Mediathek, Favoriten, Playlists, 24/7-Live-Radio, DJ Allegra &amp; Familien-Party sind auf allen Geräten synchron.
               </span>
             </div>
           </>

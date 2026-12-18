@@ -1766,7 +1766,7 @@ def mia_save_mix_as_playlist(
     from app.models import Playlist, PlaylistItem
 
     fid = get_family_id(current_user)
-    clean_name = (payload.name or "").strip()[:120] or "Mia Mix"
+    clean_name = (payload.name or "").strip()[:120] or "DJ Allegra Mix"
     unique_ids: List[int] = []
     seen: set[int] = set()
     for tid in payload.track_ids[:100]:

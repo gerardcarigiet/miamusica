@@ -67,7 +67,7 @@ const LLM_PRESETS: Array<{ label: string; base_url: string; model: string }> = [
 const WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome',
   role: 'mia',
-  text: 'Hi! Ich bin Mia, dein Musik-DJ. Frag mich nach Stimmungen, Jahrzehnten, ähnlichen Songs, Playlists oder steuere Player, EQ & Skins — per Chat oder Mikrofon.',
+  text: 'Hi! Ich bin DJ Allegra, dein Musik-DJ. Frag mich nach Stimmungen, Jahrzehnten, ähnlichen Songs, Playlists oder steuere Player, EQ & Skins — per Chat oder Mikrofon.',
   suggestions: ['Entspannte 80er', 'Spiel meine Favoriten', 'Starte die Jukebox'],
 };
 
@@ -480,7 +480,7 @@ export default function MiaAssistantWidget() {
 
   const handleSaveAsPlaylist = async (msg: ChatMessage) => {
     if (!msg.tracks?.length || savingMsgId) return;
-    const name = (msg.suggestedPlaylistName || 'Mia Mix').trim();
+    const name = (msg.suggestedPlaylistName || 'DJ Allegra Mix').trim();
     setSavingMsgId(msg.id);
     try {
       const trackIds = msg.tracks.map((t) => t.id).filter((id): id is number => typeof id === 'number');
@@ -638,10 +638,10 @@ export default function MiaAssistantWidget() {
           type="button"
           onClick={() => setOpen(true)}
           className="hidden md:flex fixed bottom-24 right-4 z-[90] items-center gap-2 px-3.5 py-2.5 rounded-full bg-gradient-to-r from-pink-600 via-purple-600 to-cyan-600 text-white shadow-[0_6px_24px_rgba(236,72,153,0.45)] border border-white/25 hover:scale-105 transition font-mono text-xs font-black"
-          title="Mia — Sprach- & Chat-DJ öffnen (⌘K)"
+          title="DJ Allegra — Sprach- & Chat-DJ öffnen (⌘K)"
         >
           <Mic className="w-4 h-4" />
-          <span>Mia DJ</span>
+          <span>DJ Allegra</span>
         </button>
       )}
 
@@ -654,7 +654,7 @@ export default function MiaAssistantWidget() {
               <Sparkles className="w-4 h-4 text-cyan-300 flex-shrink-0" />
               <div className="min-w-0">
                 <p className="text-xs font-black text-white uppercase tracking-wider truncate">
-                  Mia · Sprach- &amp; Chat-DJ
+                  DJ Allegra · Sprach- &amp; Chat-DJ
                 </p>
                 <p className="text-[9px] text-slate-400 truncate">
                   {currentTrack && !isVirtualRadioTrack(currentTrack)
@@ -819,7 +819,7 @@ export default function MiaAssistantWidget() {
                           <span>
                             {savingMsgId === m.id
                               ? 'Speichere Playlist…'
-                              : `Als Playlist «${m.suggestedPlaylistName || 'Mia Mix'}» speichern`}
+                              : `Als Playlist «${m.suggestedPlaylistName || 'DJ Allegra Mix'}» speichern`}
                           </span>
                         </button>
                       )}
@@ -856,7 +856,7 @@ export default function MiaAssistantWidget() {
             {busy && (
               <div className="p-2.5 rounded-2xl max-w-[70%] bg-slate-900/90 border border-slate-800 text-slate-400 flex items-center gap-2">
                 <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-spin" />
-                <span>Mia stellt deinen Mix zusammen…</span>
+                <span>DJ Allegra stellt deinen Mix zusammen…</span>
               </div>
             )}
 
@@ -902,7 +902,7 @@ export default function MiaAssistantWidget() {
               type="text"
               value={listening && interimTranscript ? interimTranscript : input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={listening ? 'Ich höre zu…' : 'Frag Mia (z. B. Entspannte 80er)…'}
+              placeholder={listening ? 'Ich höre zu…' : 'Frag DJ Allegra (z. B. Entspannte 80er)…'}
               className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
             />
             <button

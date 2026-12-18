@@ -328,7 +328,7 @@ def _extract_llm_fallback(
         else "Kein Song aktiv"
     )
     system_prompt = (
-        "Du bist Mia, der freundliche deutschsprachige Musik-DJ von MiaMusica. "
+        "Du bist DJ Allegra, der freundliche deutschsprachige Musik-DJ von MiaMusica. "
         "Antworte AUSSCHLIESSLICH als kompaktes JSON-Objekt mit diesen Feldern: "
         '{"reply": "kurze freundliche Antwort auf Deutsch", '
         '"intent": "none"|"filter_tracks"|"similar_current"|"surprise", '
@@ -928,7 +928,7 @@ def handle_mia_assistant_query(
                 label_parts.append(f">{int(min_bpm)} BPM")
             if max_bpm:
                 label_parts.append(f"<{int(max_bpm)} BPM")
-            mix_label = " · ".join(label_parts) or "Mia Mix"
+            mix_label = " · ".join(label_parts) or "DJ Allegra Mix"
             verb = "In die Warteschlange gelegt" if queue_mode else ("Mix verfeinert! Spiele" if is_explicit_refinement else "Perfekt! Spiele")
             followups = disambig_chips + (
                 ["Mehr Energie", "Ähnlicher Vibe"]
@@ -948,7 +948,7 @@ def handle_mia_assistant_query(
                 tracks=chosen,
                 queue_mode=queue_mode,
                 suggestions=followups[:3],
-                suggested_playlist_name=f"Mia: {mix_label}",
+                suggested_playlist_name=f"DJ Allegra: {mix_label}",
                 active_filters=active_filters,
             )
 
@@ -962,7 +962,7 @@ def handle_mia_assistant_query(
             tracks=chosen,
             queue_mode=queue_mode,
             suggestions=["Ähnlicher Vibe", "Spiel etwas Entspanntes", "Starte die Jukebox"],
-            suggested_playlist_name="Mia Überraschungs-Mix",
+            suggested_playlist_name="DJ Allegra Überraschungs-Mix",
         )
 
     # --- 7. Optional Hybrid LLM Fallback (opt-in via Mia Settings or MIA_LLM_BASE_URL) ---
@@ -992,7 +992,7 @@ def handle_mia_assistant_query(
                     tracks=chosen,
                     queue_mode=queue_mode,
                     suggestions=llm_suggestions,
-                    suggested_playlist_name=f"Mia KI: {current_track.title}",
+                    suggested_playlist_name=f"DJ Allegra KI: {current_track.title}",
                     llm_used=True,
                 )
 
@@ -1027,7 +1027,7 @@ def handle_mia_assistant_query(
                     tracks=chosen,
                     queue_mode=queue_mode,
                     suggestions=llm_suggestions,
-                    suggested_playlist_name="Mia KI-Mix",
+                    suggested_playlist_name="DJ Allegra KI-Mix",
                     llm_used=True,
                 )
 
@@ -1039,7 +1039,7 @@ def handle_mia_assistant_query(
                     tracks=chosen,
                     queue_mode=queue_mode,
                     suggestions=llm_suggestions,
-                    suggested_playlist_name="Mia KI-Überraschung",
+                    suggested_playlist_name="DJ Allegra KI-Überraschung",
                     llm_used=True,
                 )
 

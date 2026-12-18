@@ -498,8 +498,8 @@ export default function Navbar() {
                 type="button"
                 onClick={() => setShowMiaAssistant(true)}
                 className="p-2 rounded-full bg-white/5 border border-white/10 text-cyan-300 active:scale-95 transition"
-                title="Mia — Sprach- & Chat-DJ öffnen"
-                aria-label="Mia DJ öffnen"
+                title="DJ Allegra — Sprach- & Chat-DJ öffnen"
+                aria-label="DJ Allegra öffnen"
               >
                 <Mic className="w-4 h-4" />
               </button>

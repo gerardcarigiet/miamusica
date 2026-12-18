@@ -53,10 +53,12 @@ def client():
 
 
 def _clear_recs_state():
+    from app.models import TrackDislike, TrackLike, RecommendationFeedback
     with Session(engine) as session:
-        for model in (RecommendationImpression, PlayEvent, Favorite, Track):
+        for model in (RecommendationImpression, RecommendationFeedback, TrackDislike, TrackLike, PlayEvent, Favorite, Track):
             for row in session.exec(select(model)).all():
                 session.delete(row)
+            session.flush()
         session.commit()
 
 
@@ -174,6 +176,95 @@ def test_library_play_cooldown_and_impression_cooldown(client: TestClient):
             select(RecommendationImpression).where(RecommendationImpression.user_id == user_id)
         ).all()
         assert len(remaining_imps) == 0
+
+
+def test_library_recommendations_use_audio_taste_and_rotate_without_genres(client: TestClient):
+    """Simulates a freshly bulk-imported library with 0 genres and analyzed BPM/energy/valence."""
+    from app.models import TrackDislike
+    _clear_recs_state()
+    user_id = _get_admin_id()
+    now = datetime.now(timezone.utc)
+
+    with Session(engine) as session:
+        # 5 chill favorites (low energy, low-mid valence, slow BPM)
+        for i in range(5):
+            fav_t = Track(
+                title=f"Chill Fav {i}",
+                artist=f"Chill Artist {i}",
+                genre=None,
+                energy=0.25,
+                valence=0.35,
+                bpm=82.0,
+                file_path=f"/tmp/cf_{i}.mp3",
+                created_at=now - timedelta(days=2),
+            )
+            session.add(fav_t)
+            session.flush()
+            session.add(Favorite(user_id=user_id, track_id=fav_t.id))
+
+        # 5 aggressive disliked tracks
+        for i in range(5):
+            dis_t = Track(
+                title=f"Hard Dislike {i}",
+                artist=f"Metal Artist {i}",
+                genre=None,
+                energy=0.95,
+                valence=0.90,
+                bpm=175.0,
+                file_path=f"/tmp/hd_{i}.mp3",
+                created_at=now - timedelta(days=2),
+            )
+            session.add(dis_t)
+            session.flush()
+            session.add(TrackDislike(user_id=user_id, track_id=dis_t.id))
+
+        # 20 unplayed chill candidates + 20 unplayed aggressive candidates (all imported 2 days ago!)
+        chill_ids = set()
+        for i in range(20):
+            c = Track(
+                title=f"Chill Cand {i}",
+                artist=f"Soft Band {i}",
+                genre=None,
+                energy=0.28,
+                valence=0.36,
+                bpm=85.0,
+                file_path=f"/tmp/cc_{i}.mp3",
+                created_at=now - timedelta(days=3),
+            )
+            session.add(c)
+            session.flush()
+            chill_ids.add(c.id)
+
+        for i in range(20):
+            h = Track(
+                title=f"Hard Cand {i}",
+                artist=f"Loud Band {i}",
+                genre=None,
+                energy=0.94,
+                valence=0.88,
+                bpm=172.0,
+                file_path=f"/tmp/hc_{i}.mp3",
+                created_at=now - timedelta(days=3),
+            )
+            session.add(h)
+        session.commit()
+
+    r1 = client.get("/api/recommendations?mode=library")
+    assert r1.status_code == 200
+    items1 = r1.json()
+    assert len(items1) == 10
+    # Must NOT fall back to "⭐ Einer deiner Klassiker" for unplayed tracks
+    assert all("Einer deiner Klassiker" not in it["reason"] for it in items1)
+    # Majority of picks should align with the user's chill audio taste
+    chill_hits = sum(1 for it in items1 if it["track_id"] in chill_ids)
+    assert chill_hits >= 5, f"Expected audio-taste alignment (>=5/10 chill), got {chill_hits}/10"
+
+    # Refresh rotates to 10 completely different tracks
+    r2 = client.get("/api/recommendations?mode=library")
+    assert r2.status_code == 200
+    ids1 = {it["track_id"] for it in items1}
+    ids2 = {it["track_id"] for it in r2.json()}
+    assert ids1.isdisjoint(ids2)
 
 
 def test_external_recommendations_edition_dedupe_and_impression_cooldown(client: TestClient):

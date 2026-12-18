@@ -1,3 +1,4 @@
+import math
 import os
 import random
 import re
@@ -27,7 +28,7 @@ router = APIRouter(prefix="/api/recommendations", tags=["recommendations"])
 
 PLAY_COOLDOWN_DAYS = 14
 GEM_MIN_QUIET_DAYS = 30
-IMPRESSION_COOLDOWN_DAYS = 7
+IMPRESSION_COOLDOWN_DAYS = 3
 IMPRESSION_RETENTION_DAYS = 30
 
 _GENERIC_ARTISTS = {
@@ -339,6 +340,7 @@ def _build_library_recommendations(
 
     muted_norm: Set[str] = {_norm(a) for a in (mute_artists or []) if _norm(a)}
     boosted_list = [a for a in (boost_artists or []) if a.strip()]
+    boosted_norm: Set[str] = {_norm(a) for a in boosted_list if _norm(a) and _norm(a) not in muted_norm}
     feedback_excluded_ids: Set[int] = set(excluded_track_ids or set())
     feedback_excluded_keys: Set[Tuple[str, str]] = set(excluded_keys or set())
     impression_ids: Set[int] = set(recent_impression_ids or set())
@@ -400,18 +402,10 @@ def _build_library_recommendations(
     recently_played_ids: Set[int] = {
         tid for tid, ts in user_last_played_at.items() if ts >= play_cooldown_cutoff
     }
-    recently_added_cutoff = now_utc - timedelta(days=7)
-    gem_min_age_cutoff = now_utc - timedelta(days=14)
-    recently_added_ids: Set[int] = {
-        t.id
-        for t in all_tracks
-        if t.id is not None
-        and _ensure_utc(t.created_at) is not None
-        and _ensure_utc(t.created_at) >= recently_added_cutoff
-    }
-    # Also exclude the newest top-15 imports (if the library has enough older tracks)
-    # so songs already sitting at the very top of the library don't duplicate in recommendations.
-    if len(all_tracks) > limit + 15:
+    # Only hide the very newest top-15 imports (when the library is large enough) so a bulk
+    # import of hundreds of songs never locks out the entire recommendation pool.
+    recently_added_ids: Set[int] = set()
+    if len(all_tracks) > limit + 30:
         newest_by_created = sorted(
             [t for t in all_tracks if t.id is not None],
             key=lambda t: _ensure_utc(t.created_at) or min_utc,
@@ -420,38 +414,201 @@ def _build_library_recommendations(
         for t in newest_by_created[:15]:
             if t.id is not None:
                 recently_added_ids.add(t.id)
+
     user_skipped_ids: Set[int] = {
         ev.track_id
         for ev in user_events
         if ev.skipped and ev.track_id not in user_liked_ids
     }
 
-    # Build taste profile strictly from THIS user's favorites (+5), likes (+3), and own plays (+1..4)
-    artist_scores: Counter = Counter()
-    genre_scores: Counter = Counter()
+    # --- Build normalized per-user taste profile (artists, genres, Camelot keys, audio centroid) ---
+    artist_scores_norm: Dict[str, float] = {}
+    genre_scores_norm: Dict[str, float] = {}
+    camelot_scores: Counter = Counter()
+
+    pos_e = pos_v = pos_b = pos_w = 0.0
+    neg_e = neg_v = neg_b = neg_w = 0.0
+    anchor_tracks: List[Tuple[float, float, float, str]] = []  # (e, v, b_norm, artist)
+
+    def _norm_bpm(bpm: Optional[float]) -> Optional[float]:
+        if bpm is None or bpm <= 0:
+            return None
+        return max(0.0, min(1.0, (float(bpm) - 60.0) / 140.0))
+
     for t in all_tracks:
+        a_key = _norm(t.artist) if not _is_generic_artist(t.artist) else ""
+        g_key = _norm(t.genre) if not _is_generic_genre(t.genre) else ""
+        e = float(t.energy) if t.energy is not None else None
+        v = float(t.valence) if t.valence is not None else None
+        b = _norm_bpm(t.bpm)
+
         if t.id in disliked_ids:
+            if a_key:
+                artist_scores_norm[a_key] = artist_scores_norm.get(a_key, 0.0) - 4.0
+            if g_key:
+                genre_scores_norm[g_key] = genre_scores_norm.get(g_key, 0.0) - 1.5
+            if e is not None and v is not None:
+                neg_e += e * 3.0
+                neg_v += v * 3.0
+                neg_b += (b if b is not None else 0.4) * 3.0
+                neg_w += 3.0
             continue
-        weight = 0
+
+        weight = 0.0
         if t.id in user_fav_ids:
-            weight += 5
-        if t.id in user_liked_ids:
-            weight += 3
+            weight += 6.0
+        elif t.id in user_liked_ids:
+            weight += 3.5
         own_plays = user_play_counts.get(t.id, 0)
         if own_plays > 0:
-            weight += min(4, own_plays)
+            weight += min(4.0, float(own_plays))
+        if t.id in user_skipped_ids:
+            weight -= 1.5
+
         if weight > 0:
-            if not _is_generic_artist(t.artist):
-                artist_scores[t.artist] += weight
-            if not _is_generic_genre(t.genre):
-                genre_scores[t.genre] += weight
+            if a_key:
+                artist_scores_norm[a_key] = artist_scores_norm.get(a_key, 0.0) + weight
+            if g_key:
+                genre_scores_norm[g_key] = genre_scores_norm.get(g_key, 0.0) + weight
+            if getattr(t, "camelot_key", None):
+                camelot_scores[str(t.camelot_key).strip().upper()] += weight
+            if e is not None and v is not None:
+                pos_e += e * weight
+                pos_v += v * weight
+                pos_b += (b if b is not None else 0.4) * weight
+                pos_w += weight
+                if t.id in user_liked_ids and a_key and len(anchor_tracks) < 60:
+                    anchor_tracks.append((e, v, b if b is not None else 0.4, (t.artist or "").strip()))
+        elif weight < 0 and e is not None and v is not None:
+            neg_e += e * 1.0
+            neg_v += v * 1.0
+            neg_b += (b if b is not None else 0.4) * 1.0
+            neg_w += 1.0
 
-    for artist in boosted_list:
-        if _norm(artist) not in muted_norm:
-            artist_scores[artist] += 8
+    for a_key in boosted_norm:
+        artist_scores_norm[a_key] = artist_scores_norm.get(a_key, 0.0) + 8.0
 
-    top_artists = [a for a, _ in artist_scores.most_common(12) if _norm(a) not in muted_norm]
-    top_genres = [g for g, _ in genre_scores.most_common(6)]
+    has_pos_centroid = pos_w >= 2.0
+    pos_centroid = (pos_e / pos_w, pos_v / pos_w, pos_b / pos_w) if has_pos_centroid else None
+    has_neg_centroid = neg_w >= 2.0
+    neg_centroid = (neg_e / neg_w, neg_v / neg_w, neg_b / neg_w) if has_neg_centroid else None
+    top_camelot_keys = {k for k, _ in camelot_scores.most_common(4)}
+
+    def _audio_sim(track: Track) -> Optional[float]:
+        if not pos_centroid or track.energy is None or track.valence is None:
+            return None
+        te = float(track.energy)
+        tv = float(track.valence)
+        tb = _norm_bpm(track.bpm)
+        tb_val = tb if tb is not None else pos_centroid[2]
+        # Normalized L2 distance in [0, 1]
+        d_pos = math.sqrt(
+            (te - pos_centroid[0]) ** 2
+            + (tv - pos_centroid[1]) ** 2
+            + 0.65 * (tb_val - pos_centroid[2]) ** 2
+        ) / math.sqrt(2.65)
+        sim = 1.0 - d_pos
+        if neg_centroid:
+            d_neg = math.sqrt(
+                (te - neg_centroid[0]) ** 2
+                + (tv - neg_centroid[1]) ** 2
+                + 0.65 * (tb_val - neg_centroid[2]) ** 2
+            ) / math.sqrt(2.65)
+            if d_neg < d_pos:
+                sim -= 0.55 * (d_pos - d_neg)
+        return max(-0.5, min(1.0, sim))
+
+    def _closest_anchor_artist(track: Track) -> Optional[str]:
+        if not anchor_tracks or track.energy is None or track.valence is None:
+            return None
+        te, tv = float(track.energy), float(track.valence)
+        tb = _norm_bpm(track.bpm)
+        tb_val = tb if tb is not None else 0.4
+        own_a = _norm(track.artist)
+        best_d = 999.0
+        best_art = None
+        for ae, av, ab, a_name in anchor_tracks:
+            if _norm(a_name) == own_a:
+                continue
+            d = math.sqrt((te - ae) ** 2 + (tv - av) ** 2 + 0.65 * (tb_val - ab) ** 2)
+            if d < best_d:
+                best_d = d
+                best_art = a_name
+        return best_art if (best_art and best_d <= 0.24) else None
+
+    def _taste_score(track: Track, sim: Optional[float]) -> float:
+        a_key = _norm(track.artist) if not _is_generic_artist(track.artist) else ""
+        g_key = _norm(track.genre) if not _is_generic_genre(track.genre) else ""
+        score = 0.0
+        a_raw = artist_scores_norm.get(a_key, 0.0) if a_key else 0.0
+        if a_raw > 0:
+            score += 2.6 * math.log1p(a_raw)
+        elif a_raw < 0:
+            score += 0.9 * a_raw
+        if a_key and a_key in boosted_norm:
+            score += 2.2
+        g_raw = genre_scores_norm.get(g_key, 0.0) if g_key else 0.0
+        if g_raw > 0:
+            score += 1.5 * math.log1p(g_raw)
+        if sim is not None:
+            score += 4.2 * sim
+        ck = str(getattr(track, "camelot_key", "") or "").strip().upper()
+        if ck and ck in top_camelot_keys:
+            score += 0.5
+        if track.id in user_liked_ids and track.id not in user_fav_ids:
+            score += 2.0
+        if track.id in user_skipped_ids:
+            score -= 2.2
+        return score
+
+    def _reason_for(track: Track, sim: Optional[float], is_discovery: bool = False) -> str:
+        if track.id in user_liked_ids and track.id not in user_fav_ids:
+            return "👍 Von dir geliked"
+        a_key = _norm(track.artist) if not _is_generic_artist(track.artist) else ""
+        if a_key and (a_key in boosted_norm or artist_scores_norm.get(a_key, 0.0) >= 6.0):
+            return f"🎯 Mehr von {track.artist}"
+        g_key = _norm(track.genre) if not _is_generic_genre(track.genre) else ""
+        if g_key and genre_scores_norm.get(g_key, 0.0) > 0:
+            lp = user_last_played_at.get(track.id)
+            if user_play_counts.get(track.id, 0) <= 2 and (lp is None or lp <= gem_quiet_cutoff):
+                return f"💎 Vergessener Schatz · {track.genre}"
+            return f"🎵 Passt zu dir · {track.genre}"
+        if not is_discovery and sim is not None and sim >= 0.72:
+            anchor = _closest_anchor_artist(track)
+            if anchor:
+                return f"✨ Ähnlicher Vibe wie {anchor}"
+            if track.bpm:
+                return f"✨ Passt zu deinem Vibe · {int(round(track.bpm))} BPM"
+            return "✨ Passt zu deinen Favoriten"
+        if track.id in user_fav_ids:
+            return "❤️ Lieblings-Klassiker"
+        if not _is_generic_genre(track.genre):
+            return f"🎵 Aus der Sammlung · {track.genre}"
+        if not is_discovery and sim is not None and sim >= 0.55:
+            return "✨ Passt zu deinen Favoriten"
+        return "🎲 Neu entdecken"
+
+    def _weighted_order(cands: List[Tuple[Track, float, Optional[float]]], temp: float = 2.4) -> List[Tuple[Track, float, Optional[float]]]:
+        """Efraimidis-Spirakis weighted random ordering so high-scoring tracks dominate while rotating on every refresh."""
+        if len(cands) <= 1:
+            return list(cands)
+        keyed = []
+        for item in cands:
+            _, sc, _ = item
+            # Clamp exponent to avoid overflow
+            w = math.exp(max(-4.0, min(5.0, sc / temp)))
+            u = max(1e-9, random.random())
+            keyed.append((u ** (1.0 / w), item))
+        keyed.sort(key=lambda x: x[0], reverse=True)
+        return [it for _, it in keyed]
+
+    # Precompute similarity & taste score for all eligible tracks
+    scored_all: Dict[int, Tuple[float, Optional[float]]] = {}
+    for t in all_tracks:
+        if t.id is None:
+            continue
+        s_val = _audio_sim(t)
+        scored_all[t.id] = (_taste_score(t, s_val), s_val)
 
     picked: List[RecommendationItem] = []
     picked_ids: Set[int] = set()
@@ -461,7 +618,7 @@ def _build_library_recommendations(
     def try_add(
         track: Track,
         reason: str,
-        max_per_artist: int = 2,
+        max_per_artist: int = 1,
         allow_recent_impression: bool = False,
         allow_recent_play: bool = False,
         allow_recent_added: bool = False,
@@ -489,103 +646,101 @@ def _build_library_recommendations(
         picked.append(_track_to_rec(track, reason))
         return True
 
-    # 1. Liked tracks that aren't favorites yet (strictly this user, respecting play & impression cooldown, up to 3)
-    liked_candidates = [
-        t for t in all_tracks
-        if t.id in user_liked_ids and t.id not in user_fav_ids and t.id not in disliked_ids
+    # 1. Fresh pool: not hard-excluded, not recently played (<14d), not recently shown (<3d), not top-15 newest
+    fresh_pool = [
+        (t, scored_all[t.id][0], scored_all[t.id][1])
+        for t in all_tracks
+        if t.id is not None
+        and not is_hard_excluded(t)
+        and t.id not in recently_played_ids
+        and not is_recently_shown(t)
+        and t.id not in recently_added_ids
+        and t.id not in user_fav_ids
     ]
-    random.shuffle(liked_candidates)
-    liked_added = 0
-    for t in liked_candidates:
-        if liked_added >= 3:
+
+    # Pick up to (limit - 2) personalized tracks using weighted sampling so favorites/likes/vibe
+    # strongly steer the picks while rotating cleanly on every refresh.
+    discovery_slots = 2 if limit >= 6 else 0
+    taste_target = limit - discovery_slots
+    for t, sc, sim in _weighted_order(fresh_pool, temp=2.0):
+        if len(picked) >= taste_target:
             break
-        if try_add(t, "👍 Von dir geliked"):
-            liked_added += 1
+        try_add(t, _reason_for(t, sim), max_per_artist=1)
 
-    # 2. More from user's favorite artists (preferring less-played / non-skipped tracks, up to 3)
-    if top_artists:
-        top_artist_set = set(top_artists)
-        artist_candidates = [
-            t for t in all_tracks
-            if t.artist in top_artist_set
-            and t.id not in user_fav_ids
-            and t.id not in disliked_ids
-            and t.id not in user_skipped_ids
+    # Reserve up to 2 discovery slots (less-known artists, still avoiding disliked/muted/recent)
+    if discovery_slots > 0 and len(picked) < limit:
+        discovery_pool = [
+            item for item in fresh_pool
+            if item[0].id not in picked_ids
+            and item[0].id not in user_skipped_ids
+            and artist_scores_norm.get(_norm(item[0].artist), 0.0) < 6.0
         ]
-        artist_candidates.sort(key=lambda x: (user_play_counts.get(x.id, 0), random.random()))
-        art_added = 0
-        for t in artist_candidates[:50]:
-            if art_added >= 3:
-                break
-            if try_add(t, f"🎯 Mehr von {t.artist}", max_per_artist=1):
-                art_added += 1
-
-    # 3. Forgotten gems in user's favorite genres (low personal play count AND not played in >= 30 days, up to 3)
-    if top_genres:
-        top_genre_set = set(top_genres)
-        gem_candidates = [
-            t for t in all_tracks
-            if t.genre in top_genre_set
-            and user_play_counts.get(t.id, 0) <= 2
-            and t.id not in user_fav_ids
-            and t.id not in disliked_ids
-            and t.id not in user_skipped_ids
-            and (user_last_played_at.get(t.id) is None or user_last_played_at[t.id] <= gem_quiet_cutoff)
-            and (_ensure_utc(t.created_at) is None or _ensure_utc(t.created_at) <= gem_min_age_cutoff)
-        ]
-        random.shuffle(gem_candidates)
-        gem_added = 0
-        for t in gem_candidates:
-            if gem_added >= 3:
-                break
-            if try_add(t, f"💎 Vergessener Schatz · {t.genre}"):
-                gem_added += 1
-
-    # 4. Fill remaining slots with fresh / diverse tracks from the library (avoiding skipped, disliked, recently played/shown)
-    if len(picked) < limit:
-        remaining = [
-            t for t in all_tracks
-            if t.id not in picked_ids
-            and t.id not in disliked_ids
-            and t.id not in user_fav_ids
-            and t.id not in user_skipped_ids
-        ]
-        random.shuffle(remaining)
-        for t in remaining:
+        for t, sc, sim in _weighted_order(discovery_pool, temp=4.5):
             if len(picked) >= limit:
                 break
-            reason = f"🎵 Aus der Sammlung · {t.genre}" if not _is_generic_genre(t.genre) else "🎵 Frisch aus der Sammlung"
-            try_add(t, reason)
+            try_add(t, _reason_for(t, sim, is_discovery=True), max_per_artist=1)
 
-    # Fallback A: Relax impression cooldown first (still avoiding recently played 14d), preferring oldest-shown tracks
+    # Fill any remaining fresh slots (still respecting impression/play cooldowns)
     if len(picked) < limit:
-        fallback_a = [
-            t for t in all_tracks
-            if t.id not in picked_ids
-            and t.id not in recently_played_ids
-            and not is_hard_excluded(t)
-        ]
-        fallback_a.sort(key=lambda t: (last_shown_map.get(t.id, min_utc), random.random()))
-        for t in fallback_a:
+        for t, sc, sim in _weighted_order(fresh_pool, temp=2.6):
             if len(picked) >= limit:
                 break
-            reason = f"🎵 Aus der Sammlung · {t.genre}" if not _is_generic_genre(t.genre) else "⭐ Einer deiner Klassiker"
-            try_add(t, reason, allow_recent_impression=True, allow_recent_added=True)
+            try_add(t, _reason_for(t, sim), max_per_artist=2)
 
-    # Fallback B: Very small library — relax play cooldown too (still excludes disliked/rated), oldest-played first
+    # 2. Fallback A: Relax impression cooldown & recently_added (still avoiding recently played 14d).
+    # Group by coarse 6-hour freshness buckets so strictly older-shown tracks surface first,
+    # and apply taste-weighted rotation WITHIN each bucket (instead of blind min_utc ordering).
     if len(picked) < limit:
-        fallback_b = [t for t in all_tracks if t.id not in picked_ids and not is_hard_excluded(t)]
+        buckets: Dict[int, List[Tuple[Track, float, Optional[float]]]] = {}
+        for t in all_tracks:
+            if t.id is None or t.id in picked_ids or t.id in recently_played_ids or is_hard_excluded(t):
+                continue
+            shown_ts = last_shown_map.get(t.id)
+            if shown_ts is None:
+                bucket_key = -10**9  # Never shown -> highest freshness
+            else:
+                age_hours = max(0.0, (now_utc - shown_ts).total_seconds() / 3600.0)
+                bucket_key = -int(age_hours // 6)
+            buckets.setdefault(bucket_key, []).append((t, scored_all[t.id][0], scored_all[t.id][1]))
+        for b_key in sorted(buckets.keys()):
+            for t, sc, sim in _weighted_order(buckets[b_key], temp=2.2):
+                if len(picked) >= limit:
+                    break
+                try_add(t, _reason_for(t, sim), max_per_artist=1, allow_recent_impression=True, allow_recent_added=True)
+            if len(picked) >= limit:
+                break
+        if len(picked) < limit:
+            for b_key in sorted(buckets.keys()):
+                for t, sc, sim in _weighted_order(buckets[b_key], temp=2.2):
+                    if len(picked) >= limit:
+                        break
+                    try_add(t, _reason_for(t, sim), max_per_artist=2, allow_recent_impression=True, allow_recent_added=True)
+
+    # 3. Fallback B: Very small library — relax play cooldown too (still excludes disliked/rated)
+    if len(picked) < limit:
+        fallback_b = [
+            (t, scored_all[t.id][0], scored_all[t.id][1])
+            for t in all_tracks
+            if t.id is not None and t.id not in picked_ids and not is_hard_excluded(t)
+        ]
         fallback_b.sort(
-            key=lambda t: (
-                user_last_played_at.get(t.id, min_utc),
-                last_shown_map.get(t.id, min_utc),
-                random.random(),
+            key=lambda item: (
+                int(((user_last_played_at.get(item[0].id, min_utc)) - min_utc).total_seconds() // 21600),
+                int(((last_shown_map.get(item[0].id, min_utc)) - min_utc).total_seconds() // 21600),
+                -item[1] + random.uniform(0, 1.5),
             )
         )
-        for t in fallback_b:
+        for t, sc, sim in fallback_b:
             if len(picked) >= limit:
                 break
-            try_add(t, "⭐ Einer deiner Klassiker", allow_recent_impression=True, allow_recent_play=True, allow_recent_added=True)
+            try_add(
+                t,
+                _reason_for(t, sim),
+                max_per_artist=2,
+                allow_recent_impression=True,
+                allow_recent_play=True,
+                allow_recent_added=True,
+            )
 
     random.shuffle(picked)
     return picked[:limit]

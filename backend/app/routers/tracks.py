@@ -231,6 +231,14 @@ def autotag_all_genres(
         session.commit()
     return {"message": "Genre-Autotagging abgeschlossen", "updated_tracks": updated_count}
 
+@router.get("/duplicates")
+def get_duplicate_tracks_route(
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    return detect_duplicate_tracks(session=session, current_user=current_user)
+
+
 @router.get("/{track_id}", response_model=Track)
 def get_track(
     track_id: int,
@@ -474,6 +482,10 @@ def _delete_track_references(session: Session, track_id: int) -> None:
 
 def _remove_file_if_safe_audio(file_path: Optional[str]) -> None:
     if not file_path:
+        return
+    if file_path.startswith("s3://"):
+        from app.services.storage_service import storage_backend
+        storage_backend.delete_stored_file(file_path)
         return
     audio_disk_path = Path(file_path)
     if is_within_directory(audio_disk_path, AUDIO_DIR) and audio_disk_path.exists() and audio_disk_path.is_file():
@@ -901,7 +913,6 @@ def compute_audio_fingerprint(file_path: str) -> Optional[str]:
 class CleanDuplicatesRequest(BaseModel):
     track_ids: List[int]
 
-@router.get("/duplicates")
 def detect_duplicate_tracks(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user)

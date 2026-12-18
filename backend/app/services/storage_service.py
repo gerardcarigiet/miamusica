@@ -91,22 +91,47 @@ class LocalDiskStorage(StorageBackend):
         ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
 
         if IS_POSTGRES:
+            from urllib.parse import urlparse, urlunparse
             pg_dump_bin = shutil.which("pg_dump")
             if not pg_dump_bin:
                 raise RuntimeError("pg_dump binary not found in container")
             dest = BACKUPS_DIR / f"music_backup_{ts}.sql.gz"
             pg_dump_url = DATABASE_URL.replace("postgresql+psycopg2://", "postgresql://", 1)
-            proc = subprocess.run(
-                [pg_dump_bin, "--no-owner", "--no-acl", pg_dump_url],
-                capture_output=True,
-                timeout=120,
-                check=False,
+            parsed = urlparse(pg_dump_url)
+            env = os.environ.copy()
+            if parsed.password:
+                env["PGPASSWORD"] = parsed.password
+            netloc = parsed.hostname or ""
+            if parsed.username:
+                netloc = f"{parsed.username}@{netloc}"
+            if parsed.port:
+                netloc = f"{netloc}:{parsed.port}"
+            safe_pg_url = urlunparse((parsed.scheme, netloc, parsed.path, parsed.params, parsed.query, parsed.fragment))
+            tmp_dest = dest.with_suffix(".gz.tmp")
+            proc = subprocess.Popen(
+                [pg_dump_bin, "--no-owner", "--no-acl", safe_pg_url],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                env=env,
             )
-            if proc.returncode != 0:
-                err_msg = proc.stderr.decode("utf-8", errors="replace").strip()
-                raise RuntimeError(f"pg_dump failed: {err_msg}")
-            with gzip.open(dest, "wb") as gz:
-                gz.write(proc.stdout)
+            try:
+                assert proc.stdout is not None
+                with gzip.open(tmp_dest, "wb") as gz:
+                    while True:
+                        chunk = proc.stdout.read(65536)
+                        if not chunk:
+                            break
+                        gz.write(chunk)
+                _, stderr_bytes = proc.communicate(timeout=120)
+                if proc.returncode != 0:
+                    tmp_dest.unlink(missing_ok=True)
+                    err_msg = (stderr_bytes or b"").decode("utf-8", errors="replace").strip()
+                    raise RuntimeError(f"pg_dump failed: {err_msg}")
+                tmp_dest.replace(dest)
+            except Exception:
+                proc.kill()
+                tmp_dest.unlink(missing_ok=True)
+                raise
             all_backups = sorted(BACKUPS_DIR.glob("music_backup_*.sql.gz"), reverse=True)
         else:
             dest = BACKUPS_DIR / f"music_backup_{ts}.db"

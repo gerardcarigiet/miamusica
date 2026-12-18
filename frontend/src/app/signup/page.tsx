@@ -82,12 +82,14 @@ export default function SignupPage() {
       if (res.data?.token && typeof window !== 'undefined') {
         localStorage.setItem('miamusica_token', res.data.token);
       }
-      await fetchUser();
       const workspaceUrl: string | undefined = res.data?.workspace_url;
       if (workspaceUrl && typeof window !== 'undefined') {
         try {
           const targetHost = new URL(workspaceUrl).host;
-          if (targetHost && targetHost !== window.location.host && baseDomain && window.location.host.endsWith(baseDomain)) {
+          const onBaseDomain =
+            baseDomain &&
+            (window.location.host === baseDomain || window.location.host.endsWith(`.${baseDomain}`));
+          if (targetHost && targetHost !== window.location.host && onBaseDomain) {
             window.location.href = `${workspaceUrl}/`;
             return;
           }
@@ -95,6 +97,7 @@ export default function SignupPage() {
           // fallback to router.replace('/')
         }
       }
+      await fetchUser();
       router.replace('/');
     } catch (err: any) {
       setError(err?.response?.data?.detail || 'Registrierung fehlgeschlagen.');
@@ -120,7 +123,7 @@ export default function SignupPage() {
       <div className="w-full rounded-2xl border border-white/10 bg-slate-950/75 backdrop-blur-xl p-6 shadow-2xl shadow-purple-950/30">
         <h1 className="text-base font-semibold text-white mb-1">Familien-Mediathek erstellen</h1>
         <p className="text-xs text-slate-400 mb-5 leading-relaxed">
-          Starte kostenlos mit deinem eigenen privaten Bereich (inkl. 30 Tage Pro-Testphase).
+          Starte kostenlos in der Open Beta mit deinem eigenen privaten Bereich.
         </p>
 
         {error && (

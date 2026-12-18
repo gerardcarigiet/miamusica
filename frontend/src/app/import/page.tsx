@@ -218,11 +218,25 @@ export default function ImportPage() {
     }
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (cdAudioRef.current) {
+        cdAudioRef.current.pause();
+        cdAudioRef.current.src = '';
+        cdAudioRef.current = null;
+      }
+    };
+  }, []);
+
   const handleTogglePlayCdTrack = (sourcePath: string) => {
     if (cdPlayingPath === sourcePath) {
       cdAudioRef.current?.pause();
       setCdPlayingPath(null);
       return;
+    }
+    const playerState = usePlayerStore.getState();
+    if (playerState.isPlaying) {
+      playerState.togglePlay();
     }
     if (!cdAudioRef.current) {
       cdAudioRef.current = new Audio();
@@ -290,8 +304,11 @@ export default function ImportPage() {
   // Poll active import jobs while CD ripping is in progress
   useEffect(() => {
     if (cdJobIds.length === 0) return;
+    let stopped = false;
+    let intervalId: ReturnType<typeof setInterval> | null = null;
 
     const poll = async () => {
+      if (stopped) return;
       try {
         const res = await axios.get('/api/import/active', { withCredentials: true });
         const allJobs: ActiveImportJob[] = Array.isArray(res.data) ? res.data : [];
@@ -302,6 +319,11 @@ export default function ImportPage() {
           (j) => j.status === 'pending' || j.status === 'downloading' || j.status === 'processing'
         );
         if (!stillRunning && tracked.length > 0) {
+          stopped = true;
+          if (intervalId) {
+            clearInterval(intervalId);
+            intervalId = null;
+          }
           setCdRipping(false);
           const okCount = tracked.filter((j) => j.status === 'completed').length;
           const skippedCount = tracked.filter((j) => j.status === 'skipped').length;
@@ -321,8 +343,11 @@ export default function ImportPage() {
     };
 
     poll();
-    const interval = setInterval(poll, 1500);
-    return () => clearInterval(interval);
+    intervalId = setInterval(poll, 1500);
+    return () => {
+      stopped = true;
+      if (intervalId) clearInterval(intervalId);
+    };
   }, [cdJobIds]);
 
   const handleStartCdRip = async (e: React.FormEvent) => {
@@ -392,7 +417,13 @@ export default function ImportPage() {
         },
         { withCredentials: true }
       );
-      setCdJobIds(res.data?.job_ids || []);
+      const ids: string[] = Array.isArray(res.data?.job_ids) ? res.data.job_ids : [];
+      if (ids.length === 0) {
+        setCdRipping(false);
+        setCdError('CD-Import lieferte keine aktiven Aufträge zurück.');
+        return;
+      }
+      setCdJobIds(ids);
       setCdMessage(`CD-Import für ${selected.length} Titel gestartet...`);
     } catch (err: any) {
       setCdRipping(false);

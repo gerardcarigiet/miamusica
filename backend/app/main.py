@@ -190,9 +190,9 @@ def on_startup():
                 while True:
                     await asyncio.sleep(24 * 3600)
                     try:
-                        extras.ensure_daily_backup()
+                        await asyncio.to_thread(extras.ensure_daily_backup)
                         from app.services.storage_service import storage_backend
-                        storage_backend.check_and_alert_storage_capacity()
+                        await asyncio.to_thread(storage_backend.check_and_alert_storage_capacity)
                     except Exception as e:
                         print(f"Autopilot maintenance note: {e}")
             asyncio.create_task(autopilot_loop())
@@ -242,9 +242,11 @@ def scan_existing_storage_files():
         await asyncio.sleep(5)
         while True:
             try:
-                with Session(engine) as poll_session:
-                    from app.routers.radios import poll_and_update_radio_history
-                    poll_and_update_radio_history(poll_session)
+                def _poll_once():
+                    with Session(engine) as poll_session:
+                        from app.routers.radios import poll_and_update_radio_history
+                        poll_and_update_radio_history(poll_session)
+                await asyncio.to_thread(_poll_once)
             except Exception as e:
                 print(f"Background radio poller error: {e}")
             await asyncio.sleep(60)

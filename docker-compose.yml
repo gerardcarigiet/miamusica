@@ -25,10 +25,11 @@ services:
     restart: always
     security_opt:
       - no-new-privileges:true
+    stop_grace_period: 20s
     environment:
       - DOCKER_ENV=1
       - STORAGE_DIR=/storage
-      - DATABASE_URL=${DATABASE_URL:-}
+      - DATABASE_URL=${DATABASE_URL:-postgresql://${POSTGRES_USER:-miamusica}:${POSTGRES_PASSWORD:-miamusica_change_me}@postgres:5432/${POSTGRES_DB:-miamusica}}
       - APP_DOMAIN=${APP_DOMAIN:-}
       - APP_BASE_DOMAIN=${APP_BASE_DOMAIN:-}
       - CORS_ORIGINS=${CORS_ORIGINS:-}
@@ -56,8 +57,8 @@ services:
       - STORAGE_WARN_PCT=${STORAGE_WARN_PCT:-70}
       - STORAGE_CRIT_PCT=${STORAGE_CRIT_PCT:-85}
       - STORAGE_TARGET_PROVIDER=${STORAGE_TARGET_PROVIDER:-Infomaniak (CH Object Storage)}
-      - ALLOW_PUBLIC_SIGNUP=${ALLOW_PUBLIC_SIGNUP:-true}
-      - ENFORCE_STORAGE_QUOTAS=${ENFORCE_STORAGE_QUOTAS:-false}
+      - ALLOW_PUBLIC_SIGNUP=${ALLOW_PUBLIC_SIGNUP:-false}
+      - ENFORCE_STORAGE_QUOTAS=${ENFORCE_STORAGE_QUOTAS:-}
       - STORAGE_BACKEND=${STORAGE_BACKEND:-local}
       - S3_ENDPOINT_URL=${S3_ENDPOINT_URL:-}
       - S3_REGION=${S3_REGION:-ch-dk-2}
@@ -75,6 +76,11 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8000/api/health\", timeout=3)'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     networks:
       - default
 
@@ -89,7 +95,8 @@ services:
     environment:
       - BACKEND_URL=http://backend:8000
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     networks:
       - default
 
@@ -127,8 +134,10 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      - backend
-      - frontend
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_started
 
 volumes:
   app_storage:

@@ -1,89 +1,97 @@
+<p align="right">
+  <strong>English</strong> · <a href="README.de.md">Deutsch</a>
+</p>
+
 # 🎵 MiaMusica — Private Family Hi-Fi Studio
 
-> **Deine eigene Musik — für immer.**  
-> Selbstgehostete Musik-Plattform für Familien & Musiksammler mit Retro-Wurlitzer-Jukebox, Mini-LP-Wechsler, lokaler Song-Analyse (BPM, Tonart, Wellenform), CD-Direktimport, Desktop-Zentrale (macOS / Windows / Linux) und Apple CarPlay / Subsonic-Unterstützung.
+> **Your own music — forever.**  
+> A self-hosted music platform for families & collectors featuring a retro Wurlitzer jukebox, mini-LP changer, local audio analysis (BPM, key, waveform), direct audio CD ripping, a cross-platform desktop hub (macOS / Windows / Linux), and Apple CarPlay / Subsonic support.
 >
-> **🎉 Open Beta:** Aktuell ist **alles komplett kostenlos** nutzbar — ohne Kreditkarte, ohne Cloud-Zwang. **Desktop-App und Self-Hosting (Docker) bleiben dauerhaft kostenlos (Open Source, AGPL-3.0).** Optional gibt es die gehostete Family Cloud für alle ohne eigenen Server (in der Open Beta gratis, danach gegen einen fairen Hosting-Beitrag; Frühnutzer erhalten dauerhafte Vorteile).
+> **🎉 Open Beta:** Everything is currently **completely free** — no credit card, no cloud lock-in. **The desktop app and self-hosting (Docker) stay free forever (Open Source, AGPL-3.0).** An optional hosted Family Cloud is available for anyone without their own server (free during Open Beta, then a fair hosting fee; early adopters receive permanent perks).
 
-### ⬇️ Desktop-App herunterladen (macOS · Windows · Linux)
+### ⬇️ Download Desktop App (macOS · Windows · Linux)
 
-- **[Aktuelle Version herunterladen (GitHub Releases)](https://github.com/gerardcarigiet/miamusica/releases/latest)** — `.dmg` (macOS), `.exe` (Windows), `.AppImage` / `.deb` (Linux).
+- **[Download latest release (GitHub Releases)](https://github.com/gerardcarigiet/miamusica/releases/latest)** — `.dmg` (macOS), `.exe` (Windows), `.AppImage` / `.deb` (Linux).
 
 ---
 
 ## Highlights
 
-- **Familien-Mediathek & Privatsphäre:** 100 % selbstgehostet, unscheinbare Stealth-Login-Startseite, First-Run Setup-Assistent, Einladungslinks & lokale QR-Codes, geteilte & private Playlists, Löschschutz.
-- **Retro-Jukebox & Mini-LP-Wechsler:** Vollbild-Wurlitzer-Jukebox mit mechanischer Mini-LP-Wechselanimation, Dual-VU-Metern, 3D-Visualizer & Live-Karaoke.
-- **Lokale Audio-Intelligenz (ohne Cloud-KI):** Automatische BPM-, Tonart- (Camelot), Energie-, Stimmungs-, LUFS-Lautheits- & 80-Balken-Wellenform-Analyse, 2D-Stimmungs-Radar, Musik-DNA, Harmonischer Auto-DJ & Plexamp-inspirierte *Sweet Fades*.
-- **Familien-Erlebnis:** *Listen Together* (synchron auf mehreren Geräten hören), *MiaMusica Connect* (Handy steuert Wohnzimmer-PC), Familien-Erinnerungen (*Musik-Tagebuch*), 1-Klick-Familien-Tipps, Party-Queue, Schlaf-Timer mit sanftem Ausblenden & MiaMusica Wrapped.
-- **Desktop-Zentrale (`desktop/`):** Native App für **macOS, Windows & Linux** mit Auto-Watch-Folder (HTTPS-Delta-Sync), Menüleisten-/Tray-Icon, globalen Medientasten & direktem Audio-CD-Ripper inkl. Stapelmodus.
-- **Mobil & Auto:** Offline-Speicher für Songs, Alben & Playlists, 128 kbps Daten-Sparmodus sowie vollständige **Subsonic XML/JSON API** (`/rest/*`) für Apple CarPlay & Android Auto (z. B. Amperfy, Substreamer, Symfonium).
+- **Family Library & Privacy:** 100% self-hosted, stealth login landing screen, first-run setup wizard, invite links & local QR codes, shared & private playlists, deletion protection, and strict multi-tenant family isolation.
+- **Retro Jukebox & Mini-LP Changer:** Fullscreen Wurlitzer jukebox with mechanical mini-LP swap animation, dual VU meters, lazy-loaded 3D WebGL visualizer & live karaoke.
+- **Local Audio Intelligence (No Cloud AI):** Automatic BPM, Camelot key, energy, mood/valence, LUFS loudness & 80-bar waveform analysis, 2D Mood Radar, Music DNA, Harmonic Auto-DJ & Plexamp-inspired *Sweet Fades*.
+- **Family Experience:** *Listen Together* (synchronized playback across devices), *MiaMusica Connect* (control the living-room PC from your phone), family memories (*Music Diary*), 1-click family tips, guest party queue, sleep timer with smooth fade-out & MiaMusica Wrapped.
+- **Desktop Hub (`desktop/`):** Native app for **macOS, Windows & Linux** with auto-watch folder (HTTPS delta sync), menu bar / tray icon, global media keys & direct audio CD ripper with batch mode.
+- **Mobile & Car:** Offline caching for songs, albums & playlists, 128 kbps data-saver mode, plus a full **Subsonic XML/JSON API** (`/rest/*`) for Apple CarPlay & Android Auto (e.g. Amperfy, Substreamer, Symfonium).
 
 ---
 
-## Schnellstart (Docker — in 3 Schritten)
+## Quick Start (Docker — 3 Steps)
 
 ```bash
-# 1. Repository klonen
+# 1. Clone the repository
 git clone https://github.com/gerardcarigiet/miamusica.git
 cd miamusica
 
-# 2. Konfiguration anlegen (.env anpassen, niemals einchecken!)
+# 2. Create configuration (edit .env, never commit it!)
 cp .env.example .env
 
-# 3. Starten
+# 3. Start the stack
 docker compose up -d --build
 ```
 
-Beim allerersten Aufruf startet automatisch der **Ersteinrichtungs-Assistent**, um deinen Familien-/Servernamen und das erste Admin-Konto anzulegen.
+On first visit, the **First-Run Setup Wizard** starts automatically to configure your family/server name and create the initial admin account.
+
+> **Note for production:** Set a strong `POSTGRES_PASSWORD`, `SECRET_KEY`, and `DATABASE_URL` in `.env`. If you enable `ALLOW_PUBLIC_SIGNUP=true`, also configure `ENFORCE_STORAGE_QUOTAS=true` and `LEMONSQUEEZY_PRODUCT_ID_*` before switching `BILLING_MODE=paid`.
 
 ---
 
-## Desktop-App (macOS, Windows & Linux)
+## Desktop App (macOS, Windows & Linux)
 
 ```bash
 cd desktop
 npm install
-npm start          # Lokal starten
-npm run dist:mac   # macOS .dmg bauen
-npm run dist:win   # Windows .exe bauen
-npm run dist:linux # Linux .AppImage / .deb bauen
+npm start          # Run locally
+npm run dist:mac   # Build macOS .dmg
+npm run dist:win   # Build Windows .exe
+npm run dist:linux # Build Linux .AppImage / .deb
 ```
 
-Automatische Multi-OS-Builds laufen zusätzlich über [.github/workflows/build-desktop.yml](.github/workflows/build-desktop.yml).
+Automated multi-OS builds also run via [.github/workflows/build-desktop.yml](.github/workflows/build-desktop.yml).
 
 ---
 
-## Dokumentation (`/docs`)
+## Documentation (`/docs`)
 
-| Dokument | Inhalt |
+| Document | Contents |
 |---|---|
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System-Kontext, Container-Architektur, Sicherheitsmodell |
-| [docs/PROCESSES.md](docs/PROCESSES.md) | Kern-Workflows (CD-Import, Einladungen, Analyse, Sync) & Betriebs-Runbook |
-| [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | ER-Diagramm, Speicher-Layout & Datenschutz-Übersicht |
-| [docs/SHOWCASE.md](docs/SHOWCASE.md) | Produkt-Präsentation, Markt-Quervergleich & Open-Core-Konzept |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System context, container architecture, security model |
+| [docs/PROCESSES.md](docs/PROCESSES.md) | Core workflows (CD import, invites, analysis, sync) & ops runbook |
+| [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | ER diagram, storage layout & privacy overview |
+| [docs/SHOWCASE.md](docs/SHOWCASE.md) | Product showcase, comparison & open-core concept |
 | [docs/adr/001-key-decisions.md](docs/adr/001-key-decisions.md) | Architecture Decision Records (ADRs) |
 
----
-
-## Unterstützen & Herkunft
-
-MiaMusica entsteht in Graubünden und bleibt frei, lokal und unabhängig. Freiwillige Unterstützungsbeiträge fliessen (nach allfälligen Zahlungsgebühren) zu **70 % in Betrieb & Entwicklung** und zu **30 % in den MiaMusica-Studiozeit-Topf** für junge rätoromanische Musik.
-
-- **Ziel:** Sobald **CHF 1’000** im Topf sind, finanzieren wir damit **einen Studiotag inkl. Tontechnik** in Graubünden (direkt ans Partner-Studio, 100 % der Rechte bleiben bei den Musikerinnen und Musikern).
-- **Vergabe & Transparenz:** Die Vergabe erfolgt bei Erreichen des Ziels gemeinsam mit einer unabhängigen rätoromanischen Kultur- oder Musikstelle — dokumentiert in einem kurzen Bericht (1× jährlich bzw. nach Übergabe). Sollte der Topf vorzeitig geschlossen werden, fliesst der volle bisherige Stand an eine rätoromanische Musik- oder Kulturförderung.
-- **Mitmachen:** Ein direkter Unterstützungs-Link folgt nach der Open Beta. Bis dahin genügt bei Interesse eine kurze Mail an [allegra@miamusica.io](mailto:allegra@miamusica.io).
-- **Hinweis:** MiaMusica ist kein gemeinnütziger Verein; freiwillige Beiträge sind nicht als Spende steuerlich absetzbar.
+*(Note: Most documentation and the app UI are currently in German; full English UI i18n is on the roadmap.)*
 
 ---
 
-## Lizenz & Urheberrecht
+## Support & Origins
 
-Copyright © 2026 MiaMusica. Veröffentlicht unter der **GNU AGPL-3.0** ([LICENSE](LICENSE)) mit **Dual-Licensing-Option** für kommerzielle / proprietäre Nutzung ([LICENSING.md](LICENSING.md)).
+MiaMusica is built in Graubünden (Switzerland) and stays free, local, and independent. Voluntary supporter contributions go (after payment fees) **70% to operations & development** and **30% to the MiaMusica Studio-Time Fund** for young Romansh musicians.
 
-- **Privat & Familie:** Kostenlos nutzbar, voll einsehbar & selbst hostbar.
-- **SaaS-Schutz:** Modifizierte Netzwerk-/Cloud-Dienste Dritter unterliegen der AGPL-3.0-Offenlegungspflicht oder benötigen eine kommerzielle Lizenz.
-- **Marke & Logo:** Name «MiaMusica» und Logo sind nicht Teil der Code-Lizenz.
-- **Haftungsausschluss & Urheberrecht ([DISCLAIMER.md](DISCLAIMER.md)):** MiaMusica liefert keinerlei Musikinhalte aus. Nutzer sind selbst verantwortlich, nur eigene oder rechtmässig lizenzierte Audiodateien gemäss lokalem Urheberrecht zu verwenden.
-- **Kontakt:** [allegra@miamusica.io](mailto:allegra@miamusica.io)
+- **Goal:** Once **CHF 1,000** is raised, it funds **one full studio day incl. sound engineering** in Graubünden (paid directly to the partner studio; 100% of rights remain with the musicians).
+- **Selection & Transparency:** Awarded together with an independent Romansh cultural/music organization and documented in a short report (annually or upon handover). If the fund closes early, the full balance goes to a Romansh music/culture initiative.
+- **Get Involved:** A direct support link will follow after Open Beta. Until then, reach out at [allegra@miamusica.io](mailto:allegra@miamusica.io).
+- **Note:** MiaMusica is not a registered non-profit; voluntary contributions are not tax-deductible donations.
+
+---
+
+## License & Copyright
+
+Copyright © 2026 MiaMusica. Released under the **GNU AGPL-3.0** ([LICENSE](LICENSE)) with a **dual-licensing option** for commercial / proprietary use ([LICENSING.md](LICENSING.md)).
+
+- **Personal & Family:** Free to use, fully inspectable & self-hostable.
+- **SaaS Protection:** Modified third-party network/cloud services are subject to AGPL-3.0 source disclosure or require a commercial license.
+- **Trademark & Logo:** The name "MiaMusica" and logo are not part of the code license.
+- **Disclaimer & Copyright ([DISCLAIMER.md](DISCLAIMER.md)):** MiaMusica does not distribute any music content. Users are solely responsible for using only audio files they own or are legally licensed to use under local copyright law.
+- **Contact:** [allegra@miamusica.io](mailto:allegra@miamusica.io)

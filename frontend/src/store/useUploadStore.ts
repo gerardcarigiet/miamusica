@@ -75,6 +75,8 @@ export const useUploadStore = create<UploadState>((set, get) => ({
     if (uploading || selectedFiles.length === 0) return;
 
     const filesToUpload = [...selectedFiles];
+    const uploadedSet = new Set<File>(filesToUpload);
+    const failedSet = new Set<File>();
     const total = filesToUpload.length;
     set({
       uploading: true,
@@ -120,6 +122,7 @@ export const useUploadStore = create<UploadState>((set, get) => ({
           skippedFiles.push(`${file.name}: ${msg}`);
         } else {
           console.error(`Error uploading ${file.name}:`, err);
+          failedSet.add(file);
           failedFiles.push(`${file.name} (${msg})`);
         }
       }
@@ -131,14 +134,13 @@ export const useUploadStore = create<UploadState>((set, get) => ({
       summaryParts.push(`${skippedFiles.length} übersprungen (bereits in gleicher/besserer Qualität)`);
     }
 
-    const failedNames = failedFiles.map((f) => f.split(' (')[0]);
     set((state) => ({
       uploading: false,
       progress: 100,
       statusText: '',
       successMessage: summaryParts.join(' · '),
       errorMessage: failedFiles.length > 0 ? `Fehler bei ${failedFiles.length} Datei(en):\n${failedFiles.join('\n')}` : '',
-      selectedFiles: state.selectedFiles.filter((f) => failedNames.includes(f.name)),
+      selectedFiles: state.selectedFiles.filter((f) => !uploadedSet.has(f) || failedSet.has(f)),
     }));
   },
 }));

@@ -179,22 +179,44 @@ MAX_BATCH_UPLOAD_FILES = 100
 MAX_COOKIES_BYTES = 2 * 1024 * 1024  # 2 MB
 
 
-async def _read_upload_bounded(upload: UploadFile, max_bytes: int) -> bytes:
-    """Reads an UploadFile in chunks and aborts with 413 if it exceeds max_bytes."""
-    chunks = []
+async def _stream_upload_to_file(upload: UploadFile, dest_path: Path, max_bytes: int) -> tuple[int, bytes]:
+    """Streams an UploadFile directly to disk in 64 KB chunks, returning (total_bytes, first_64_bytes).
+    Aborts with 413 and removes dest_path if max_bytes is exceeded (avoids 250 MB RAM buffering).
+    """
     total = 0
-    while True:
-        chunk = await upload.read(65536)
-        if not chunk:
-            break
-        total += len(chunk)
-        if total > max_bytes:
-            raise HTTPException(
-                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                detail=f"Datei überschreitet das maximale Größenlimit ({max_bytes // (1024 * 1024)} MB).",
-            )
-        chunks.append(chunk)
-    return b"".join(chunks)
+    header = bytearray()
+    try:
+        with open(dest_path, "wb") as out:
+            while True:
+                chunk = await upload.read(65536)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > max_bytes:
+                    raise HTTPException(
+                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                        detail=f"Datei überschreitet das maximale Größenlimit ({max_bytes // (1024 * 1024)} MB).",
+                    )
+                if len(header) < 64:
+                    header.extend(chunk[: 64 - len(header)])
+                out.write(chunk)
+    except Exception:
+        dest_path.unlink(missing_ok=True)
+        raise
+    return total, bytes(header)
+
+
+def _cleanup_local_cover(cover_url: Optional[str]) -> None:
+    if not cover_url or not cover_url.startswith(("/api/covers/", "/covers/")):
+        return
+    clean = os.path.basename(cover_url)
+    p = (COVERS_DIR / clean).resolve()
+    try:
+        from app.security import is_within_directory
+        if is_within_directory(p, COVERS_DIR) and p.is_file():
+            p.unlink(missing_ok=True)
+    except Exception:
+        pass
 
 
 def verify_audio_magic_bytes(header: bytes, filename: str = "") -> bool:
@@ -202,12 +224,12 @@ def verify_audio_magic_bytes(header: bytes, filename: str = "") -> bool:
     if len(header) < 4:
         return False
 
-    # ID3 (MP3), MPEG ADTS/MP3 sync frame (\xff\xe0+), FLAC, MP4/M4A boxes, WAV RIFF, OGG, AIFF, WebM/Matroska
+    # ID3 (MP3), MPEG ADTS/MP3 sync frame (\xff\xe0+), FLAC, MP4/M4A ISO-BMFF box at offset 4, WAV RIFF, OGG, AIFF, WebM/Matroska
     if header.startswith(b'ID3') or (header[0] == 0xFF and (header[1] & 0xE0) == 0xE0):
         return True
     if header.startswith(b'fLaC'):
         return True
-    if b'ftyp' in header[:64] or b'styp' in header[:64] or b'moov' in header[:64] or b'free' in header[:64] or b'wide' in header[:64]:
+    if len(header) >= 8 and header[4:8] in (b'ftyp', b'styp', b'moov', b'mdat'):
         return True
     if len(header) >= 12 and header.startswith(b'RIFF') and header[8:12] in (b'WAVE', b'fmt '):
         return True
@@ -226,50 +248,48 @@ async def import_file(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user)
 ):
-    ext = file.filename.split(".")[-1].lower() if "." in file.filename else "mp3"
+    orig_filename = file.filename or "upload.mp3"
+    ext = orig_filename.rsplit(".", 1)[-1].lower() if "." in orig_filename else "mp3"
     if ext not in ["mp3", "flac", "m4a", "wav", "ogg", "aiff", "aif"]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Unsupported audio format. Only MP3, FLAC, M4A, WAV, OGG, AIFF supported."
         )
 
-    contents = await _read_upload_bounded(file, MAX_AUDIO_UPLOAD_BYTES)
-    if not verify_audio_magic_bytes(contents[:64], file.filename):
+    fid = get_family_id(current_user)
+    with tempfile.NamedTemporaryFile(suffix=f".{ext}", delete=False) as tmp_f:
+        staged_path = Path(tmp_f.name)
+    uploaded_bytes, header = await _stream_upload_to_file(file, staged_path, MAX_AUDIO_UPLOAD_BYTES)
+    if not verify_audio_magic_bytes(header, orig_filename):
+        staged_path.unlink(missing_ok=True)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Security error: File binary header does not match valid audio format."
         )
-
-    fid = get_family_id(current_user)
-    check_family_storage_quota(session, fid, incoming_bytes=len(contents))
+    try:
+        check_family_storage_quota(session, fid, incoming_bytes=uploaded_bytes)
+    except Exception:
+        staged_path.unlink(missing_ok=True)
+        raise
 
     if ext in ["aiff", "aif"]:
-        # Transcode Audio-CD AIFF files into browser-compatible M4A (or WAV fallback)
         target_ext = "m4a" if (shutil.which("afconvert") or shutil.which("ffmpeg")) else "wav"
         unique_filename = f"{uuid.uuid4().hex}.{target_ext}"
         target_audio_path = AUDIO_DIR / unique_filename
-        with tempfile.NamedTemporaryFile(suffix=f".{ext}", delete=False) as tmp_in:
-            tmp_in.write(contents)
-            tmp_in_path = Path(tmp_in.name)
         try:
-            ext = convert_audio_file(tmp_in_path, target_audio_path, target_ext)
-        except Exception as e:
+            ext = convert_audio_file(staged_path, target_audio_path, target_ext)
+        except Exception:
+            target_audio_path.unlink(missing_ok=True)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"AIFF-Konvertierung fehlgeschlagen: {e}"
+                detail="AIFF-Konvertierung fehlgeschlagen."
             )
         finally:
-            try:
-                tmp_in_path.unlink(missing_ok=True)
-            except Exception:
-                pass
+            staged_path.unlink(missing_ok=True)
     else:
         unique_filename = f"{uuid.uuid4().hex}.{ext}"
         target_audio_path = AUDIO_DIR / unique_filename
-
-        # Save audio file
-        with open(target_audio_path, "wb") as f:
-            f.write(contents)
+        shutil.move(str(staged_path), str(target_audio_path))
 
     # Extract metadata & cover art
     title, artist, album, duration, cover_url = extract_metadata_and_cover(
@@ -296,6 +316,7 @@ async def import_file(
             # Existing track has equal or better quality -> remove temp upload & skip
             try:
                 target_audio_path.unlink(missing_ok=True)
+                _cleanup_local_cover(cover_url)
             except Exception:
                 pass
             raise HTTPException(
@@ -306,7 +327,7 @@ async def import_file(
                 ),
             )
 
-    file_size_bytes = target_audio_path.stat().st_size if target_audio_path.exists() else len(contents)
+    file_size_bytes = target_audio_path.stat().st_size if target_audio_path.exists() else uploaded_bytes
     stored_path = (
         storage_backend.store_audio_file(target_audio_path, fid, target_audio_path.name)
         if storage_backend.is_s3_enabled
@@ -347,46 +368,48 @@ async def import_files(
             detail=f"Maximal {MAX_BATCH_UPLOAD_FILES} Dateien pro Batch-Upload erlaubt."
         )
 
+    fid = get_family_id(current_user)
+    cumulative_batch_bytes = 0
     for file in files:
-        ext = file.filename.split(".")[-1].lower() if "." in file.filename else "mp3"
+        orig_filename = file.filename or "upload.mp3"
+        ext = orig_filename.rsplit(".", 1)[-1].lower() if "." in orig_filename else "mp3"
         if ext not in allowed_exts:
             continue
 
+        with tempfile.NamedTemporaryFile(suffix=f".{ext}", delete=False) as tmp_f:
+            staged_path = Path(tmp_f.name)
         try:
-            contents = await _read_upload_bounded(file, MAX_AUDIO_UPLOAD_BYTES)
+            uploaded_bytes, header = await _stream_upload_to_file(file, staged_path, MAX_AUDIO_UPLOAD_BYTES)
         except HTTPException:
-            print(f"Skipping oversized file {file.filename}")
+            print(f"Skipping oversized file {orig_filename}")
             continue
-        if not verify_audio_magic_bytes(contents[:64], file.filename):
-            print(f"Skipping non-audio file {file.filename} (invalid magic bytes)")
+        if not verify_audio_magic_bytes(header, orig_filename):
+            staged_path.unlink(missing_ok=True)
+            print(f"Skipping non-audio file {orig_filename} (invalid magic bytes)")
             continue
 
-        fid = get_family_id(current_user)
-        check_family_storage_quota(session, fid, incoming_bytes=len(contents))
+        try:
+            check_family_storage_quota(session, fid, incoming_bytes=cumulative_batch_bytes + uploaded_bytes)
+        except Exception:
+            staged_path.unlink(missing_ok=True)
+            raise
 
         if ext in ["aiff", "aif"]:
             target_ext = "m4a" if (shutil.which("afconvert") or shutil.which("ffmpeg")) else "wav"
             unique_filename = f"{uuid.uuid4().hex}.{target_ext}"
             target_audio_path = AUDIO_DIR / unique_filename
-            with tempfile.NamedTemporaryFile(suffix=f".{ext}", delete=False) as tmp_in:
-                tmp_in.write(contents)
-                tmp_in_path = Path(tmp_in.name)
             try:
-                ext = convert_audio_file(tmp_in_path, target_audio_path, target_ext)
+                ext = convert_audio_file(staged_path, target_audio_path, target_ext)
             except Exception as e:
-                print(f"Skipping AIFF file {file.filename} (conversion failed: {e})")
+                target_audio_path.unlink(missing_ok=True)
+                print(f"Skipping AIFF file {orig_filename} (conversion failed: {e})")
                 continue
             finally:
-                try:
-                    tmp_in_path.unlink(missing_ok=True)
-                except Exception:
-                    pass
+                staged_path.unlink(missing_ok=True)
         else:
             unique_filename = f"{uuid.uuid4().hex}.{ext}"
             target_audio_path = AUDIO_DIR / unique_filename
-
-            with open(target_audio_path, "wb") as f:
-                f.write(contents)
+            shutil.move(str(staged_path), str(target_audio_path))
 
         title, artist, album, duration, cover_url = extract_metadata_and_cover(
             str(target_audio_path), file.filename
@@ -410,11 +433,13 @@ async def import_files(
             else:
                 try:
                     target_audio_path.unlink(missing_ok=True)
+                    _cleanup_local_cover(cover_url)
                 except Exception:
                     pass
             continue
 
-        file_size_bytes = target_audio_path.stat().st_size if target_audio_path.exists() else len(contents)
+        file_size_bytes = target_audio_path.stat().st_size if target_audio_path.exists() else uploaded_bytes
+        cumulative_batch_bytes += file_size_bytes
         stored_path = (
             storage_backend.store_audio_file(target_audio_path, fid, target_audio_path.name)
             if storage_backend.is_s3_enabled
@@ -886,11 +911,19 @@ def stream_cd_track(
     import hashlib
     preview_dir = Path(tempfile.gettempdir()) / "miamusica_cd_player"
     preview_dir.mkdir(parents=True, exist_ok=True)
-    key = hashlib.sha1(str(valid_path).encode("utf-8")).hexdigest()[:16]
+    st = valid_path.stat()
+    key = hashlib.sha1(f"{valid_path}:{st.st_size}:{st.st_mtime_ns}".encode("utf-8")).hexdigest()[:16]
     target_ext = "m4a" if (shutil.which("afconvert") or shutil.which("ffmpeg")) else "wav"
     cached_file = preview_dir / f"{key}.{target_ext}"
 
     if not cached_file.exists():
+        # Evict oldest cached previews (keep max 20)
+        try:
+            existing_previews = sorted(preview_dir.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True)
+            for old_p in existing_previews[20:]:
+                old_p.unlink(missing_ok=True)
+        except Exception:
+            pass
         convert_audio_file(valid_path, cached_file, target_ext)
 
     media_type = "audio/mp4" if target_ext == "m4a" else "audio/wav"

@@ -11,7 +11,8 @@ import AudioVisualizer from './AudioVisualizer';
 import LyricsModal from './LyricsModal';
 import TrackIdentifyModal from './TrackIdentifyModal';
 import { RadioBookmarkModal } from './RadioBookmarkModal';
-import Visualizer3DModal from './Visualizer3DModal';
+import dynamic from 'next/dynamic';
+const Visualizer3DModal = dynamic(() => import('./Visualizer3DModal'), { ssr: false });
 import DjSettingsModal from './DjSettingsModal';
 import PlayerExtrasModal from './PlayerExtrasModal';
 import EqualizerModal from './EqualizerModal';
@@ -243,10 +244,9 @@ export default function AudioPlayer() {
   const handleTrackIdentified = async () => {
     if (!currentTrack) return;
     try {
-      const res = await axios.get('/api/tracks');
-      const updated = res.data.find((t: any) => t.id === currentTrack.id);
-      if (updated) {
-        updateCurrentTrack(updated);
+      const res = await axios.get(`/api/tracks/${currentTrack.id}`, { withCredentials: true });
+      if (res.data) {
+        updateCurrentTrack(res.data);
       }
     } catch (e) {
       console.error('Failed to update current track:', e);

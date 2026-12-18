@@ -11,7 +11,7 @@ import requests
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Query, status
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Query, Request, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlmodel import Session, select
@@ -108,12 +108,43 @@ def _upsert_global_pulses(session: Session, items: List[AnonymousPulseItem]) -> 
     return accepted
 
 
+_TRENDS_INGEST_LIMITER = None
+
+
+def _get_trends_ingest_limiter():
+    global _TRENDS_INGEST_LIMITER
+    if _TRENDS_INGEST_LIMITER is None:
+        from app.security import SlidingWindowRateLimiter
+        _TRENDS_INGEST_LIMITER = SlidingWindowRateLimiter(max_attempts=30, window_seconds=3600)
+    return _TRENDS_INGEST_LIMITER
+
+
 @router.post("/global-trends/ingest")
 def ingest_anonymous_global_trends(
     payload: AnonymousPulseBatch,
+    request: Request,
     session: Session = Depends(get_session),
 ):
-    """Receive strictly anonymous aggregate trend counters (no user IDs, no IPs stored)."""
+    """Receive strictly anonymous aggregate trend counters (token-protected & rate-limited)."""
+    import hmac as _hmac
+    from app.security import get_real_client_ip
+    expected_token = (os.getenv("GLOBAL_TRENDS_INGEST_TOKEN") or "").strip()
+    if not expected_token:
+        raise HTTPException(status_code=503, detail="Global trends ingest is not enabled on this instance.")
+    provided = (request.headers.get("x-trends-token") or "").strip()
+    if not provided:
+        auth_h = (request.headers.get("authorization") or "").strip()
+        if auth_h.startswith("Bearer "):
+            provided = auth_h[7:].strip()
+    if not provided or not _hmac.compare_digest(provided, expected_token):
+        raise HTTPException(status_code=401, detail="Invalid trends ingest token.")
+
+    ip = get_real_client_ip(request)
+    limiter = _get_trends_ingest_limiter()
+    if limiter.is_limited(ip):
+        raise HTTPException(status_code=429, detail="Too many trend ingest requests.")
+    limiter.record(ip)
+
     accepted = _upsert_global_pulses(session, payload.items)
     return {"status": "ok", "accepted": accepted}
 

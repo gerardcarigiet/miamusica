@@ -3,11 +3,16 @@ import { User } from '@/types';
 import axios from 'axios';
 import { usePlayerStore } from './usePlayerStore';
 
-// Add global axios interceptor to attach Bearer token fallback if available in localStorage
+// Add global axios interceptor to attach Bearer token fallback ONLY for same-origin requests
 if (typeof window !== 'undefined') {
   axios.interceptors.request.use((config) => {
     const token = localStorage.getItem('miamusica_token');
-    if (token && !config.headers.Authorization) {
+    const url = config.url || '';
+    const isSameOrigin =
+      (url.startsWith('/') && !url.startsWith('//')) ||
+      url.startsWith(`${window.location.origin}/`) ||
+      url === window.location.origin;
+    if (token && isSameOrigin && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;

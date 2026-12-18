@@ -10,7 +10,7 @@ import requests
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Query, status
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Query, Request, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlmodel import Session, select
@@ -341,6 +341,8 @@ def get_library_health(
             missing_cover_count += 1
         if not t.genre or t.genre.strip().lower() in ("unbekannt", "unknown", ""):
             missing_genre_count += 1
+        if t.file_path and str(t.file_path).startswith("s3://"):
+            continue
         resolved = resolve_track_file_path(t.file_path)
         if not resolved or not resolved.exists():
             missing_file_count += 1
@@ -1462,6 +1464,19 @@ def get_admin_kpis(
     }
 
 
+_ALLOWED_DOWNLOAD_PLATFORMS = {"macos", "windows", "linux", "ios", "android", "web", "unknown"}
+_ALLOWED_DOWNLOAD_SOURCES = {"web", "login", "landing", "website", "desktop", "github", "unknown"}
+_DOWNLOAD_EVENT_LIMITER = None
+
+
+def _get_download_event_limiter():
+    global _DOWNLOAD_EVENT_LIMITER
+    if _DOWNLOAD_EVENT_LIMITER is None:
+        from app.security import SlidingWindowRateLimiter
+        _DOWNLOAD_EVENT_LIMITER = SlidingWindowRateLimiter(max_attempts=10, window_seconds=3600)
+    return _DOWNLOAD_EVENT_LIMITER
+
+
 class DownloadEventRequest(BaseModel):
     platform: str = "unknown"
     source: str = "web"
@@ -1470,24 +1485,36 @@ class DownloadEventRequest(BaseModel):
 @router.post("/download-event")
 def track_download_event(
     payload: DownloadEventRequest,
+    request: Request,
     session: Session = Depends(get_session),
 ):
-    """Lightweight public download click tracker + instant admin mobile push."""
-    plat = (payload.platform or "unknown").strip()[:32]
-    src = (payload.source or "web").strip()[:32]
+    """Lightweight public download click tracker + rate-limited admin push."""
+    from app.security import get_real_client_ip
+    ip = get_real_client_ip(request)
+    limiter = _get_download_event_limiter()
+    if limiter.is_limited(ip):
+        return {"ok": True, "rate_limited": True}
+    limiter.record(ip)
+
+    raw_plat = (payload.platform or "unknown").strip().lower()
+    raw_src = (payload.source or "web").strip().lower()
+    plat = raw_plat if raw_plat in _ALLOWED_DOWNLOAD_PLATFORMS else "unknown"
+    src = raw_src if raw_src in _ALLOWED_DOWNLOAD_SOURCES else "unknown"
     try:
-        ev = FeatureEvent(feature=f"download_{plat}", detail=src)
+        ev = FeatureEvent(feature_key=f"download_{plat}_{src}"[:64])
         session.add(ev)
         session.commit()
     except Exception:
-        pass
+        session.rollback()
 
     from app.services.notify_service import send_admin_push
     send_admin_push(
         title="MiaMusica Download",
         message=f"Neuer App-Download-Klick ({plat}) ueber {src}.",
         tags="package,tada",
-        priority="high",
+        priority="default",
+        dedupe_key=f"download_{plat}_{src}",
+        cooldown_sec=300,
     )
     return {"ok": True}
 

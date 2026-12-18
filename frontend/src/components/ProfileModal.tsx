@@ -30,17 +30,22 @@ interface FamilyInviteItem {
 
 interface ProfileModalProps {
   isOpen: boolean;
+  initialTab?: 'password' | 'family' | 'invites';
   onClose: () => void;
   onOpenSuggestions?: () => void;
   onOpenCoinDrop?: () => void;
   onOpenUpload?: () => void;
 }
 
-export default function ProfileModal({ isOpen, onClose, onOpenSuggestions, onOpenCoinDrop, onOpenUpload }: ProfileModalProps) {
+export default function ProfileModal({ isOpen, initialTab = 'password', onClose, onOpenSuggestions, onOpenCoinDrop, onOpenUpload }: ProfileModalProps) {
   useEscapeClose(isOpen, onClose);
   const { user, logout } = useAuthStore();
   const [mounted, setMounted] = useState(false);
-  const [tab, setTab] = useState<'password' | 'family' | 'invites'>('password');
+  const [tab, setTab] = useState<'password' | 'family' | 'invites'>(initialTab);
+
+  useEffect(() => {
+    if (isOpen) setTab(initialTab);
+  }, [isOpen, initialTab]);
 
   // Password change state
   const [currentPassword, setCurrentPassword] = useState('');

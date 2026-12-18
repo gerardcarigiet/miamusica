@@ -5,6 +5,7 @@ import math
 import hashlib
 from typing import Optional, List, Dict, Any
 from pathlib import Path
+from contextvars import ContextVar
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from sqlmodel import Session, select, or_
@@ -16,7 +17,18 @@ from app.routers.stream import resolve_file_path
 from app.services.tenant_service import get_family_id
 from app.utils.metadata import resolve_cover_bytes
 
-router = APIRouter(prefix="/rest", tags=["subsonic"])
+_CURRENT_SUBSONIC_REQUEST: ContextVar[Optional[Request]] = ContextVar("_CURRENT_SUBSONIC_REQUEST", default=None)
+
+
+async def _bind_subsonic_request(request: Request):
+    token = _CURRENT_SUBSONIC_REQUEST.set(request)
+    try:
+        yield
+    finally:
+        _CURRENT_SUBSONIC_REQUEST.reset(token)
+
+
+router = APIRouter(prefix="/rest", tags=["subsonic"], dependencies=[Depends(_bind_subsonic_request)])
 
 
 def _get_fam_track(session: Session, track_id: int, user: User) -> Optional[Track]:
@@ -43,7 +55,8 @@ def authenticate_subsonic(
     if not u or session is None:
         return None
 
-    rate_key = f"subsonic:{get_real_client_ip(request) if request else u.strip().lower()}"
+    effective_req = request or _CURRENT_SUBSONIC_REQUEST.get()
+    rate_key = f"subsonic:{get_real_client_ip(effective_req) if effective_req else u.strip().lower()}"
     if SUBSONIC_AUTH_LIMITER.is_limited(rate_key):
         return None
 

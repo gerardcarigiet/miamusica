@@ -19,12 +19,10 @@
         max_size 250MB
     }
 
-    # API und Streaming zum Backend
+    # API und Streaming zum Backend (X-Real-IP nicht mit {remote_host} ueberschreiben, da sonst hinter Traefik die Proxy-IP landet)
     handle /api/* {
         reverse_proxy backend:8000 {
-            # Wichtig für Range Requests und Audio Pufferung
             header_up Host {host}
-            header_up X-Real-IP {remote_host}
         }
     }
 
@@ -32,7 +30,6 @@
     handle /rest/* {
         reverse_proxy backend:8000 {
             header_up Host {host}
-            header_up X-Real-IP {remote_host}
         }
     }
 

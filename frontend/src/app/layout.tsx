@@ -127,9 +127,13 @@ export default function RootLayout({
         }
       >
         {isPublicAuthPage ? (
-          <main className="flex-1 w-full min-h-screen flex items-center justify-center p-4">
-            {children}
-          </main>
+          pathname?.startsWith('/signage') ? (
+            <div className="w-full min-h-screen">{children}</div>
+          ) : (
+            <main className="flex-1 w-full min-h-screen flex items-center justify-center p-4">
+              {children}
+            </main>
+          )
         ) : (
           <AuthGuard>
             <AmbientThemeProvider>

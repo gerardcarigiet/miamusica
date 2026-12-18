@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { FamilyHubTab } from '@/components/FamilyHubModal';
 import type { SkinId } from '@/components/SkinSwitcher';
-import type { VisualizerPreset } from '@/components/Visualizer3DModal';
+import type { VisualizerPreset } from '@/lib/visualizerPresets';
+
+export type ProfileModalTab = 'password' | 'family' | 'invites';
 
 export type NavSection = 'discover' | 'library' | 'radio';
 export type LibrarySubTab = 'tracks' | 'favorites' | 'albums' | 'artists' | 'playlists';
@@ -10,6 +12,7 @@ interface NavState {
   section: NavSection;
   librarySubTab: LibrarySubTab;
   hubModalTab: FamilyHubTab | null;
+  profileModalTab: ProfileModalTab | null;
   showJukebox: boolean;
   showDriveMode: boolean;
   showTvKiosk: boolean;
@@ -26,6 +29,8 @@ interface NavState {
   navigateToLibrary: (tab?: LibrarySubTab) => void;
   openHubModal: (tab: FamilyHubTab) => void;
   closeHubModal: () => void;
+  openProfileModal: (tab?: ProfileModalTab) => void;
+  closeProfileModal: () => void;
   setShowJukebox: (show: boolean) => void;
   setShowDriveMode: (show: boolean) => void;
   setShowTvKiosk: (show: boolean) => void;
@@ -46,6 +51,7 @@ export const useNavStore = create<NavState>((set) => ({
   section: 'discover',
   librarySubTab: 'tracks',
   hubModalTab: null,
+  profileModalTab: null,
   showJukebox: false,
   showDriveMode: false,
   showTvKiosk: false,
@@ -58,6 +64,8 @@ export const useNavStore = create<NavState>((set) => ({
   screensaverWorldOverride: null,
   focusSearchTrigger: 0,
   setSection: (section) => set({ section }),
+  openProfileModal: (tab = 'password') => set({ profileModalTab: tab }),
+  closeProfileModal: () => set({ profileModalTab: null }),
   setLibrarySubTab: (librarySubTab) => set({ librarySubTab }),
   navigateToLibrary: (tab) =>
     set((state) => ({

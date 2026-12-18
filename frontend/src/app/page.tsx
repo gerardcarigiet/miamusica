@@ -1564,7 +1564,7 @@ export default function Dashboard() {
             <EmptyLibraryOnboarding
               username={user?.username}
               onOpenRadio={() => setSection('radio')}
-              onInviteFamily={() => openHubModal('party')}
+              onInviteFamily={() => useNavStore.getState().openProfileModal('invites')}
             />
           )}
 
@@ -2323,7 +2323,7 @@ export default function Dashboard() {
             <EmptyLibraryOnboarding
               username={user?.username}
               onOpenRadio={() => setSection('radio')}
-              onInviteFamily={() => openHubModal('party')}
+              onInviteFamily={() => useNavStore.getState().openProfileModal('invites')}
             />
           ) : tracks.length === 0 ? (
             <div className="text-center py-12 scratchy-glass-card rounded-2xl">

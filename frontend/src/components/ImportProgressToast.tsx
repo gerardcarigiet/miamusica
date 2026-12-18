@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { usePathname } from 'next/navigation';
 import { useUploadStore } from '@/store/useUploadStore';
 import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 
@@ -10,6 +11,7 @@ import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
  * (with a subtle sidebar counter badge in Navbar) so the start screen stays uncluttered.
  */
 export default function ImportProgressToast() {
+  const pathname = usePathname();
   const {
     uploading: bgUploading,
     progress: bgProgress,
@@ -22,10 +24,10 @@ export default function ImportProgressToast() {
 
   const showBgUploadCard = bgUploading || (!bgDismissed && Boolean(bgSuccess || bgError));
 
-  if (!showBgUploadCard) return null;
+  if (!showBgUploadCard || pathname === '/import') return null;
 
   return (
-    <div className="fixed top-16 right-4 z-50 space-y-2 max-w-sm w-full font-mono">
+    <div className="fixed top-16 left-4 right-4 sm:left-auto sm:w-full sm:max-w-sm z-50 space-y-2 font-mono">
       <div
         className={`p-3.5 rounded-2xl shadow-2xl backdrop-blur-xl border transition-all ${
           bgUploading

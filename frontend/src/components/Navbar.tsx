@@ -68,6 +68,9 @@ export default function Navbar() {
   } = useNavStore();
   const [showWhatsNew, setShowWhatsNew] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const profileModalTab = useNavStore((s) => s.profileModalTab);
+  const closeProfileModal = useNavStore((s) => s.closeProfileModal);
+  const isProfileOpen = showProfileModal || profileModalTab !== null;
   const [showBillingModal, setShowBillingModal] = useState(false);
   const [showExtrasMenu, setShowExtrasMenu] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -566,18 +569,25 @@ export default function Navbar() {
 
       <WhatsNewModal isOpen={showWhatsNew} onClose={() => setShowWhatsNew(false)} />
       <ProfileModal
-        isOpen={showProfileModal}
-        onClose={() => setShowProfileModal(false)}
+        isOpen={isProfileOpen}
+        initialTab={profileModalTab || 'password'}
+        onClose={() => {
+          setShowProfileModal(false);
+          closeProfileModal();
+        }}
         onOpenSuggestions={() => {
           setShowProfileModal(false);
+          closeProfileModal();
           setShowSuggestions(true);
         }}
         onOpenCoinDrop={() => {
           setShowProfileModal(false);
+          closeProfileModal();
           setShowCoinDrop(true);
         }}
         onOpenUpload={() => {
           setShowProfileModal(false);
+          closeProfileModal();
           router.push('/import');
         }}
       />

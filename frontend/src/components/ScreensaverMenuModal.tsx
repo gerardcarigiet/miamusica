@@ -6,7 +6,7 @@ import { Lock, Monitor, Sparkles, Tv, X, Play } from 'lucide-react';
 import { useNavStore } from '@/store/useNavStore';
 import { SKINS, SkinId } from '@/components/SkinSwitcher';
 import { isSkinUnlocked } from '@/lib/skinProgression';
-import { getPresetLabel, VisualizerPreset } from '@/components/Visualizer3DModal';
+import { getPresetLabel, VisualizerPreset } from '@/lib/visualizerPresets';
 
 const VISUALIZER_PRESETS: Array<{
   id: VisualizerPreset;

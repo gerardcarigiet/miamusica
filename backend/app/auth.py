@@ -33,7 +33,7 @@ def _load_or_create_secret_key() -> str:
             pass
         return generated
     except Exception:
-        return env_key or secrets.token_hex(32)
+        return secrets.token_hex(32)
 
 SECRET_KEY = _load_or_create_secret_key()
 ALGORITHM = "HS256"

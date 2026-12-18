@@ -28,8 +28,13 @@ def fetch_radio_stream_title(stream_url: str) -> Optional[Tuple[str, str]]:
     """Reads ICY StreamTitle metadata from live radio stream or station API."""
     import requests
 
-    # Direct API checks for Swiss Radio stations
-    if "radioswisspop.ch" in stream_url or "rsp" in stream_url:
+    # Direct API checks for Swiss Radio stations (match host/path, not arbitrary substrings)
+    from urllib.parse import urlparse, urljoin
+    parsed_stream = urlparse(stream_url or "")
+    host_l = (parsed_stream.hostname or "").lower()
+    path_segs = {seg.lower() for seg in (parsed_stream.path or "").split("/") if seg}
+
+    if "radioswisspop.ch" in host_l or "rsp" in path_segs or host_l.startswith("rsp."):
         try:
             r = requests.get("https://www.radioswisspop.ch/live/playlist.json", timeout=4)
             if r.status_code == 200:
@@ -42,7 +47,7 @@ def fetch_radio_stream_title(stream_url: str) -> Optional[Tuple[str, str]]:
         except Exception:
             pass
 
-    if "radioswissjazz.ch" in stream_url or "rsj" in stream_url:
+    if "radioswissjazz.ch" in host_l or "rsj" in path_segs or host_l.startswith("rsj."):
         try:
             r = requests.get("https://www.radioswissjazz.ch/live/playlist.json", timeout=4)
             if r.status_code == 200:
@@ -55,11 +60,25 @@ def fetch_radio_stream_title(stream_url: str) -> Optional[Tuple[str, str]]:
         except Exception:
             pass
 
-    # Generic ICY metadata header check (SSRF-validated + bounded read)
+    # Generic ICY metadata header check (SSRF-validated per redirect hop + bounded read)
     try:
-        safe_url = validate_public_http_url(stream_url)
+        current_url = validate_public_http_url(stream_url)
         headers = {"Icy-MetaData": "1", "User-Agent": "MiaMusicaRadio/1.0"}
-        with requests.get(safe_url, headers=headers, stream=True, timeout=5) as r:
+        r = None
+        for _ in range(4):
+            resp = requests.get(current_url, headers=headers, stream=True, timeout=5, allow_redirects=False)
+            if resp.is_redirect or resp.status_code in (301, 302, 303, 307, 308):
+                loc = (resp.headers.get("location") or "").strip()
+                resp.close()
+                if not loc:
+                    return None
+                current_url = validate_public_http_url(urljoin(current_url, loc))
+                continue
+            r = resp
+            break
+        if r is None:
+            return None
+        with r:
             if r.status_code == 200:
                 metaint_header = r.headers.get("icy-metaint")
                 if metaint_header:

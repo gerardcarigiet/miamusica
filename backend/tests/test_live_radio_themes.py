@@ -50,6 +50,12 @@ def test_christmas_station_never_leaks_unrelated_tracks():
         for t in xmas_seeds + [extra_xmas] + non_xmas:
             session.refresh(t)
 
+        from app.models import User
+        owner = User(family_id=fam.id, username=f"xmas_u_{secrets.token_hex(3)}", hashed_password="x", role="admin")
+        session.add(owner)
+        session.commit()
+        session.refresh(owner)
+
         station = CustomRadioStation(
             family_id=fam.id,
             name="PR: Christmas",
@@ -59,7 +65,7 @@ def test_christmas_station_never_leaks_unrelated_tracks():
             theme_strict=False,  # Even with strict=False, Christmas station must stay on-theme!
             variety=0.5,
             stream_token=secrets.token_hex(8),
-            created_by_user_id=1,
+            created_by_user_id=owner.id,
         )
         session.add(station)
         session.commit()
@@ -95,6 +101,12 @@ def test_romontsch_station_stays_on_theme():
         for t in rm_seeds + [unrelated]:
             session.refresh(t)
 
+        from app.models import User
+        owner = User(family_id=fam.id, username=f"rm_u_{secrets.token_hex(3)}", hashed_password="x", role="admin")
+        session.add(owner)
+        session.commit()
+        session.refresh(owner)
+
         station = CustomRadioStation(
             family_id=fam.id,
             name="PR: Romontsch",
@@ -103,7 +115,7 @@ def test_romontsch_station_stays_on_theme():
             theme_strict=False,
             variety=0.5,
             stream_token=secrets.token_hex(8),
-            created_by_user_id=1,
+            created_by_user_id=owner.id,
         )
         session.add(station)
         session.commit()

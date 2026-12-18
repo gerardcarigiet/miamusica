@@ -8,7 +8,7 @@
         -X-Powered-By
         X-Content-Type-Options "nosniff"
         X-Frame-Options "DENY"
-        Referrer-Policy "no-referrer"
+        Referrer-Policy "strict-origin-when-cross-origin"
         Permissions-Policy "geolocation=(), camera=(self), microphone=(self)"
         X-Robots-Tag "noindex, nofollow, noarchive"
         Cross-Origin-Opener-Policy "same-origin"

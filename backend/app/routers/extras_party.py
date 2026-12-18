@@ -169,6 +169,7 @@ def create_guest_party_pass(
     hours = max(1, min(int(payload.hours or 12), 72))
     expires_at = datetime.now(timezone.utc) + timedelta(hours=hours)
     p = GuestPartyPass(
+        family_id=get_family_id(current_user),
         token=token,
         label=(payload.label or "Familien-Party").strip()[:80],
         created_by_user_id=current_user.id,
@@ -190,13 +191,16 @@ def get_guest_party_view(
     session: Session = Depends(get_session),
 ):
     p = _get_valid_party_pass(session, token)
+    pfid = int(getattr(p, "family_id", 1) or 1)
     queue_rows = session.exec(
-        select(PartyQueueItem).order_by(PartyQueueItem.votes.desc(), PartyQueueItem.created_at.asc())
+        select(PartyQueueItem)
+        .where(PartyQueueItem.family_id == pfid)
+        .order_by(PartyQueueItem.votes.desc(), PartyQueueItem.created_at.asc())
     ).all()
     queue = []
     for item in queue_rows:
         tr = session.get(Track, item.track_id)
-        if not tr:
+        if not tr or int(getattr(tr, "family_id", 1) or 1) != pfid:
             continue
         queue.append({
             "id": item.id,
@@ -209,7 +213,9 @@ def get_guest_party_view(
         })
 
     # Searchable public track catalog (strictly title/artist/album only)
-    all_tracks = session.exec(select(Track).order_by(Track.play_count.desc())).all()
+    all_tracks = session.exec(
+        select(Track).where(Track.family_id == pfid).order_by(Track.play_count.desc())
+    ).all()
     ql = (q or "").strip().lower()
     catalog = []
     for tr in all_tracks:
@@ -239,11 +245,15 @@ def guest_request_song(
     session: Session = Depends(get_session),
 ):
     p = _get_valid_party_pass(session, token)
+    pfid = int(getattr(p, "family_id", 1) or 1)
     tr = session.get(Track, payload.track_id)
-    if not tr:
+    if not tr or int(getattr(tr, "family_id", 1) or 1) != pfid:
         raise HTTPException(status_code=404, detail="Song nicht gefunden.")
     existing = session.exec(
-        select(PartyQueueItem).where(PartyQueueItem.track_id == tr.id)
+        select(PartyQueueItem).where(
+            PartyQueueItem.track_id == tr.id,
+            PartyQueueItem.family_id == pfid,
+        )
     ).first()
     if existing:
         existing.votes = (existing.votes or 1) + 1
@@ -253,6 +263,7 @@ def guest_request_song(
 
     guest_label = (payload.guest_name or "Gast").strip()[:30] or "Gast"
     item = PartyQueueItem(
+        family_id=pfid,
         track_id=tr.id,
         added_by_user_id=p.created_by_user_id,
         added_by_username=f"🎉 {guest_label}",
@@ -269,9 +280,10 @@ def guest_vote_song(
     item_id: int,
     session: Session = Depends(get_session),
 ):
-    _get_valid_party_pass(session, token)
+    p = _get_valid_party_pass(session, token)
+    pfid = int(getattr(p, "family_id", 1) or 1)
     item = session.get(PartyQueueItem, item_id)
-    if not item:
+    if not item or int(getattr(item, "family_id", 1) or 1) != pfid:
         raise HTTPException(status_code=404, detail="Eintrag nicht gefunden.")
     item.votes = (item.votes or 1) + 1
     session.add(item)

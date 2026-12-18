@@ -746,12 +746,17 @@ def detect_cd_drives(
     current_user: User = Depends(get_current_user),
 ):
     """Detect inserted Audio CDs, fetch metadata via MusicBrainz, and compare against library quality."""
+    from app.auth import is_superadmin
+    from app.services.tenant_service import get_family_id
+    if not is_superadmin(current_user):
+        return {"discs": [], "encoders": {}}
+    fid = get_family_id(current_user)
     discs = detect_audio_cds(lookup_metadata=lookup_metadata)
     encoders = get_available_encoders()
 
     for disc in discs:
         for tr in disc.get("tracks", []):
-            match = find_best_existing_track(session, tr.get("title", ""), tr.get("artist"))
+            match = find_best_existing_track(session, tr.get("title", ""), tr.get("artist"), family_id=fid)
             if match:
                 existing_tr, existing_q = match
                 tr["library_match"] = {
@@ -784,6 +789,9 @@ def start_cd_rip(
     current_user: User = Depends(get_current_user),
 ):
     """Queue and start ripping selected tracks from an inserted Audio CD."""
+    from app.auth import is_superadmin
+    if not is_superadmin(current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="CD-Import ist nur lokal für den Instanz-Admin verfügbar.")
     if not payload.tracks:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -853,6 +861,9 @@ def eject_cd_drive(
     current_user: User = Depends(get_current_user),
 ):
     """Eject the currently inserted Audio CD."""
+    from app.auth import is_superadmin
+    if not is_superadmin(current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="CD-Steuerung ist nur lokal für den Instanz-Admin verfügbar.")
     ok, msg = eject_cd(payload.mount_path)
     if not ok:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=msg)
@@ -865,6 +876,9 @@ def stream_cd_track(
     current_user: User = Depends(get_current_user),
 ):
     """Stream an Audio-CD track directly in the browser (CD-Player mode) by transcoding to a cached preview M4A."""
+    from app.auth import is_superadmin
+    if not is_superadmin(current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="CD-Vorschau ist nur lokal für den Instanz-Admin verfügbar.")
     valid_path = _is_valid_cd_source_path(path)
     if not valid_path:
         raise HTTPException(status_code=404, detail="CD-Track nicht gefunden oder CD ausgeworfen.")

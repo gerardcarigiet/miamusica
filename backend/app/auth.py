@@ -102,4 +102,29 @@ def require_admin(current_user: User = Depends(get_current_user)) -> User:
     return current_user
 
 
+def is_superadmin(user: User) -> bool:
+    """Instance-wide operator check (distinct from tenant-level family admin).
+
+    If SUPERADMIN_USERNAMES is set (comma-separated), only those admin accounts
+    are superadmins. Otherwise only admins belonging to the default family (id=1)
+    are treated as instance operators (self-registered SaaS families get id >= 2).
+    """
+    if getattr(user, "role", None) != "admin":
+        return False
+    raw = (os.getenv("SUPERADMIN_USERNAMES") or "").strip()
+    if raw:
+        allowed = {u.strip().lower() for u in raw.split(",") if u.strip()}
+        return (getattr(user, "username", "") or "").strip().lower() in allowed
+    return int(getattr(user, "family_id", 1) or 1) == 1
+
+
+def require_superadmin(current_user: User = Depends(get_current_user)) -> User:
+    if not is_superadmin(current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Superadmin privileges required",
+        )
+    return current_user
+
+
 

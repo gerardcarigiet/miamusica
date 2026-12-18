@@ -285,20 +285,39 @@ def create_radio_station(
     session.refresh(radio)
     return radio
 
+def _allowed_radio_station_names(session: Session, user: User) -> set[str]:
+    from app.services.tenant_service import get_family_id
+    fid = get_family_id(user)
+    rows = session.exec(
+        select(RadioStation.name).where(
+            (RadioStation.family_id == None) | (RadioStation.family_id == fid)  # noqa: E711
+        )
+    ).all()
+    return {str(n) for n in rows if n}
+
+
 @router.get("/history")
 def get_radio_history(
     station: Optional[str] = None,
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user)
 ):
-    statement = select(RadioHistory)
+    allowed_names = _allowed_radio_station_names(session, current_user)
+    if not allowed_names:
+        return []
+    statement = select(RadioHistory).where(RadioHistory.station_name.in_(allowed_names))
     if station and station.strip():
         statement = statement.where(RadioHistory.station_name.ilike(f"%{station.strip()}%"))
 
     history = session.exec(statement.order_by(RadioHistory.played_at.desc()).limit(30)).all()
     if station and not history:
         # Fallback if no specific history for this station yet
-        history = session.exec(select(RadioHistory).order_by(RadioHistory.played_at.desc()).limit(30)).all()
+        history = session.exec(
+            select(RadioHistory)
+            .where(RadioHistory.station_name.in_(allowed_names))
+            .order_by(RadioHistory.played_at.desc())
+            .limit(30)
+        ).all()
     return history
 
 @router.post("/history/{history_id}/bookmark", response_model=RadioBookmark)
@@ -308,7 +327,7 @@ def bookmark_from_history(
     current_user: User = Depends(get_current_user)
 ):
     hist_entry = session.get(RadioHistory, history_id)
-    if not hist_entry:
+    if not hist_entry or hist_entry.station_name not in _allowed_radio_station_names(session, current_user):
         raise HTTPException(status_code=404, detail="Historien-Eintrag nicht gefunden")
 
     clean_art, clean_tit = extract_clean_artist_and_title(hist_entry.artist, hist_entry.title)

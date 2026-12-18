@@ -126,10 +126,13 @@ def fetch_and_cache_artist_photo(artist_name: str, force: bool = False) -> Optio
     return None
 
 
-def _run_artist_photo_batch(force: bool = False):
+def _run_artist_photo_batch(force: bool = False, family_id: Optional[int] = None):
     try:
         with Session(engine) as session:
-            tracks = session.exec(select(Track)).all()
+            stmt = select(Track)
+            if family_id is not None:
+                stmt = stmt.where(Track.family_id == family_id)
+            tracks = session.exec(stmt).all()
             unique_artists = sorted(
                 {
                     (t.artist or "").strip()
@@ -447,7 +450,8 @@ def list_artist_photos(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    tracks = session.exec(select(Track)).all()
+    from app.services.tenant_service import get_family_id
+    tracks = session.exec(select(Track).where(Track.family_id == get_family_id(current_user))).all()
     unique_artists = {(t.artist or "").strip() for t in tracks if (t.artist or "").strip()}
     photos: Dict[str, str] = {}
     for art in unique_artists:
@@ -485,12 +489,17 @@ def start_fetch_artist_photos(
     force: bool = False,
     current_user: User = Depends(get_current_user),
 ):
+    from app.services.tenant_service import get_family_id
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin privileges required")
+    fid = get_family_id(current_user)
     with _ARTIST_PHOTO_LOCK:
         if _ARTIST_PHOTO_JOB["running"]:
             return {"status": "already_running", **_ARTIST_PHOTO_JOB}
         _ARTIST_PHOTO_JOB["running"] = True
+        _ARTIST_PHOTO_JOB["family_id"] = fid
 
-    thread = threading.Thread(target=_run_artist_photo_batch, args=(force,), daemon=True)
+    thread = threading.Thread(target=_run_artist_photo_batch, args=(force, fid), daemon=True)
     thread.start()
     return {"status": "started", **_ARTIST_PHOTO_JOB}
 
@@ -499,5 +508,10 @@ def start_fetch_artist_photos(
 def get_fetch_artist_photos_status(
     current_user: User = Depends(get_current_user),
 ):
+    from app.services.tenant_service import get_family_id
+    from app.auth import is_superadmin
     with _ARTIST_PHOTO_LOCK:
-        return dict(_ARTIST_PHOTO_JOB)
+        st = dict(_ARTIST_PHOTO_JOB)
+    if not is_superadmin(current_user) and st.get("family_id") not in (None, get_family_id(current_user)):
+        return {"running": False, "total": 0, "done": 0, "fetched": 0, "skipped": 0, "current_artist": ""}
+    return st

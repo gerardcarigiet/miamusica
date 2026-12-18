@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Automated content synchronization script from localhost to Hostinger VPS
-# Usage: ./scripts/sync_to_vps.sh [VPS_IP] [VPS_USER]
+# Usage: ./scripts/sync_to_vps.sh <VPS_HOST> [VPS_USER]
 
-VPS_HOST="${1:-187.124.18.45}"
+VPS_HOST="${1:-${VPS_HOST:?Usage: $0 <VPS_HOST> [VPS_USER]}}"
 VPS_USER="${2:-root}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 mkdir -p "${SCRIPT_DIR}/../backend/storage"

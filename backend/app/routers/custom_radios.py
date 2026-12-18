@@ -85,10 +85,11 @@ def _serialize_station(station: CustomRadioStation, session: Session) -> dict:
     blocked_ids = _parse_int_json(getattr(station, "blocked_track_ids_json", "[]"))
     blocked_artists = _parse_str_json(getattr(station, "blocked_artists_json", "[]"))
 
+    st_fid = int(getattr(station, "family_id", 1) or 1)
     lookup_ids = list(dict.fromkeys(seed_ids + blocked_ids))
     by_id = {}
     if lookup_ids:
-        rows = session.exec(select(Track).where(Track.id.in_(lookup_ids))).all()
+        rows = session.exec(select(Track).where(Track.id.in_(lookup_ids), Track.family_id == st_fid)).all()
         by_id = {t.id: t for t in rows}
 
     seed_tracks = []
@@ -239,13 +240,23 @@ def update_custom_radio(
         station.variety = max(0.0, min(1.0, float(payload.variety)))
 
     if payload.seed_track_ids is not None:
-        clean_ids = list(dict.fromkeys(int(i) for i in payload.seed_track_ids if int(i) > 0))[:50]
+        raw_ids = list(dict.fromkeys(int(i) for i in payload.seed_track_ids if int(i) > 0))[:50]
+        clean_ids = [
+            tid for tid in session.exec(
+                select(Track.id).where(Track.id.in_(raw_ids), Track.family_id == int(getattr(station, "family_id", 1) or 1))
+            ).all()
+        ] if raw_ids else []
         if len(clean_ids) < 1:
             raise HTTPException(status_code=400, detail="Bitte mindestens 1 Seed-Song behalten.")
         station.seed_track_ids_json = json.dumps(clean_ids)
 
     if payload.blocked_track_ids is not None:
-        clean_blocked = list(dict.fromkeys(int(i) for i in payload.blocked_track_ids if int(i) > 0))[:500]
+        raw_blocked = list(dict.fromkeys(int(i) for i in payload.blocked_track_ids if int(i) > 0))[:500]
+        clean_blocked = [
+            tid for tid in session.exec(
+                select(Track.id).where(Track.id.in_(raw_blocked), Track.family_id == int(getattr(station, "family_id", 1) or 1))
+            ).all()
+        ] if raw_blocked else []
         station.blocked_track_ids_json = json.dumps(clean_blocked)
 
     if payload.blocked_artists is not None:
@@ -411,15 +422,23 @@ def get_custom_radio_cover(
         if int(getattr(station, "family_id", 1) or 1) != get_family_id(opt_user):
             raise HTTPException(status_code=404, detail="Sender nicht gefunden.")
 
+    from app.security import is_within_directory
     clean_filename = os.path.basename(filename)
     cover_file = (COVERS_DIR / clean_filename).resolve()
-    covers_dir_resolved = COVERS_DIR.resolve()
-    try:
-        if not cover_file.is_relative_to(covers_dir_resolved) or not cover_file.exists():
-            raise HTTPException(status_code=404, detail="Cover nicht gefunden.")
-    except AttributeError:
-        if str(covers_dir_resolved) not in str(cover_file) or not cover_file.exists():
-            raise HTTPException(status_code=404, detail="Cover nicht gefunden.")
+    if not is_within_directory(cover_file, COVERS_DIR) or not cover_file.is_file():
+        raise HTTPException(status_code=404, detail="Cover nicht gefunden.")
+
+    st_fid = int(getattr(station, "family_id", 1) or 1)
+    api_cover_path = f"/api/covers/{clean_filename}"
+    raw_cover_path = f"/covers/{clean_filename}"
+    owns_cover = session.exec(
+        select(Track.id).where(
+            Track.family_id == st_fid,
+            (Track.cover_path == api_cover_path) | (Track.cover_path == raw_cover_path) | (Track.cover_path == clean_filename),
+        ).limit(1)
+    ).first()
+    if not owns_cover:
+        raise HTTPException(status_code=404, detail="Cover nicht gefunden.")
 
     return FileResponse(
         path=cover_file,

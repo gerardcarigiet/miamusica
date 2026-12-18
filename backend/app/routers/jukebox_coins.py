@@ -11,11 +11,12 @@ from sqlmodel import Session, select
 from app.auth import get_current_user
 from app.database import get_session
 from app.models import Track, User
+from app.services.tenant_service import get_family_id
 
 router = APIRouter(prefix="/api/jukebox", tags=["jukebox"])
 
 _EVENTS_LOCK = threading.Lock()
-_COIN_EVENTS: deque = deque(maxlen=40)
+_COIN_EVENTS: dict[int, deque] = {}
 _NEXT_EVENT_ID = 1
 
 MAX_COIN_IMAGE_CHARS = 90_000  # ~65 KB base64 circular thumbnail
@@ -45,13 +46,16 @@ def drop_jukebox_coin(
 ):
     """Receives a real coin photo (or virtual coin) from Mobile/Web and queues a song for the Desktop Wurlitzer."""
     global _NEXT_EVENT_ID
+    fid = get_family_id(current_user)
 
     chosen_track: Optional[Track] = None
     if payload.track_id is not None:
-        chosen_track = session.get(Track, payload.track_id)
+        cand = session.get(Track, payload.track_id)
+        if cand and int(getattr(cand, "family_id", 1) or 1) == fid:
+            chosen_track = cand
 
     if chosen_track is None:
-        candidates = session.exec(select(Track)).all()
+        candidates = session.exec(select(Track).where(Track.family_id == fid)).all()
         eligible = [t for t in candidates if not t.exclude_from_shuffle] or candidates
         if eligible:
             chosen_track = random.choice(eligible)
@@ -81,7 +85,7 @@ def drop_jukebox_coin(
             },
             "created_at": time.time(),
         }
-        _COIN_EVENTS.append(event)
+        _COIN_EVENTS.setdefault(fid, deque(maxlen=40)).append(event)
 
     return {"ok": True, "event": event}
 
@@ -93,10 +97,11 @@ def poll_coin_events(
     current_user: User = Depends(get_current_user),
 ):
     """Polled by the Desktop Wurlitzer Jukebox to animate incoming coins & queue songs live."""
+    fid = get_family_id(current_user)
     with _EVENTS_LOCK:
         latest_id = _NEXT_EVENT_ID - 1
         if init:
             # First poll: establish baseline so old coins don't replay on page load
             return {"latest_id": latest_id, "events": []}
-        fresh = [ev for ev in _COIN_EVENTS if ev["id"] > since_id]
+        fresh = [ev for ev in _COIN_EVENTS.get(fid, ()) if ev["id"] > since_id]
         return {"latest_id": latest_id, "events": fresh}

@@ -190,6 +190,9 @@ def rescan_tracks(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user)
 ):
+    from app.auth import is_superadmin
+    if not is_superadmin(current_user):
+        raise HTTPException(status_code=403, detail="Superadmin privileges required")
     rescan_audio_directory(session, force=True)
     total_tracks = session.exec(select(func.count()).select_from(Track)).one()
     return {"message": "Audio directory rescanned", "total_tracks": total_tracks}
@@ -458,6 +461,49 @@ def organize_track(
     return track
 
 
+def _delete_track_references(session: Session, track_id: int) -> None:
+    from app.models import PartyQueueItem, TrackMemory, FamilyTip
+    for job in session.exec(select(ImportJob).where(ImportJob.track_id == track_id)).all():
+        job.track_id = None
+        session.add(job)
+    for model in (PlaylistItem, Favorite, TrackLike, TrackDislike, PlayEvent, PartyQueueItem, TrackMemory, FamilyTip):
+        for row in session.exec(select(model).where(model.track_id == track_id)).all():
+            session.delete(row)
+    session.flush()
+
+
+def _remove_file_if_safe_audio(file_path: Optional[str]) -> None:
+    if not file_path:
+        return
+    audio_disk_path = Path(file_path)
+    if is_within_directory(audio_disk_path, AUDIO_DIR) and audio_disk_path.exists() and audio_disk_path.is_file():
+        try:
+            os.remove(audio_disk_path)
+        except Exception as e:
+            print(f"Error removing audio file {file_path}: {e}")
+
+
+def _remove_cover_if_unreferenced(session: Session, cover_path: Optional[str]) -> None:
+    if not cover_path or not cover_path.startswith(("/api/covers/", "/covers/")):
+        return
+    clean_cover = os.path.basename(cover_path)
+    api_p = f"/api/covers/{clean_cover}"
+    raw_p = f"/covers/{clean_cover}"
+    still_used = session.exec(
+        select(Track.id).where(
+            (Track.cover_path == api_p) | (Track.cover_path == raw_p) | (Track.cover_path == clean_cover)
+        ).limit(1)
+    ).first()
+    if still_used is not None:
+        return
+    cover_disk_path = COVERS_DIR / clean_cover
+    if is_within_directory(cover_disk_path, COVERS_DIR) and cover_disk_path.exists() and cover_disk_path.is_file():
+        try:
+            os.remove(cover_disk_path)
+        except Exception as e:
+            print(f"Error removing cover file {cover_disk_path}: {e}")
+
+
 @router.delete("/{track_id}")
 def delete_track(
     track_id: int,
@@ -473,58 +519,22 @@ def delete_track(
             detail="Nur der Admin oder wer den Titel hochgeladen hat, darf ihn aus der gemeinsamen Mediathek löschen."
         )
 
+    audio_path_to_remove = track.file_path
+    cover_path_to_remove = track.cover_path
+
     try:
-        # Clean up physical audio file (only inside AUDIO_DIR)
-        if track.file_path:
-            audio_disk_path = Path(track.file_path)
-            if is_within_directory(audio_disk_path, AUDIO_DIR) and audio_disk_path.exists() and audio_disk_path.is_file():
-                try:
-                    os.remove(audio_disk_path)
-                except Exception as e:
-                    print(f"Error removing audio file {track.file_path}: {e}")
-
-        # Clean up cover file if local (only inside COVERS_DIR)
-        if track.cover_path and track.cover_path.startswith(("/api/covers/", "/covers/")):
-            clean_cover = os.path.basename(track.cover_path)
-            cover_disk_path = COVERS_DIR / clean_cover
-            if is_within_directory(cover_disk_path, COVERS_DIR) and cover_disk_path.exists() and cover_disk_path.is_file():
-                try:
-                    os.remove(cover_disk_path)
-                except Exception as e:
-                    print(f"Error removing cover file {cover_disk_path}: {e}")
-
-        # Unlink any ImportJob records referencing this track
-        jobs = session.exec(select(ImportJob).where(ImportJob.track_id == track_id)).all()
-        for job in jobs:
-            job.track_id = None
-            session.add(job)
-
-        # Clean up playlist items
-        playlist_items = session.exec(select(PlaylistItem).where(PlaylistItem.track_id == track_id)).all()
-        for item in playlist_items:
-            session.delete(item)
-
-        # Clean up favorites, likes, dislikes & play events
-        favs = session.exec(select(Favorite).where(Favorite.track_id == track_id)).all()
-        for fav in favs:
-            session.delete(fav)
-        likes = session.exec(select(TrackLike).where(TrackLike.track_id == track_id)).all()
-        for lk in likes:
-            session.delete(lk)
-        dislikes = session.exec(select(TrackDislike).where(TrackDislike.track_id == track_id)).all()
-        for dl in dislikes:
-            session.delete(dl)
-        play_events = session.exec(select(PlayEvent).where(PlayEvent.track_id == track_id)).all()
-        for pe in play_events:
-            session.delete(pe)
-
+        _delete_track_references(session, track_id)
         session.delete(track)
         session.commit()
-        return {"message": "Track deleted successfully"}
     except Exception as err:
         session.rollback()
         print(f"Error deleting track {track_id}: {err}")
-        raise HTTPException(status_code=500, detail=f"Fehler beim Löschen des Tracks: {str(err)}")
+        raise HTTPException(status_code=500, detail="Fehler beim Löschen des Tracks.")
+
+    # Delete physical files only AFTER DB commit succeeds
+    _remove_file_if_safe_audio(audio_path_to_remove)
+    _remove_cover_if_unreferenced(session, cover_path_to_remove)
+    return {"message": "Track deleted successfully"}
 
 class TrackUpdateRequest(BaseModel):
     title: Optional[str] = None
@@ -559,7 +569,19 @@ def update_track(
             fname = os.path.basename(cp.replace("/api/covers/", "", 1))
             if not fname or not re.match(r"^[a-zA-Z0-9._-]+$", fname):
                 raise HTTPException(status_code=400, detail="Ungültiger Cover-Dateiname.")
-            track.cover_path = f"/api/covers/{fname}"
+            from app.auth import is_superadmin
+            fid = get_family_id(current_user)
+            api_p = f"/api/covers/{fname}"
+            raw_p = f"/covers/{fname}"
+            owns_cover = session.exec(
+                select(Track.id).where(
+                    Track.family_id == fid,
+                    (Track.cover_path == api_p) | (Track.cover_path == raw_p) | (Track.cover_path == fname),
+                ).limit(1)
+            ).first()
+            if not owns_cover and not is_superadmin(current_user) and not fname.startswith(("artist_", "identified_", "shazam_", "itunes_")):
+                raise HTTPException(status_code=403, detail="Keine Berechtigung für dieses Cover.")
+            track.cover_path = api_p
         elif cp.startswith(("http://", "https://")):
             try:
                 track.cover_path = validate_public_http_url(cp)
@@ -688,7 +710,7 @@ async def identify_track_metadata(
         }
 
     track = session.get(Track, track_id)
-    if not track:
+    if not track or int(getattr(track, "family_id", 1) or 1) != get_family_id(current_user):
         return {
             "track_id": track_id,
             "current_title": "Unbekannter Titel",
@@ -951,6 +973,7 @@ def clean_duplicate_tracks(
 ):
     deleted_count = 0
     errors = []
+    files_to_remove: list[tuple[Optional[str], Optional[str]]] = []
 
     for track_id in req.track_ids:
         track = session.get(Track, track_id)
@@ -962,31 +985,22 @@ def clean_duplicate_tracks(
             errors.append(f"Keine Berechtigung zum Löschen von Track {track_id}.")
             continue
 
-        if track.file_path:
-            audio_disk_path = Path(track.file_path)
-            if is_within_directory(audio_disk_path, AUDIO_DIR) and audio_disk_path.exists() and audio_disk_path.is_file():
-                try:
-                    os.remove(audio_disk_path)
-                except Exception as e:
-                    errors.append(f"Could not remove file for track {track_id}: {e}")
-
-        jobs = session.exec(select(ImportJob).where(ImportJob.track_id == track_id)).all()
-        for job in jobs:
-            job.track_id = None
-            session.add(job)
-
-        playlist_items = session.exec(select(PlaylistItem).where(PlaylistItem.track_id == track_id)).all()
-        for item in playlist_items:
-            session.delete(item)
-
-        favs = session.exec(select(Favorite).where(Favorite.track_id == track_id)).all()
-        for fav in favs:
-            session.delete(fav)
-
+        files_to_remove.append((track.file_path, track.cover_path))
+        _delete_track_references(session, track_id)
         session.delete(track)
         deleted_count += 1
 
-    session.commit()
+    try:
+        session.commit()
+    except Exception as err:
+        session.rollback()
+        print(f"Error cleaning duplicate tracks: {err}")
+        raise HTTPException(status_code=500, detail="Fehler beim Bereinigen der Duplikate.")
+
+    for audio_p, cover_p in files_to_remove:
+        _remove_file_if_safe_audio(audio_p)
+        _remove_cover_if_unreferenced(session, cover_p)
+
     return {"deleted_count": deleted_count, "errors": errors}
 
 

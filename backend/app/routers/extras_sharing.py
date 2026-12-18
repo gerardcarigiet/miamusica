@@ -66,17 +66,18 @@ def _get_valid_share_link(session: Session, token: str) -> ShareLink:
 
 
 def _get_shared_tracks(session: Session, link: ShareLink) -> tuple[str, List[Track]]:
+    link_fid = int(getattr(link, "family_id", 1) or 1)
     if link.kind == "playlist":
         pl = session.get(Playlist, link.target_id)
-        if not pl:
+        if not pl or int(getattr(pl, "family_id", 1) or 1) != link_fid:
             raise HTTPException(status_code=404, detail="Playlist nicht gefunden.")
         items = session.exec(
             select(PlaylistItem).where(PlaylistItem.playlist_id == pl.id).order_by(PlaylistItem.position.asc())
         ).all()
         tracks = [session.get(Track, it.track_id) for it in items]
-        return pl.name, [t for t in tracks if t is not None]
+        return pl.name, [t for t in tracks if t is not None and int(getattr(t, "family_id", 1) or 1) == link_fid]
     tr = session.get(Track, link.target_id)
-    if not tr:
+    if not tr or int(getattr(tr, "family_id", 1) or 1) != link_fid:
         raise HTTPException(status_code=404, detail="Song nicht gefunden.")
     return f"{tr.artist} – {tr.title}", [tr]
 
@@ -98,6 +99,8 @@ def create_share_link(
         pl = session.get(Playlist, payload.target_id)
         if not pl or int(getattr(pl, "family_id", 1) or 1) != fid:
             raise HTTPException(status_code=404, detail="Playlist nicht gefunden.")
+        if pl.user_id != current_user.id and not bool(getattr(pl, "is_shared", False)) and current_user.role != "admin":
+            raise HTTPException(status_code=403, detail="Keine Berechtigung zum Teilen dieser Playlist.")
     token = secrets.token_urlsafe(18)
     days = max(1, min(int(payload.days or 7), 30))
     expires_at = datetime.now(timezone.utc) + timedelta(days=days)
@@ -177,9 +180,10 @@ def cover_public_shared_track(
     target = next((t for t in tracks if t.id == track_id), None)
     if not target or not target.cover_path:
         raise HTTPException(status_code=404, detail="Cover nicht gefunden.")
+    from app.security import is_within_directory
     fname = os.path.basename(target.cover_path.replace("/api/covers/", ""))
     cover_file = (COVERS_DIR / fname).resolve()
-    if not cover_file.exists():
+    if not is_within_directory(cover_file, COVERS_DIR) or not cover_file.is_file():
         raise HTTPException(status_code=404, detail="Cover nicht gefunden.")
     return FileResponse(path=str(cover_file), headers={"Cache-Control": "public, max-age=86400"})
 
@@ -208,7 +212,8 @@ def toggle_track_like(
     current_user: User = Depends(get_current_user),
 ):
     """Toggle current user's like on a track (strictly per-user)."""
-    if not session.get(Track, track_id):
+    tr = session.get(Track, track_id)
+    if not tr or int(getattr(tr, "family_id", 1) or 1) != get_family_id(current_user):
         raise HTTPException(status_code=404, detail="Track nicht gefunden.")
 
     existing_like = session.exec(
@@ -297,7 +302,8 @@ def toggle_track_dislike(
     current_user: User = Depends(get_current_user),
 ):
     """Toggle current user's personal dislike on a track (affects only this user)."""
-    if not session.get(Track, track_id):
+    tr = session.get(Track, track_id)
+    if not tr or int(getattr(tr, "family_id", 1) or 1) != get_family_id(current_user):
         raise HTTPException(status_code=404, detail="Track nicht gefunden.")
     existing = session.exec(
         select(TrackDislike).where(
@@ -348,9 +354,10 @@ def set_dislike_threshold(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    """Configure how many family dislikes auto-hide a track (admin only)."""
-    if current_user.role != "admin":
-        raise HTTPException(status_code=403, detail="Admin access required.")
+    """Configure how many family dislikes auto-hide a track (superadmin only)."""
+    from app.auth import is_superadmin
+    if not is_superadmin(current_user):
+        raise HTTPException(status_code=403, detail="Superadmin access required.")
     val = max(1, min(int(payload.threshold or 2), 10))
     row = session.get(AppSetting, "dislike_hide_threshold")
     if row:

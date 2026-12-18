@@ -31,21 +31,43 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   const isVideoFormat = track ? ['mp4', 'webm'].includes(track.file_format?.toLowerCase()) : false;
 
   useEffect(() => {
-    if (isOpen) {
-      // Pause background audio player if playing
+    setActiveTab('youtube');
+  }, [track?.id]);
+
+  useEffect(() => {
+    if (isOpen && (directYoutubeId || isVideoFormat)) {
+      // Only pause background audio player if an actual video stream will play
       if (isPlaying) {
         togglePlay();
       }
     }
-  }, [isOpen]);
+  }, [isOpen, directYoutubeId, isVideoFormat]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen || !track) return null;
 
   const youtubeId = directYoutubeId;
 
   return (
-    <div className="fixed inset-0 bg-black/90 backdrop-blur-lg flex items-center justify-center z-50 p-3 sm:p-6 animate-in fade-in duration-200">
-      <div className="bg-[#0b0517] border border-cyan-500/40 rounded-3xl p-4 sm:p-6 w-full max-w-4xl space-y-4 shadow-[0_0_50px_rgba(6,182,212,0.3)] relative overflow-hidden font-mono">
+    <div
+      className="fixed inset-0 bg-black/90 backdrop-blur-lg flex items-center justify-center z-50 p-3 sm:p-6 animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Videoplayer: ${track.title}`}
+      onClick={onClose}
+    >
+      <div
+        className="bg-[#0b0517] border border-cyan-500/40 rounded-3xl p-4 sm:p-6 w-full max-w-4xl space-y-4 shadow-[0_0_50px_rgba(6,182,212,0.3)] relative overflow-hidden font-mono"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Top Decorative Glow */}
         <div className="absolute -top-16 -right-16 w-48 h-48 bg-pink-500/20 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-cyan-500/20 rounded-full blur-3xl pointer-events-none" />
@@ -66,6 +88,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
           </div>
           <button
             onClick={onClose}
+            aria-label="Schliessen"
             className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition flex-shrink-0"
           >
             <X className="w-5 h-5" />
@@ -106,6 +129,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
             <iframe
               src={`https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0`}
               title={track.title}
+              referrerPolicy="strict-origin-when-cross-origin"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
               className="w-full h-full border-0"

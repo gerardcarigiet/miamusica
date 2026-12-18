@@ -63,9 +63,10 @@ def _serialize_session(s: Dict[str, Any], db: Session) -> Dict[str, Any]:
 
     track_obj = None
     tid = s.get("track_id")
+    sfid = int(s.get("family_id", 1) or 1)
     if tid:
         tr = db.get(Track, tid)
-        if tr:
+        if tr and int(getattr(tr, "family_id", 1) or 1) == sfid:
             track_obj = {
                 "id": tr.id,
                 "title": tr.title,

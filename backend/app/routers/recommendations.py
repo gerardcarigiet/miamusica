@@ -327,7 +327,8 @@ def _build_library_recommendations(
     track_last_shown: Optional[Dict[int, datetime]] = None,
     now: Optional[datetime] = None,
 ) -> List[RecommendationItem]:
-    all_tracks = session.exec(select(Track)).all()
+    from app.services.tenant_service import get_family_id
+    all_tracks = session.exec(select(Track).where(Track.family_id == get_family_id(current_user))).all()
     if not all_tracks:
         return []
 
@@ -606,7 +607,8 @@ def _build_external_recommendations(
     feedback_excluded_keys: Set[Tuple[str, str]] = set(excluded_keys or set())
     impression_keys: Set[Tuple[str, str]] = set(recent_impression_keys or set())
     last_shown_keys: Dict[Tuple[str, str], datetime] = key_last_shown or {}
-    all_tracks = session.exec(select(Track)).all()
+    from app.services.tenant_service import get_family_id
+    all_tracks = session.exec(select(Track).where(Track.family_id == get_family_id(current_user))).all()
     user_fav_ids: Set[int] = set(
         session.exec(select(Favorite.track_id).where(Favorite.user_id == current_user.id)).all()
     )

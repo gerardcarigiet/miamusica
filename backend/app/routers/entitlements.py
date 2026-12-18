@@ -286,7 +286,8 @@ def unlock_single_skin(
             "entitlements": _serialize_entitlements(current_user, session),
         }
 
-    if billing_mode != "open_beta" and current_user.role != "admin":
+    from app.auth import is_superadmin
+    if billing_mode != "open_beta" and not is_superadmin(current_user):
         base_url = (os.getenv(IAP_CATALOG["single_skin"]["env_checkout_key"]) or "").strip()
         checkout_url = (
             _build_lemonsqueezy_checkout_url(base_url, current_user, "single_skin", skin_id)
@@ -327,7 +328,8 @@ def unlock_all_worlds(
     billing_mode = _get_billing_mode()
     _, family_all_worlds = _get_family_world_entitlements(current_user, session)
 
-    if payload.enabled and billing_mode != "open_beta" and not family_all_worlds and current_user.role != "admin":
+    from app.auth import is_superadmin
+    if payload.enabled and billing_mode != "open_beta" and not family_all_worlds and not is_superadmin(current_user):
         base_url = (os.getenv(IAP_CATALOG["all_worlds_pass"]["env_checkout_key"]) or "").strip()
         checkout_url = (
             _build_lemonsqueezy_checkout_url(base_url, current_user, "all_worlds_pass")
@@ -364,6 +366,54 @@ def unlock_all_worlds(
     }
 
 
+def _resolve_verified_webhook_product(attributes: dict) -> tuple[Optional[str], bool]:
+    """Map verified Lemon Squeezy product_id/variant_id to an internal catalog key.
+
+    Never trust client-controllable `custom_data.product` from checkout query params.
+    Returns (product_key_or_none, has_any_configured_mapping).
+    """
+    mapping_specs = [
+        ("single_skin", "LEMONSQUEEZY_PRODUCT_ID_SINGLE_SKIN", "LEMONSQUEEZY_VARIANT_ID_SINGLE_SKIN"),
+        ("all_worlds_pass", "LEMONSQUEEZY_PRODUCT_ID_ALL_WORLDS", "LEMONSQUEEZY_VARIANT_ID_ALL_WORLDS"),
+        ("pro_studio", "LEMONSQUEEZY_PRODUCT_ID_PRO_STUDIO", "LEMONSQUEEZY_VARIANT_ID_PRO_STUDIO"),
+        ("family_cloud", "LEMONSQUEEZY_PRODUCT_ID_FAMILY_CLOUD", "LEMONSQUEEZY_VARIANT_ID_FAMILY_CLOUD"),
+    ]
+    product_map: dict[str, str] = {}
+    variant_map: dict[str, str] = {}
+    for key, p_env, v_env in mapping_specs:
+        pv = (os.getenv(p_env) or "").strip()
+        vv = (os.getenv(v_env) or "").strip()
+        if pv:
+            product_map[pv] = key
+        if vv:
+            variant_map[vv] = key
+
+    if not product_map and not variant_map:
+        return None, False
+
+    first_item = attributes.get("first_order_item") or {}
+    if not isinstance(first_item, dict):
+        first_item = {}
+
+    candidate_variants = [
+        str(first_item.get("variant_id") or "").strip(),
+        str(attributes.get("variant_id") or "").strip(),
+    ]
+    for cv in candidate_variants:
+        if cv and cv in variant_map:
+            return variant_map[cv], True
+
+    candidate_products = [
+        str(first_item.get("product_id") or "").strip(),
+        str(attributes.get("product_id") or "").strip(),
+    ]
+    for cp in candidate_products:
+        if cp and cp in product_map:
+            return product_map[cp], True
+
+    return None, True
+
+
 @router.post("/webhooks/lemonsqueezy")
 async def lemonsqueezy_webhook(
     request: Request,
@@ -371,7 +421,7 @@ async def lemonsqueezy_webhook(
 ):
     """
     Verified Lemon Squeezy webhook handler (HMAC-SHA256 via X-Signature).
-    Grants or revokes user entitlements automatically on order & subscription events.
+    Grants or revokes user entitlements strictly from verified product_id/variant_id.
     """
     secret = (os.getenv("LEMONSQUEEZY_WEBHOOK_SECRET") or "").strip()
     if not secret:
@@ -389,10 +439,18 @@ async def lemonsqueezy_webhook(
         raise HTTPException(status_code=400, detail="Invalid JSON payload.")
 
     meta = payload.get("meta") or {}
+    allow_test_mode = (os.getenv("LEMONSQUEEZY_ALLOW_TEST_MODE") or "").strip().lower() in ("1", "true", "yes")
+    if bool(meta.get("test_mode")) and not allow_test_mode:
+        raise HTTPException(status_code=400, detail="Test mode webhooks are rejected.")
+
     event_name = (meta.get("event_name") or "").strip().lower()
     custom_data = meta.get("custom_data") or {}
     attributes = (payload.get("data") or {}).get("attributes") or {}
     status_val = (attributes.get("status") or "").strip().lower()
+
+    verified_product, has_mapping = _resolve_verified_webhook_product(attributes)
+    if not has_mapping:
+        raise HTTPException(status_code=503, detail="Lemon Squeezy product/variant IDs not configured.")
 
     user: Optional[User] = None
     raw_user_id = custom_data.get("user_id")
@@ -405,11 +463,14 @@ async def lemonsqueezy_webhook(
     if user is None:
         return {"ok": True, "ignored": True, "reason": "user_not_found"}
 
-    product = str(custom_data.get("product") or "").strip().lower()
+    product = verified_product or ""
+    if not product:
+        return {"ok": True, "ignored": True, "reason": "unknown_product_id"}
+
     skin_id = str(custom_data.get("skin_id") or "").strip().lower()
     changed = False
 
-    if event_name == "order_created" and status_val in ("paid", ""):
+    if event_name == "order_created" and status_val == "paid":
         if product == "all_worlds_pass":
             user.all_worlds_pass = True
             changed = True
@@ -441,7 +502,7 @@ async def lemonsqueezy_webhook(
             user.family_cloud = False
             apply_family_cloud_entitlement(session, user, False)
             changed = True
-    elif event_name in ("subscription_created", "subscription_updated", "subscription_resumed"):
+    elif event_name in ("subscription_created", "subscription_updated", "subscription_resumed") and product == "family_cloud":
         if status_val in ("active", "on_trial"):
             user.family_cloud = True
             apply_family_cloud_entitlement(session, user, True)
@@ -450,7 +511,7 @@ async def lemonsqueezy_webhook(
             user.family_cloud = False
             apply_family_cloud_entitlement(session, user, False)
             changed = True
-    elif event_name == "subscription_expired":
+    elif event_name == "subscription_expired" and product == "family_cloud":
         user.family_cloud = False
         apply_family_cloud_entitlement(session, user, False)
         changed = True

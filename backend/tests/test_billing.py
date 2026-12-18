@@ -90,6 +90,7 @@ def test_plan_service_open_beta_and_freemium_tiers(monkeypatch):
 def test_lemonsqueezy_webhook_and_paid_gate(client: TestClient, monkeypatch):
     webhook_secret = f"whsec_{secrets.token_hex(12)}"
     monkeypatch.setenv("LEMONSQUEEZY_WEBHOOK_SECRET", webhook_secret)
+    monkeypatch.setenv("LEMONSQUEEZY_PRODUCT_ID_FAMILY_CLOUD", "prod_family_cloud_test")
     monkeypatch.setenv("BILLING_MODE", "paid")
     monkeypatch.setenv("LEMONSQUEEZY_CHECKOUT_SINGLE_SKIN", "https://checkout.example.com/skin")
 
@@ -121,7 +122,7 @@ def test_lemonsqueezy_webhook_and_paid_gate(client: TestClient, monkeypatch):
             "event_name": "subscription_created",
             "custom_data": {"user_id": user_id, "product": "family_cloud"},
         },
-        "data": {"attributes": {"status": "active"}},
+        "data": {"attributes": {"status": "active", "product_id": "prod_family_cloud_test"}},
     }
     raw = json.dumps(payload).encode("utf-8")
     bad_sig = client.post(
@@ -152,7 +153,7 @@ def test_lemonsqueezy_webhook_and_paid_gate(client: TestClient, monkeypatch):
             "event_name": "subscription_expired",
             "custom_data": {"user_id": user_id, "product": "family_cloud"},
         },
-        "data": {"attributes": {"status": "expired"}},
+        "data": {"attributes": {"status": "expired", "product_id": "prod_family_cloud_test"}},
     }
     exp_raw = json.dumps(exp_payload).encode("utf-8")
     exp_sig = hmac.new(webhook_secret.encode("utf-8"), exp_raw, hashlib.sha256).hexdigest()

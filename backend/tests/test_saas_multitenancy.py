@@ -168,6 +168,7 @@ def test_storage_quota_and_family_cloud_webhook_upgrade(client: TestClient, monk
     assert up_res.json()["detail"]["code"] == "STORAGE_QUOTA_EXCEEDED"
 
     # Trigger verified Lemon Squeezy webhook for family_cloud
+    monkeypatch.setenv("LEMONSQUEEZY_PRODUCT_ID_FAMILY_CLOUD", "prod_family_cloud_saas")
     webhook_payload = json.dumps({
         "meta": {
             "event_name": "subscription_created",
@@ -177,7 +178,7 @@ def test_storage_quota_and_family_cloud_webhook_upgrade(client: TestClient, monk
                 "product": "family_cloud",
             },
         },
-        "data": {"attributes": {"status": "active"}},
+        "data": {"attributes": {"status": "active", "product_id": "prod_family_cloud_saas"}},
     }).encode("utf-8")
     sig = hmac.new(b"saas_test_secret_123", webhook_payload, hashlib.sha256).hexdigest()
 
@@ -359,3 +360,145 @@ def test_custom_family_subdomain_and_tenant_info(client: TestClient, monkeypatch
     )
     assert info.status_code == 200
     assert info.json() == {"found": True, "slug": slug, "name": "Sono un Italiano"}
+
+
+def test_phase1_security_and_fk_deletes(client: TestClient, monkeypatch):
+    from app.database import COVERS_DIR
+    from app.models import (
+        Favorite, FamilyTip, FeatureSuggestion, PartyQueueItem,
+        PlayEvent, Playlist, PlaylistItem, TrackDislike, TrackLike, TrackMemory,
+    )
+
+    fam_a, _ = _register_family(client, "Sec Alpha", f"seca_{secrets.token_hex(3)}", f"seca_{secrets.token_hex(3)}@example.ch")
+    fam_b, pwd_b = _register_family(client, "Sec Beta", f"secb_{secrets.token_hex(3)}", f"secb_{secrets.token_hex(3)}@example.ch")
+    headers_a = {"Authorization": f"Bearer {fam_a['token']}"}
+    headers_b = {"Authorization": f"Bearer {fam_b['token']}"}
+
+    AUDIO_DIR.mkdir(parents=True, exist_ok=True)
+    COVERS_DIR.mkdir(parents=True, exist_ok=True)
+    cover_name = f"sec_cover_{secrets.token_hex(4)}.jpg"
+    cover_file = COVERS_DIR / cover_name
+    cover_file.write_bytes(b"\xff\xd8\xff\xd9")
+    mp3_a = AUDIO_DIR / f"seca_{secrets.token_hex(4)}.mp3"
+    mp3_a.write_bytes(b"ID3" + b"\x00" * 64)
+    mp3_b = AUDIO_DIR / f"secb_{secrets.token_hex(4)}.mp3"
+    mp3_b.write_bytes(b"ID3" + b"\x00" * 64)
+
+    with Session(engine) as s:
+        ta = Track(
+            family_id=fam_a["family_id"],
+            title="Top Secret A",
+            artist="Artist A",
+            file_path=str(mp3_a),
+            cover_path=f"/api/covers/{cover_name}",
+            uploader_id=fam_a["id"],
+            energy=0.8,
+            valence=0.8,
+            bpm=120.0,
+        )
+        tb = Track(
+            family_id=fam_b["family_id"],
+            title="Public B",
+            artist="Artist B",
+            file_path=str(mp3_b),
+            uploader_id=fam_b["id"],
+        )
+        s.add(ta)
+        s.add(tb)
+        s.commit()
+        s.refresh(ta)
+        s.refresh(tb)
+        tid_a, tid_b = ta.id, tb.id
+
+    # 1. Subsonic createPlaylist & star MUST ignore foreign track IDs
+    sub_pl = client.get(
+        f"/rest/createPlaylist?name=Steal&songId={tid_a}&u={fam_b['username']}&p={pwd_b}&f=json"
+    )
+    assert sub_pl.status_code == 200
+    assert sub_pl.json()["subsonic-response"]["playlist"]["songCount"] == 0
+    client.get(f"/rest/star?id={tid_a}&u={fam_b['username']}&p={pwd_b}&f=json")
+    starred = client.get(f"/rest/getStarred2?u={fam_b['username']}&p={pwd_b}&f=json").json()
+    assert starred["subsonic-response"]["starred2"]["song"] == []
+
+    # 2. Guest Party Pass isolation
+    pass_b = client.post("/api/extras/party-pass", json={"label": "Beta Party"}, headers=headers_b)
+    assert pass_b.status_code == 200
+    tok_b = pass_b.json()["token"]
+    view_b = client.get(f"/api/extras/guest-party/{tok_b}").json()
+    assert all(c["id"] != tid_a for c in view_b["catalog"])
+    assert client.post(f"/api/extras/guest-party/{tok_b}/request", json={"track_id": tid_a}).status_code == 404
+
+    # 3. Tenant admin blocked from superadmin routes & paid billing bypass
+    assert client.get("/api/extras/admin-kpis", headers=headers_b).status_code == 403
+    assert client.get("/api/extras/backups", headers=headers_b).status_code == 403
+    assert client.post("/api/extras/backup", headers=headers_b).status_code == 403
+    assert client.patch("/api/auth/settings", json={"instance_name": "Pwned"}, headers=headers_b).status_code == 403
+    assert client.post("/api/tracks/rescan", headers=headers_b).status_code == 403
+    assert client.post("/api/extras/global-trends/settings", json={"opt_in": True}, headers=headers_b).status_code == 403
+    monkeypatch.setenv("BILLING_MODE", "paid")
+    assert client.post("/api/entitlements/unlock-skin", json={"skin_id": "synthwave"}, headers=headers_b).status_code == 402
+
+    # 4. Lemon Squeezy webhook ignores tampered custom_data.product
+    monkeypatch.setenv("LEMONSQUEEZY_WEBHOOK_SECRET", "whsec_tamper")
+    monkeypatch.setenv("LEMONSQUEEZY_PRODUCT_ID_SINGLE_SKIN", "prod_skin_190")
+    monkeypatch.setenv("LEMONSQUEEZY_PRODUCT_ID_PRO_STUDIO", "prod_pro_1990")
+    tamper_body = json.dumps({
+        "meta": {
+            "event_name": "order_created",
+            "custom_data": {"user_id": fam_b["id"], "product": "pro_studio", "skin_id": "synthwave"},
+        },
+        "data": {"attributes": {"status": "paid", "first_order_item": {"product_id": "prod_skin_190"}}},
+    }).encode("utf-8")
+    tamper_sig = hmac.new(b"whsec_tamper", tamper_body, hashlib.sha256).hexdigest()
+    res_wh = client.post("/api/entitlements/webhooks/lemonsqueezy", content=tamper_body, headers={"X-Signature": tamper_sig})
+    assert res_wh.status_code == 200
+    assert res_wh.json()["product"] == "single_skin"
+    with Session(engine) as s:
+        ub = s.get(User, fam_b["id"])
+        assert ub is not None and ub.pro_studio is False
+
+    # 5. Cross-tenant extras / identify / jukebox / cover isolation
+    assert client.get(f"/api/extras/similar/{tid_a}", headers=headers_b).status_code == 404
+    manifest_b = client.get("/api/extras/sync-manifest", headers=headers_b).json()
+    manifest_items = manifest_b if isinstance(manifest_b, list) else manifest_b.get("tracks", manifest_b.get("items", []))
+    assert all(it.get("id") != tid_a for it in manifest_items)
+    dna_b = client.get("/api/extras/music-dna", headers=headers_b).json()
+    assert all(m.get("user_id") != fam_a["id"] for m in dna_b.get("family_members", []))
+    assert client.post(f"/api/tracks/{tid_a}/identify", headers=headers_b).json()["current_title"] == "Unbekannter Titel"
+    assert client.get(f"/api/covers/{cover_name}", headers=headers_b).status_code == 404
+    assert client.patch(f"/api/tracks/{tid_b}", json={"cover_path": f"/api/covers/{cover_name}"}, headers=headers_b).status_code == 403
+
+    # 6. FK-safe track delete (with PartyQueueItem, TrackMemory, FamilyTip) & user delete
+    with Session(engine) as s:
+        s.add(PartyQueueItem(family_id=fam_a["family_id"], track_id=tid_a, added_by_user_id=fam_a["id"], added_by_username="a"))
+        s.add(TrackMemory(family_id=fam_a["family_id"], track_id=tid_a, user_id=fam_a["id"], username="a", note="hi"))
+        s.add(FamilyTip(family_id=fam_a["family_id"], track_id=tid_a, from_user_id=fam_a["id"], from_username="a", to_username="all", message="yo"))
+        # Second track in Family A sharing the same cover -> cover MUST survive delete of tid_a
+        ta2 = Track(family_id=fam_a["family_id"], title="Keep Cover", artist="A", file_path="/tmp/none.mp3", cover_path=f"/api/covers/{cover_name}")
+        s.add(ta2)
+        s.commit()
+
+    assert client.delete(f"/api/tracks/{tid_a}", headers=headers_a).status_code == 200
+    assert cover_file.exists(), "Shared cover must not be deleted while another track references it"
+
+    # Create a member in Family A with FK-linked rows and delete that member
+    with Session(engine) as s:
+        member = User(family_id=fam_a["family_id"], username=f"mem_{secrets.token_hex(3)}", hashed_password=get_password_hash("Strong-123!"), role="family")
+        s.add(member)
+        s.commit()
+        s.refresh(member)
+        mid = member.id
+        ta2_row = s.exec(select(Track).where(Track.family_id == fam_a["family_id"])).first()
+        s.add(Favorite(user_id=mid, track_id=ta2_row.id))
+        s.add(PlayEvent(user_id=mid, track_id=ta2_row.id))
+        s.add(TrackLike(user_id=mid, track_id=ta2_row.id))
+        s.add(TrackDislike(user_id=mid, track_id=ta2_row.id))
+        pl = Playlist(family_id=fam_a["family_id"], name="Priv", user_id=mid, is_shared=False)
+        s.add(pl)
+        s.commit()
+        s.refresh(pl)
+        s.add(PlaylistItem(playlist_id=pl.id, track_id=ta2_row.id, position=0))
+        s.add(FeatureSuggestion(user_id=mid, username=member.username, category="feature", text="test"))
+        s.commit()
+
+    assert client.delete(f"/api/auth/users/{mid}", headers=headers_a).status_code == 200

@@ -89,7 +89,8 @@ def get_user_plan_status(user: User, family: Optional[Family] = None) -> Dict[st
     has_family_cloud = bool(getattr(user, "family_cloud", False)) or family_has_cloud
     has_pro_studio = bool(getattr(user, "pro_studio", False))
 
-    if has_family_cloud or has_pro_studio or user.role == "admin":
+    from app.auth import is_superadmin
+    if has_family_cloud or has_pro_studio or is_superadmin(user):
         badge = "MiaMusica Family Cloud" if has_family_cloud else "MiaMusica Pro"
         return {
             "mode": "freemium",

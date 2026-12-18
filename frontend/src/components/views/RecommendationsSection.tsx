@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import {
   Check,
-  Download,
+  ExternalLink,
   Globe,
   Heart,
   Home,
@@ -638,13 +638,17 @@ export default function RecommendationsSection({
                       type="button"
                       onClick={() => handlePlayRec(rec)}
                       className="absolute inset-0 bg-black/50 hover:bg-black/30 flex flex-col items-center justify-center opacity-0 group-hover/cover:opacity-100 transition-opacity text-white gap-1"
-                      title={isLocal ? 'Direkt im Hi-Fi-Player abspielen' : 'Direkt mit YouTube-Video in der App abspielen'}
+                      title={isLocal ? 'Direkt im Hi-Fi-Player abspielen' : 'Auf YouTube suchen'}
                     >
                       <div className="p-3 bg-pink-600/90 rounded-full shadow-lg border border-pink-400/50 group-hover/cover:scale-110 transition-transform">
-                        <Play className="w-5 h-5 fill-current text-white ml-0.5" />
+                        {isLocal ? (
+                          <Play className="w-5 h-5 fill-current text-white ml-0.5" />
+                        ) : (
+                          <ExternalLink className="w-5 h-5 text-white" />
+                        )}
                       </div>
                       <span className="text-[10px] font-bold bg-black/80 px-2 py-0.5 rounded-full border border-pink-500/40 text-cyan-300">
-                        {isLocal ? 'Direkt abspielen' : 'In App anhören'}
+                        {isLocal ? 'Direkt abspielen' : 'Auf YouTube'}
                       </span>
                     </button>
                   </div>
@@ -672,10 +676,10 @@ export default function RecommendationsSection({
                         ? 'bg-gradient-to-r from-pink-600/80 to-purple-600/80 hover:from-pink-500 hover:to-purple-500 text-white'
                         : 'bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40'
                     }`}
-                    title={isLocal ? 'Direkt im Hi-Fi-Player abspielen' : 'Direkt mit YouTube-Video in der App abspielen'}
+                    title={isLocal ? 'Direkt im Hi-Fi-Player abspielen' : 'Auf YouTube suchen'}
                   >
-                    <Play className="w-3 h-3 fill-current" />
-                    <span>{isLocal ? 'Abspielen' : 'Hören'}</span>
+                    {isLocal ? <Play className="w-3 h-3 fill-current" /> : <ExternalLink className="w-3 h-3" />}
+                    <span>{isLocal ? 'Abspielen' : 'YouTube'}</span>
                   </button>
 
                   {onLikeRec && (

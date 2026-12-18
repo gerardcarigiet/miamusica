@@ -412,6 +412,68 @@ def delete_family_user(
     target = session.get(User, user_id)
     if not target or int(getattr(target, "family_id", 1) or 1) != get_family_id(admin):
         raise HTTPException(status_code=404, detail="Benutzer nicht gefunden.")
+
+    from app.models import (
+        Track, Playlist, PlaylistItem, Favorite, RadioBookmark, ImportJob,
+        PlayEvent, PartyQueueItem, TrackMemory, FamilyTip, FeatureEvent,
+        GuestPartyPass, ShareLink, TrackLike, TrackDislike,
+        RecommendationFeedback, RecommendationImpression,
+        FeatureSuggestion, FeatureSuggestionVote, CustomRadioStation,
+    )
+    # Nullify optional references
+    for tr in session.exec(select(Track).where(Track.uploader_id == user_id)).all():
+        tr.uploader_id = None
+        session.add(tr)
+    for pq in session.exec(select(PartyQueueItem).where(PartyQueueItem.added_by_user_id == user_id)).all():
+        pq.added_by_user_id = None
+        session.add(pq)
+    for fe in session.exec(select(FeatureEvent).where(FeatureEvent.user_id == user_id)).all():
+        fe.user_id = None
+        session.add(fe)
+    # Reassign shared family resources to deleting admin so they aren't lost
+    for st in session.exec(select(CustomRadioStation).where(CustomRadioStation.created_by_user_id == user_id)).all():
+        st.created_by_user_id = admin.id
+        session.add(st)
+    for inv in session.exec(select(FamilyInvite).where(FamilyInvite.created_by_user_id == user_id)).all():
+        inv.created_by_user_id = admin.id
+        session.add(inv)
+    # Delete personal playlists (and items); reassign shared playlists to admin
+    for pl in session.exec(select(Playlist).where(Playlist.user_id == user_id)).all():
+        if bool(getattr(pl, "is_shared", False)):
+            pl.user_id = admin.id
+            session.add(pl)
+        else:
+            for pi in session.exec(select(PlaylistItem).where(PlaylistItem.playlist_id == pl.id)).all():
+                session.delete(pi)
+            session.flush()
+            session.delete(pl)
+    # Delete suggestions authored by user (and their votes)
+    for sug in session.exec(select(FeatureSuggestion).where(FeatureSuggestion.user_id == user_id)).all():
+        for sv in session.exec(select(FeatureSuggestionVote).where(FeatureSuggestionVote.suggestion_id == sug.id)).all():
+            session.delete(sv)
+        session.flush()
+        session.delete(sug)
+    # Delete remaining personal rows
+    for model, col in (
+        (Favorite, Favorite.user_id),
+        (RadioBookmark, RadioBookmark.user_id),
+        (ImportJob, ImportJob.user_id),
+        (PlayEvent, PlayEvent.user_id),
+        (TrackMemory, TrackMemory.user_id),
+        (FamilyTip, FamilyTip.from_user_id),
+        (GuestPartyPass, GuestPartyPass.created_by_user_id),
+        (ShareLink, ShareLink.created_by_user_id),
+        (TrackLike, TrackLike.user_id),
+        (TrackDislike, TrackDislike.user_id),
+        (RecommendationFeedback, RecommendationFeedback.user_id),
+        (RecommendationImpression, RecommendationImpression.user_id),
+        (FeatureSuggestionVote, FeatureSuggestionVote.user_id),
+        (PasswordResetToken, PasswordResetToken.user_id),
+    ):
+        for row in session.exec(select(model).where(col == user_id)).all():
+            session.delete(row)
+
+    session.flush()
     session.delete(target)
     session.commit()
     return {"status": "ok"}
@@ -559,6 +621,9 @@ def update_instance_settings(
     session: Session = Depends(get_session),
     admin: User = Depends(require_admin),
 ):
+    from app.auth import is_superadmin
+    if not is_superadmin(admin):
+        raise HTTPException(status_code=403, detail="Superadmin privileges required")
     inst_name = payload.instance_name.strip()[:60]
     if not inst_name:
         raise HTTPException(status_code=400, detail="Name darf nicht leer sein.")

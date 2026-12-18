@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# WAL-safe, non-destructive 2-way synchronization between Mac (localhost) and VPS (187.124.18.45).
+# WAL-safe, non-destructive 2-way synchronization between Mac (localhost) and VPS.
 # Keeps BOTH app code AND all audio/cover/database content 100% identical on both sides!
-# Usage: ./scripts/sync_two_way.sh [VPS_IP] [VPS_USER]
+# Usage: ./scripts/sync_two_way.sh <VPS_HOST> [VPS_USER]
 
 set -e
 
-VPS_HOST="${1:-187.124.18.45}"
+VPS_HOST="${1:-${VPS_HOST:?Usage: $0 <VPS_HOST> [VPS_USER]}}"
 VPS_USER="${2:-root}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"

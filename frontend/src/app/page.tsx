@@ -1523,17 +1523,19 @@ export default function Dashboard() {
                   <span>Metadaten bearbeiten</span>
                 </button>
 
-                {/* Watch Video */}
-                <button
-                  onClick={() => {
-                    setSelectedVideoTrack(track);
-                    setShowVideoModal(true);
-                    setActiveTrackMenuId(null);
-                  }}
-                  className="w-full text-left px-2.5 py-1.5 hover:bg-pink-500/20 rounded-xl text-[11px] text-pink-300 font-bold transition"
-                >
-                  <span>Video ansehen</span>
-                </button>
+                {/* Watch Video (only shown when a direct YouTube URL or local video exists) */}
+                {(Boolean(track.youtube_url) || ['mp4', 'webm'].includes((track.file_format || '').toLowerCase())) && (
+                  <button
+                    onClick={() => {
+                      setSelectedVideoTrack(track);
+                      setShowVideoModal(true);
+                      setActiveTrackMenuId(null);
+                    }}
+                    className="w-full text-left px-2.5 py-1.5 hover:bg-pink-500/20 rounded-xl text-[11px] text-pink-300 font-bold transition"
+                  >
+                    <span>Video ansehen</span>
+                  </button>
+                )}
 
                 {/* Delete Track */}
                 <button
@@ -2420,18 +2422,8 @@ export default function Dashboard() {
             playTrack(found, recQueue.length > 0 ? recQueue : [found]);
           }}
           onPlayInApp={(rec) => {
-            setSelectedVideoTrack({
-              id: -1,
-              title: rec.title,
-              artist: rec.artist,
-              album: rec.album || 'Empfehlung',
-              duration: 0,
-              file_path: '',
-              cover_path: rec.cover_url,
-              file_format: 'youtube',
-              created_at: new Date().toISOString(),
-            });
-            setShowVideoModal(true);
+            const q = encodeURIComponent(`${rec.artist || ''} - ${rec.title || ''}`.trim());
+            window.open(`https://www.youtube.com/results?search_query=${q}`, '_blank', 'noopener,noreferrer');
           }}
           onDownload={() => {}}
           favoritesSet={favoritesSet}

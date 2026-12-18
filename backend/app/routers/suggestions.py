@@ -93,12 +93,31 @@ def _serialize_suggestion(
     }
 
 
+def _can_access_suggestion(session: Session, item: FeatureSuggestion, user: User) -> bool:
+    from app.auth import is_superadmin
+    from app.services.tenant_service import get_family_id
+    if is_superadmin(user) or item.user_id == user.id:
+        return True
+    author = session.get(User, item.user_id) if item.user_id else None
+    if not author:
+        return False
+    return int(getattr(author, "family_id", 1) or 1) == get_family_id(user)
+
+
 @router.get("")
 def list_suggestions(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
+    from app.auth import is_superadmin
+    from app.services.tenant_service import get_family_id
     items = session.exec(select(FeatureSuggestion)).all()
+    if not is_superadmin(current_user):
+        fid = get_family_id(current_user)
+        fam_user_ids = {
+            u.id for u in session.exec(select(User).where(User.family_id == fid)).all()
+        }
+        items = [it for it in items if it.user_id in fam_user_ids]
     votes = session.exec(select(FeatureSuggestionVote)).all()
 
     votes_map: dict[int, int] = {}
@@ -215,7 +234,7 @@ def get_suggestion_audio(
     current_user: User = Depends(get_current_user),
 ):
     item = session.get(FeatureSuggestion, suggestion_id)
-    if not item or not item.audio_filename:
+    if not item or not item.audio_filename or not _can_access_suggestion(session, item, current_user):
         raise HTTPException(status_code=404, detail="Sprachnachricht nicht gefunden.")
 
     safe_name = item.audio_filename.replace("/", "").replace("\\", "")
@@ -238,7 +257,7 @@ def toggle_vote(
     current_user: User = Depends(get_current_user),
 ):
     item = session.get(FeatureSuggestion, suggestion_id)
-    if not item:
+    if not item or not _can_access_suggestion(session, item, current_user):
         raise HTTPException(status_code=404, detail="Vorschlag nicht gefunden.")
 
     existing = session.exec(
@@ -269,8 +288,11 @@ def admin_update_suggestion(
     session: Session = Depends(get_session),
     admin_user: User = Depends(require_admin),
 ):
+    from app.auth import is_superadmin
+    if not is_superadmin(admin_user):
+        raise HTTPException(status_code=403, detail="Superadmin privileges required")
     item = session.get(FeatureSuggestion, suggestion_id)
-    if not item:
+    if not item or not _can_access_suggestion(session, item, admin_user):
         raise HTTPException(status_code=404, detail="Vorschlag nicht gefunden.")
 
     if payload.status is not None:
@@ -300,25 +322,27 @@ def delete_suggestion(
     current_user: User = Depends(get_current_user),
 ):
     item = session.get(FeatureSuggestion, suggestion_id)
-    if not item:
+    if not item or not _can_access_suggestion(session, item, current_user):
         raise HTTPException(status_code=404, detail="Vorschlag nicht gefunden.")
 
-    if current_user.role != "admin" and item.user_id != current_user.id:
+    from app.auth import is_superadmin
+    if not is_superadmin(current_user) and current_user.role != "admin" and item.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="Keine Berechtigung zum Löschen.")
 
-    # Delete associated votes
+    # Delete associated votes and flush BEFORE deleting parent (required for FK enforcement on Postgres/SQLite)
     votes = session.exec(
         select(FeatureSuggestionVote).where(FeatureSuggestionVote.suggestion_id == suggestion_id)
     ).all()
     for v in votes:
         session.delete(v)
+    session.flush()
 
     # Remove audio file if present
     if item.audio_filename:
         safe_name = item.audio_filename.replace("/", "").replace("\\", "")
         file_path = FEEDBACK_DIR / safe_name
         try:
-            if file_path.exists():
+            if is_within_directory(file_path, FEEDBACK_DIR) and file_path.exists():
                 file_path.unlink()
         except Exception:
             pass

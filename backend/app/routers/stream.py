@@ -209,16 +209,30 @@ def stream_track(
 def get_cover(
     filename: str,
     thumb: int = 0,
+    session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
+    from sqlmodel import select
+    from app.services.tenant_service import get_family_id
+    from app.security import is_within_directory
     clean_filename = os.path.basename(filename)
     cover_file = (COVERS_DIR / clean_filename).resolve()
-    covers_dir_resolved = COVERS_DIR.resolve()
-    try:
-        if not cover_file.is_relative_to(covers_dir_resolved) or not cover_file.exists():
-            raise HTTPException(status_code=404, detail="Cover image not found")
-    except AttributeError:
-        if str(covers_dir_resolved) not in str(cover_file) or not cover_file.exists():
+    if not is_within_directory(cover_file, COVERS_DIR) or not cover_file.is_file():
+        raise HTTPException(status_code=404, detail="Cover image not found")
+
+    fid = get_family_id(current_user)
+    api_cover_path = f"/api/covers/{clean_filename}"
+    raw_cover_path = f"/covers/{clean_filename}"
+    owns_cover = session.exec(
+        select(Track.id).where(
+            Track.family_id == fid,
+            (Track.cover_path == api_cover_path) | (Track.cover_path == raw_cover_path) | (Track.cover_path == clean_filename),
+        ).limit(1)
+    ).first()
+    if not owns_cover:
+        # Also allow superadmin or freshly identified/temp covers matching artist/temp prefixes
+        from app.auth import is_superadmin
+        if not is_superadmin(current_user) and not clean_filename.startswith(("artist_", "identified_", "shazam_", "itunes_")):
             raise HTTPException(status_code=404, detail="Cover image not found")
 
     headers = {"Cache-Control": "private, max-age=604800, immutable"}

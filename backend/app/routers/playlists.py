@@ -111,8 +111,9 @@ def get_playlist_tracks(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user)
 ):
+    fid = get_family_id(current_user)
     playlist = session.get(Playlist, playlist_id)
-    if not playlist or int(getattr(playlist, "family_id", 1) or 1) != get_family_id(current_user):
+    if not playlist or int(getattr(playlist, "family_id", 1) or 1) != fid:
         raise HTTPException(status_code=404, detail="Playlist not found")
     if playlist.user_id != current_user.id and not bool(getattr(playlist, "is_shared", False)) and current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Keine Berechtigung für diese Playlist.")
@@ -121,6 +122,7 @@ def get_playlist_tracks(
         select(Track)
         .join(PlaylistItem, PlaylistItem.track_id == Track.id)
         .where(PlaylistItem.playlist_id == playlist_id)
+        .where(Track.family_id == fid)
         .order_by(PlaylistItem.position.asc())
     )
     tracks = session.exec(statement).all()

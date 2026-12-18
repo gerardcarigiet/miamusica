@@ -431,7 +431,10 @@ def compute_user_library_ranking(
     now_is_weekend = now_local.weekday() >= 5
 
     if tracks is None:
-        tracks = list(session.exec(select(Track)).all())
+        from app.models import User
+        u = session.get(User, user_id)
+        fid = int(getattr(u, "family_id", 1) or 1) if u is not None else 1
+        tracks = list(session.exec(select(Track).where(Track.family_id == fid)).all())
 
     if not tracks:
         return {

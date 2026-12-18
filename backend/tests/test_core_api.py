@@ -216,6 +216,9 @@ def test_lemonsqueezy_checkout_url_and_verified_webhook(client, monkeypatch):
     monkeypatch.setenv("LEMONSQUEEZY_WEBHOOK_SECRET", "test-ls-secret-123")
     monkeypatch.setenv("LEMONSQUEEZY_CHECKOUT_SINGLE_SKIN", "https://miamusica.lemonsqueezy.com/buy/skin123")
     monkeypatch.setenv("LEMONSQUEEZY_CHECKOUT_ALL_WORLDS", "https://miamusica.lemonsqueezy.com/buy/all456")
+    monkeypatch.setenv("LEMONSQUEEZY_PRODUCT_ID_SINGLE_SKIN", "prod_skin_123")
+    monkeypatch.setenv("LEMONSQUEEZY_PRODUCT_ID_ALL_WORLDS", "prod_all_456")
+    monkeypatch.setenv("LEMONSQUEEZY_PRODUCT_ID_FAMILY_CLOUD", "prod_fc_789")
 
     # Checkout URL appends custom user_id, product & skin_id
     co_res = client.post("/api/entitlements/checkout-url", json={"product": "single_skin", "skin_id": "kpop"})
@@ -248,7 +251,7 @@ def test_lemonsqueezy_checkout_url_and_verified_webhook(client, monkeypatch):
             "event_name": "order_created",
             "custom_data": {"user_id": str(user_id), "product": "single_skin", "skin_id": "kpop"},
         },
-        "data": {"attributes": {"status": "paid"}},
+        "data": {"attributes": {"status": "paid", "first_order_item": {"product_id": "prod_skin_123"}}},
     })
     assert wh_skin.status_code == 200, wh_skin.text
     assert wh_skin.json()["updated"] is True
@@ -258,7 +261,7 @@ def test_lemonsqueezy_checkout_url_and_verified_webhook(client, monkeypatch):
             "event_name": "order_created",
             "custom_data": {"user_id": str(user_id), "product": "all_worlds_pass"},
         },
-        "data": {"attributes": {"status": "paid"}},
+        "data": {"attributes": {"status": "paid", "first_order_item": {"product_id": "prod_all_456"}}},
     })
     assert wh_all.status_code == 200
 
@@ -267,7 +270,7 @@ def test_lemonsqueezy_checkout_url_and_verified_webhook(client, monkeypatch):
             "event_name": "subscription_created",
             "custom_data": {"user_id": str(user_id), "product": "family_cloud"},
         },
-        "data": {"attributes": {"status": "active"}},
+        "data": {"attributes": {"status": "active", "product_id": "prod_fc_789"}},
     })
     assert wh_sub.status_code == 200
 

@@ -566,16 +566,17 @@ def _format_subsonic_playlist(pl: Playlist, session: Session, include_entries: b
         .order_by(PlaylistItem.position.asc(), PlaylistItem.id.asc())
     ).all()
     owner = session.get(User, pl.user_id)
+    pl_fid = int(getattr(pl, "family_id", 1) or 1)
     tracks: List[Track] = []
     for item in items:
         tr = session.get(Track, item.track_id)
-        if tr:
+        if tr and int(getattr(tr, "family_id", 1) or 1) == pl_fid:
             tracks.append(tr)
     total_duration = sum(int(tr.duration or 0) for tr in tracks)
     data: Dict[str, Any] = {
         "id": str(pl.id),
         "name": pl.name,
-        "comment": pl.description or "",
+        "comment": getattr(pl, "description", None) or "",
         "owner": owner.username if owner else "family",
         "public": bool(getattr(pl, "is_shared", False)),
         "songCount": len(tracks),
@@ -669,7 +670,7 @@ def create_playlist(
         for idx, sid in enumerate(songId):
             try:
                 tid = int(sid)
-                if session.get(Track, tid):
+                if _get_fam_track(session, tid, user):
                     session.add(PlaylistItem(playlist_id=pl.id, track_id=tid, position=idx))
             except Exception:
                 continue
@@ -708,8 +709,6 @@ def update_playlist(
 
     if name is not None and name.strip():
         pl.name = name.strip()
-    if comment is not None:
-        pl.description = comment
     if public is not None and (pl.user_id == user.id or user.role == "admin"):
         pl.is_shared = bool(public)
     session.add(pl)
@@ -731,7 +730,7 @@ def update_playlist(
         for sid in songIdToAdd:
             try:
                 tid = int(sid)
-                if session.get(Track, tid):
+                if _get_fam_track(session, tid, user):
                     session.add(PlaylistItem(playlist_id=pl.id, track_id=tid, position=next_pos))
                     next_pos += 1
             except Exception:
@@ -767,6 +766,7 @@ def delete_playlist(
     items = session.exec(select(PlaylistItem).where(PlaylistItem.playlist_id == pl.id)).all()
     for item in items:
         session.delete(item)
+    session.flush()
     session.delete(pl)
     session.commit()
     return build_subsonic_response({}, format_str=f)
@@ -794,7 +794,7 @@ def star_song(
             exists = session.exec(
                 select(Favorite).where(Favorite.user_id == user.id, Favorite.track_id == tid)
             ).first()
-            if not exists and session.get(Track, tid):
+            if not exists and _get_fam_track(session, tid, user):
                 session.add(Favorite(user_id=user.id, track_id=tid))
         except Exception:
             continue
@@ -846,10 +846,11 @@ def get_starred2(
         return build_subsonic_response({}, status_str="failed", format_str=f, error_code=40, error_msg="Wrong username or password")
 
     favs = session.exec(select(Favorite).where(Favorite.user_id == user.id)).all()
+    fid = get_family_id(user)
     songs = []
     for fav in favs:
         tr = session.get(Track, fav.track_id)
-        if tr:
+        if tr and int(getattr(tr, "family_id", 1) or 1) == fid:
             songs.append(format_subsonic_song(tr))
     return build_subsonic_response({"starred2": {"song": songs, "artist": [], "album": []}}, format_str=f)
 

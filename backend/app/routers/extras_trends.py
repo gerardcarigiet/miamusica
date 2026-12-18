@@ -193,9 +193,10 @@ def update_global_trends_settings(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    """Toggle anonymous Global Trends opt-in (admin only) and immediately sync if enabled."""
-    if current_user.role != "admin":
-        raise HTTPException(status_code=403, detail="Admin access required.")
+    """Toggle anonymous Global Trends opt-in (superadmin only) and immediately sync if enabled."""
+    from app.auth import is_superadmin
+    if not is_superadmin(current_user):
+        raise HTTPException(status_code=403, detail="Superadmin access required.")
 
     row = session.get(AppSetting, "global_trends_opt_in")
     val = "true" if payload.opt_in else "false"

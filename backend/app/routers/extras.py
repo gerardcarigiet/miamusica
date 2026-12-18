@@ -191,11 +191,12 @@ def get_similar_tracks_mix(
     current_user: User = Depends(get_current_user),
 ):
     """Build a 'Similar Tracks' radio mix starting from the given track."""
+    fid = get_family_id(current_user)
     seed = session.get(Track, track_id)
-    if not seed:
+    if not seed or int(getattr(seed, "family_id", 1) or 1) != fid:
         raise HTTPException(status_code=404, detail="Track not found")
 
-    all_tracks = session.exec(select(Track)).all()
+    all_tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
     seed_genre = (seed.genre or "").strip().lower()
     seed_artist = (seed.artist or "").strip().lower()
 
@@ -230,7 +231,8 @@ def get_wrapped_stats(
     current_user: User = Depends(get_current_user),
 ):
     """Return top tracks, top artists, top genres, and listening time."""
-    all_tracks = session.exec(select(Track)).all()
+    fid = get_family_id(current_user)
+    all_tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
     track_by_id = {t.id: t for t in all_tracks}
 
     now = datetime.now(timezone.utc)
@@ -243,6 +245,11 @@ def get_wrapped_stats(
     stmt = select(PlayEvent)
     if scope == "me":
         stmt = stmt.where(PlayEvent.user_id == current_user.id)
+    else:
+        fam_user_ids = {u_id for u_id in session.exec(select(User.id).where(User.family_id == fid)).all()}
+        if not fam_user_ids:
+            return {"period": period, "scope": scope, "total_plays": 0, "total_seconds": 0, "top_tracks": [], "top_artists": [], "top_genres": []}
+        stmt = stmt.where(PlayEvent.user_id.in_(fam_user_ids))
     if cutoff is not None:
         stmt = stmt.where(PlayEvent.played_at >= cutoff)
     events = session.exec(stmt).all()
@@ -317,7 +324,8 @@ def get_library_health(
     current_user: User = Depends(get_current_user),
 ):
     """Return library health metrics, storage stats, quality breakdown, and worker status."""
-    all_tracks = session.exec(select(Track)).all()
+    fid = get_family_id(current_user)
+    all_tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
     format_counts: Counter = Counter()
     lossless_count = 0
     missing_cover_count = 0
@@ -370,11 +378,17 @@ def ensure_daily_backup():
 
 @router.get("/backups")
 def get_backups(current_user: User = Depends(get_current_user)):
+    from app.auth import is_superadmin
+    if not is_superadmin(current_user):
+        raise HTTPException(status_code=403, detail="Superadmin access required.")
     return {"backups": list_db_backups()}
 
 
 @router.post("/backup")
 def trigger_backup(current_user: User = Depends(get_current_user)):
+    from app.auth import is_superadmin
+    if not is_superadmin(current_user):
+        raise HTTPException(status_code=403, detail="Superadmin access required.")
     info = create_db_backup()
     return {"status": "ok", "backup": info, "message": f"Backup erstellt: {info['filename']} ({info['size_kb']} KB)"}
 
@@ -513,10 +527,14 @@ async def fetch_missing_covers(
     and embed it into the audio files.
     """
     global _cover_fetch_task
+    from app.auth import is_superadmin
+    if not is_superadmin(current_user) and current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin privileges required")
+    fid = get_family_id(current_user)
     if _cover_fetch_state["running"] and _cover_fetch_task and not _cover_fetch_task.done():
         return {"status": "running", **_cover_fetch_state}
 
-    all_tracks = session.exec(select(Track)).all()
+    all_tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
     missing_ids = [tr.id for tr in all_tracks if tr.id is not None and not _track_has_valid_cover(tr)]
 
     if not missing_ids:
@@ -691,10 +709,14 @@ async def start_library_analysis(
     current_user: User = Depends(get_current_user),
 ):
     global _analysis_task
+    from app.auth import is_superadmin
+    if not is_superadmin(current_user) and current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin privileges required")
+    fid = get_family_id(current_user)
     if _analysis_state["running"] and _analysis_task and not _analysis_task.done():
         return {"status": "already_running", **_analysis_state}
 
-    all_tracks = session.exec(select(Track)).all()
+    all_tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
     target_ids = [
         t.id for t in all_tracks
         if t.id is not None and (force or t.bpm is None or not t.waveform_json or _is_generic_meta(t.title, t.artist))
@@ -745,7 +767,8 @@ def get_auto_harmonic_dj_mix(
     """Build a harmonic Auto-DJ mix for the user — using seed_track_id or automatically picking a great seed."""
     from app.services.audio_analyzer import camelot_distance
 
-    all_tracks = session.exec(select(Track)).all()
+    fid = get_family_id(current_user)
+    all_tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
     disliked_ids = {
         d.track_id
         for d in session.exec(select(TrackDislike).where(TrackDislike.user_id == current_user.id)).all()
@@ -817,7 +840,8 @@ def get_user_dna_mix(
     required_signals = 10
     min_unique_tracks = 3
 
-    all_tracks = session.exec(select(Track)).all()
+    fid = get_family_id(current_user)
+    all_tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
     tracks_by_id = {t.id: t for t in all_tracks if t.id is not None}
 
     user_events = session.exec(select(PlayEvent).where(PlayEvent.user_id == current_user.id)).all()
@@ -908,11 +932,12 @@ def get_harmonic_auto_dj_mix(
     """Build a harmonic Auto-DJ mix ordered by Camelot Wheel compatibility, BPM & energy."""
     from app.services.audio_analyzer import camelot_distance
 
+    fid = get_family_id(current_user)
     seed = session.get(Track, track_id)
-    if not seed:
+    if not seed or int(getattr(seed, "family_id", 1) or 1) != fid:
         raise HTTPException(status_code=404, detail="Track not found")
 
-    all_tracks = session.exec(select(Track)).all()
+    all_tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
     candidates = [t for t in all_tracks if t.id != seed.id and not getattr(t, "exclude_from_shuffle", False)]
 
     seed_bpm = seed.bpm or 115.0
@@ -1049,13 +1074,18 @@ def get_mood_radar_mix(
     """Return tracks closest to the selected (energy, valence) point on the 2D Mood Radar.
     Defaults to user-personalized ranking (scope='user'); pass scope='family' for the whole library.
     """
+    fid = get_family_id(current_user)
     e_target = max(0.0, min(1.0, energy))
     v_target = max(0.0, min(1.0, valence))
     target_scope = "family" if scope == "family" else "user"
-    target_user_id = user_id if (target_scope == "user" and user_id is not None) else current_user.id
+    target_user_id = current_user.id
+    if target_scope == "user" and user_id is not None:
+        cand_user = session.get(User, user_id)
+        if cand_user and int(getattr(cand_user, "family_id", 1) or 1) == fid:
+            target_user_id = cand_user.id
 
     analyzed = [
-        t for t in session.exec(select(Track).where(Track.energy != None, Track.valence != None)).all()  # noqa: E711
+        t for t in session.exec(select(Track).where(Track.family_id == fid, Track.energy != None, Track.valence != None)).all()  # noqa: E711
         if not getattr(t, "exclude_from_shuffle", False)
     ]
     if not analyzed:
@@ -1111,12 +1141,14 @@ def get_music_dna(
     current_user: User = Depends(get_current_user),
 ):
     """Return musical DNA profile — personalized per user by default, plus all family members' DNA."""
-    all_tracks = session.exec(select(Track)).all()
+    fid = get_family_id(current_user)
+    all_tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
     analyzed = [t for t in all_tracks if t.bpm is not None]
     tracks_by_id = {t.id: t for t in all_tracks if t.id is not None}
 
-    users = session.exec(select(User)).all()
+    users = session.exec(select(User).where(User.family_id == fid)).all()
     users_by_id = {u.id: u for u in users if u.id is not None}
+    fam_user_ids = list(users_by_id.keys())
 
     target_scope = "family" if scope == "family" else "user"
     target_user_id = (
@@ -1125,10 +1157,10 @@ def get_music_dna(
         else current_user.id
     )
 
-    all_events = session.exec(select(PlayEvent)).all()
-    all_favs = session.exec(select(Favorite)).all()
-    all_likes = session.exec(select(TrackLike)).all()
-    all_dislikes = session.exec(select(TrackDislike)).all()
+    all_events = session.exec(select(PlayEvent).where(PlayEvent.user_id.in_(fam_user_ids))).all() if fam_user_ids else []
+    all_favs = session.exec(select(Favorite).where(Favorite.user_id.in_(fam_user_ids))).all() if fam_user_ids else []
+    all_likes = session.exec(select(TrackLike).where(TrackLike.user_id.in_(fam_user_ids))).all() if fam_user_ids else []
+    all_dislikes = session.exec(select(TrackDislike).where(TrackDislike.user_id.in_(fam_user_ids))).all() if fam_user_ids else []
 
     # Build DNA summary for every family member (current user first)
     ordered_users = sorted(
@@ -1192,7 +1224,8 @@ def get_https_sync_manifest(
     current_user: User = Depends(get_current_user),
 ):
     """Lightweight HTTPS Delta-Sync manifest for the cross-platform Desktop App (macOS/Win/Linux)."""
-    tracks = session.exec(select(Track)).all()
+    fid = get_family_id(current_user)
+    tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
     items = []
     for t in tracks:
         items.append({
@@ -1252,9 +1285,10 @@ def get_feature_stats(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    """Return local feature usage ranking (admin only) to see which features users love most."""
-    if current_user.role != "admin":
-        raise HTTPException(status_code=403, detail="Admin access required.")
+    """Return local feature usage ranking (superadmin only) to see which features users love most."""
+    from app.auth import is_superadmin
+    if not is_superadmin(current_user):
+        raise HTTPException(status_code=403, detail="Superadmin access required.")
     since = datetime.now(timezone.utc) - timedelta(days=max(1, min(days, 365)))
     rows = session.exec(select(FeatureEvent).where(FeatureEvent.created_at >= since)).all()
     counts = Counter(r.feature_key for r in rows)
@@ -1325,9 +1359,10 @@ def get_admin_kpis(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    """Comprehensive Developer / Founder KPI Dashboard (admin only)."""
-    if current_user.role != "admin":
-        raise HTTPException(status_code=403, detail="Admin access required.")
+    """Comprehensive Developer / Founder KPI Dashboard (superadmin only)."""
+    from app.auth import is_superadmin
+    if not is_superadmin(current_user):
+        raise HTTPException(status_code=403, detail="Superadmin access required.")
 
     from app.services.plan_service import get_release_mode
     from app.services.notify_service import is_push_configured
@@ -1461,9 +1496,10 @@ def track_download_event(
 def send_admin_test_push(
     current_user: User = Depends(get_current_user),
 ):
-    """Send a test push notification with clickable Admin-KPIs Dashboard link."""
-    if current_user.role != "admin":
-        raise HTTPException(status_code=403, detail="Admin access required.")
+    """Send a test push notification with clickable Admin-KPIs Dashboard link (superadmin only)."""
+    from app.auth import is_superadmin
+    if not is_superadmin(current_user):
+        raise HTTPException(status_code=403, detail="Superadmin access required.")
     from app.services.notify_service import is_push_configured, send_admin_push_sync
     if not is_push_configured():
         return {"ok": False, "configured": False, "message": "NTFY_TOPIC ist auf dem Server noch nicht gesetzt."}
@@ -1490,9 +1526,11 @@ def get_family_gamification(
     now = datetime.now(timezone.utc)
     since_7d = now - timedelta(days=7)
 
-    users = session.exec(select(User)).all()
-    tracks = session.exec(select(Track)).all()
-    all_plays = session.exec(select(PlayEvent)).all()
+    fid = get_family_id(current_user)
+    users = session.exec(select(User).where(User.family_id == fid)).all()
+    fam_user_ids = [u.id for u in users if u.id is not None]
+    tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
+    all_plays = session.exec(select(PlayEvent).where(PlayEvent.user_id.in_(fam_user_ids))).all() if fam_user_ids else []
     user_favs = session.exec(select(Favorite).where(Favorite.user_id == current_user.id)).all()
     user_tips = session.exec(select(FamilyTip).where(FamilyTip.from_user_id == current_user.id)).all()
     user_playlists = session.exec(select(Playlist).where(Playlist.user_id == current_user.id)).all()

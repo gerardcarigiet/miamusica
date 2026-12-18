@@ -39,9 +39,7 @@ async def csrf_origin_protection(request: Request, call_next):
     """
     if request.method in ("POST", "PUT", "PATCH", "DELETE"):
         has_cookie = "access_token" in request.cookies
-        has_header_auth = bool(
-            request.headers.get("authorization") or request.headers.get("x-worker-key")
-        )
+        has_header_auth = bool(request.headers.get("authorization"))
         if has_cookie and not has_header_auth and not request.url.path.startswith("/rest/"):
             origin = (request.headers.get("origin") or "").strip()
             referer = (request.headers.get("referer") or "").strip()
@@ -69,7 +67,7 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-XSS-Protection"] = "1; mode=block"
-    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
     response.headers["Permissions-Policy"] = "geolocation=(), camera=(self), microphone=(self)"
     response.headers["Cross-Origin-Opener-Policy"] = "same-origin"

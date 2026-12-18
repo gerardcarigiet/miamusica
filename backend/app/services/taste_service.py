@@ -186,7 +186,14 @@ def build_user_taste_profile(
             select(TrackDislike.track_id).where(TrackDislike.user_id == current_user.id)
         ).all()
     )
-    all_favs = session.exec(select(Favorite)).all()
+    from app.services.tenant_service import get_family_id
+    fid = get_family_id(current_user)
+    fam_user_ids = {
+        u_id for u_id in session.exec(select(User.id).where(User.family_id == fid)).all()
+    }
+    all_favs = session.exec(
+        select(Favorite).where(Favorite.user_id.in_(fam_user_ids))
+    ).all() if fam_user_ids else []
     user_fav_ids: Set[int] = {f.track_id for f in all_favs if f.user_id == current_user.id}
     other_fav_counts: Counter = Counter(f.track_id for f in all_favs if f.user_id != current_user.id)
     user_liked_ids: Set[int] = (

@@ -3,6 +3,9 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import axios from 'axios';
 import { Track } from '@/types';
 import { recordSkinPlay, syncMinPlays } from '@/lib/skinProgression';
+import type { LibraryPlayMode } from '@/lib/libraryQueue';
+
+export type { LibraryPlayMode };
 
 export type RepeatMode = 'off' | 'one' | 'all';
 export type PlaySource = 'manual' | 'queue' | 'autoplay';
@@ -79,10 +82,15 @@ export function resolveUpcomingIndex(
   isShuffle: boolean,
   repeatMode: RepeatMode,
   upcomingShuffleIndex: number | null,
-  currentTrack: Track | null
+  currentTrack: Track | null,
+  manualQueueCount: number = 0
 ): number {
   if (!queue.length || isVirtualRadioTrack(currentTrack)) return -1;
   if (repeatMode === 'one') return queueIndex;
+  // Manual "Als Nächstes" tracks ALWAYS take priority before shuffle or auto-continuation
+  if (manualQueueCount > 0 && queueIndex + 1 < queue.length) {
+    return queueIndex + 1;
+  }
   if (isShuffle) {
     if (
       upcomingShuffleIndex !== null &&
@@ -172,6 +180,8 @@ interface PlayerState {
   currentTrack: Track | null;
   queue: Track[];
   queueIndex: number;
+  /** Number of manually queued "Als Nächstes" items immediately following queueIndex */
+  manualQueueCount: number;
   isPlaying: boolean;
   volume: number;
   currentTime: number;
@@ -181,6 +191,7 @@ interface PlayerState {
   upcomingShuffleIndex: number | null;
   repeatMode: RepeatMode;
   autoplay: boolean;
+  libraryPlayMode: LibraryPlayMode;
 
   crossfadeDuration: number;
   isDjEnabled: boolean;
@@ -193,14 +204,23 @@ interface PlayerState {
   eqBands: number[];
   normalizeVolume: boolean;
   audioPrefsUserId: number | null;
-  userAudioPrefsMap: Record<string, { eqEnabled: boolean; eqPreset: string; eqBands: number[]; normalizeVolume: boolean }>;
+  userAudioPrefsMap: Record<
+    string,
+    {
+      eqEnabled: boolean;
+      eqPreset: string;
+      eqBands: number[];
+      normalizeVolume: boolean;
+      libraryPlayMode?: LibraryPlayMode;
+    }
+  >;
   studioMode: boolean;
   dataSaver: boolean;
   seekRequestTime: number | null;
   likedTrackIds: number[];
   favoriteTrackIds: number[];
 
-  playTrack: (track: Track, newQueue?: Track[]) => void;
+  playTrack: (track: Track, newQueue?: Track[], options?: { materializedShuffle?: boolean }) => void;
   togglePlay: () => void;
   setIsPlaying: (isPlaying: boolean) => void;
   playNext: () => void;
@@ -209,14 +229,17 @@ interface PlayerState {
   setCurrentTime: (time: number) => void;
   setDuration: (duration: number) => void;
   addToQueue: (track: Track) => void;
+  appendToAutoQueue: (tracks: Track[]) => void;
   moveQueueItem: (fromIndex: number, toIndex: number) => void;
   removeFromQueue: (index: number) => void;
   playQueueIndex: (index: number) => void;
+  clearManualQueue: () => void;
   clearUpcomingQueue: () => void;
   updateCurrentTrack: (updated: Partial<Track>) => void;
   toggleShuffle: () => void;
   toggleRepeat: () => void;
   toggleAutoplay: () => void;
+  setLibraryPlayMode: (mode: LibraryPlayMode) => void;
 
   setCrossfadeDuration: (dur: number) => void;
   toggleDjEnabled: () => void;
@@ -247,6 +270,7 @@ export const usePlayerStore = create<PlayerState>()(
       currentTrack: null,
       queue: [],
       queueIndex: -1,
+      manualQueueCount: 0,
       isPlaying: false,
       volume: 0.8,
       currentTime: 0,
@@ -256,6 +280,7 @@ export const usePlayerStore = create<PlayerState>()(
       upcomingShuffleIndex: null,
       repeatMode: 'off',
       autoplay: true,
+      libraryPlayMode: 'favorites_random',
 
       crossfadeDuration: 4,
       isDjEnabled: true,
@@ -275,7 +300,7 @@ export const usePlayerStore = create<PlayerState>()(
       likedTrackIds: [],
       favoriteTrackIds: [],
 
-      playTrack: (track: Track, newQueue?: Track[]) => {
+      playTrack: (track: Track, newQueue?: Track[], options?: { materializedShuffle?: boolean }) => {
         const prev = get();
         if (prev.currentTrack) {
           sendPlaybackEvent(prev.currentTrack, prev.currentTime, prev.duration, 'switch');
@@ -288,11 +313,14 @@ export const usePlayerStore = create<PlayerState>()(
         }
         const index = queue.findIndex((t) => t.id === track.id);
         const resolvedIndex = index !== -1 ? index : 0;
+        const nextIsShuffle = options?.materializedShuffle ? false : prev.isShuffle;
         set({
           currentTrack: track,
           queue,
           queueIndex: resolvedIndex,
-          upcomingShuffleIndex: prev.isShuffle ? pickNextShuffleIndex(queue, resolvedIndex) : null,
+          manualQueueCount: 0,
+          isShuffle: nextIsShuffle,
+          upcomingShuffleIndex: nextIsShuffle ? pickNextShuffleIndex(queue, resolvedIndex) : null,
           isPlaying: true,
           currentTime: 0,
         });
@@ -311,6 +339,7 @@ export const usePlayerStore = create<PlayerState>()(
         const {
           queue,
           queueIndex,
+          manualQueueCount,
           isShuffle,
           upcomingShuffleIndex,
           repeatMode,
@@ -332,8 +361,26 @@ export const usePlayerStore = create<PlayerState>()(
           return;
         }
 
+        // 1. Prioritize manually queued "Als Nächstes" tracks before shuffle / auto-continuation
+        if (manualQueueCount > 0 && queueIndex + 1 < queue.length) {
+          const nextIndex = queueIndex + 1;
+          const nextManualCount = Math.max(0, manualQueueCount - 1);
+          resetPlaybackSession('queue');
+          set({
+            currentTrack: queue[nextIndex],
+            queueIndex: nextIndex,
+            manualQueueCount: nextManualCount,
+            upcomingShuffleIndex: isShuffle ? pickNextShuffleIndex(queue, nextIndex) : null,
+            isPlaying: true,
+            currentTime: 0,
+            tracksPlayedCount: tracksPlayedCount + 1,
+          });
+          return;
+        }
+
         let nextIndex = queueIndex + 1;
-        if (isShuffle) {
+        let shufflePicked = false;
+        if (isShuffle && queue.length > 1) {
           if (
             upcomingShuffleIndex !== null &&
             upcomingShuffleIndex >= 0 &&
@@ -341,11 +388,16 @@ export const usePlayerStore = create<PlayerState>()(
             upcomingShuffleIndex !== queueIndex
           ) {
             nextIndex = upcomingShuffleIndex;
+            shufflePicked = true;
           } else {
             const picked = pickNextShuffleIndex(queue, queueIndex);
-            nextIndex = picked !== null ? picked : Math.floor(Math.random() * queue.length);
+            if (picked !== null) {
+              nextIndex = picked;
+              shufflePicked = true;
+            }
           }
-        } else if (nextIndex >= queue.length) {
+        }
+        if (!shufflePicked && nextIndex >= queue.length) {
           if (repeatMode === 'all') {
             nextIndex = 0;
           } else if (autoplay && currentTrack && !isVirtualRadioTrack(currentTrack)) {
@@ -397,7 +449,7 @@ export const usePlayerStore = create<PlayerState>()(
       },
 
       playPrevious: () => {
-        const { queue, queueIndex, isShuffle, currentTrack, currentTime, duration } = get();
+        const { queue, queueIndex, manualQueueCount, isShuffle, currentTrack, currentTime, duration } = get();
         if (queue.length > 0 && queueIndex > 0) {
           if (currentTrack) {
             sendPlaybackEvent(currentTrack, currentTime, duration, 'switch');
@@ -407,6 +459,7 @@ export const usePlayerStore = create<PlayerState>()(
           set({
             currentTrack: queue[prevIndex],
             queueIndex: prevIndex,
+            manualQueueCount: manualQueueCount > 0 ? manualQueueCount + 1 : 0,
             upcomingShuffleIndex: isShuffle ? pickNextShuffleIndex(queue, prevIndex) : null,
             isPlaying: true,
             currentTime: 0,
@@ -419,12 +472,26 @@ export const usePlayerStore = create<PlayerState>()(
       setDuration: (duration: number) => set({ duration }),
 
       addToQueue: (track: Track) => {
+        const { queue, queueIndex, manualQueueCount } = get();
+        if (queueIndex < 0 || queue.length === 0) {
+          set({ queue: [...queue, track] });
+          return;
+        }
+        const safeManual = Math.max(0, Math.min(manualQueueCount, Math.max(0, queue.length - (queueIndex + 1))));
+        const insertAt = Math.min(queue.length, queueIndex + 1 + safeManual);
+        const nextQueue = [...queue];
+        nextQueue.splice(insertAt, 0, track);
+        set({ queue: nextQueue, manualQueueCount: safeManual + 1 });
+      },
+
+      appendToAutoQueue: (tracks: Track[]) => {
+        if (!tracks.length) return;
         const { queue } = get();
-        set({ queue: [...queue, track] });
+        set({ queue: [...queue, ...tracks] });
       },
 
       moveQueueItem: (fromIndex: number, toIndex: number) => {
-        const { queue, queueIndex } = get();
+        const { queue, queueIndex, manualQueueCount } = get();
         if (
           fromIndex < 0 ||
           toIndex < 0 ||
@@ -446,41 +513,77 @@ export const usePlayerStore = create<PlayerState>()(
         } else if (fromIndex > queueIndex && toIndex <= queueIndex) {
           nextQueueIndex = queueIndex + 1;
         }
-        set({ queue: nextQueue, queueIndex: nextQueueIndex });
+
+        let nextManualCount = manualQueueCount;
+        if (queueIndex >= 0 && manualQueueCount > 0) {
+          const manualStart = queueIndex + 1;
+          const manualEnd = queueIndex + manualQueueCount;
+          const fromInManual = fromIndex >= manualStart && fromIndex <= manualEnd;
+          const toInManual = toIndex >= manualStart && toIndex <= manualEnd;
+          if (fromInManual && !toInManual) {
+            nextManualCount = Math.max(0, manualQueueCount - 1);
+          } else if (!fromInManual && toInManual) {
+            nextManualCount = manualQueueCount + 1;
+          }
+        }
+        set({ queue: nextQueue, queueIndex: nextQueueIndex, manualQueueCount: nextManualCount });
       },
 
       removeFromQueue: (index: number) => {
-        const { queue, queueIndex } = get();
+        const { queue, queueIndex, manualQueueCount } = get();
         if (index < 0 || index >= queue.length || index === queueIndex) return;
         const nextQueue = queue.filter((_, i) => i !== index);
         const nextQueueIndex = index < queueIndex ? queueIndex - 1 : queueIndex;
-        set({ queue: nextQueue, queueIndex: nextQueueIndex });
+        let nextManualCount = manualQueueCount;
+        if (queueIndex >= 0 && index > queueIndex && index <= queueIndex + manualQueueCount) {
+          nextManualCount = Math.max(0, manualQueueCount - 1);
+        }
+        set({ queue: nextQueue, queueIndex: nextQueueIndex, manualQueueCount: nextManualCount });
       },
 
       playQueueIndex: (index: number) => {
-        const { queue, isShuffle, currentTrack, currentTime, duration } = get();
+        const { queue, queueIndex, manualQueueCount, isShuffle, currentTrack, currentTime, duration } = get();
         if (index < 0 || index >= queue.length) return;
         if (currentTrack) {
           sendPlaybackEvent(currentTrack, currentTime, duration, 'switch');
         }
         resetPlaybackSession('manual');
         const target = queue[index];
+        let nextManualCount = 0;
+        if (queueIndex >= 0 && index > queueIndex && index <= queueIndex + manualQueueCount) {
+          nextManualCount = queueIndex + manualQueueCount - index;
+        }
         set({
           currentTrack: target,
           queueIndex: index,
+          manualQueueCount: nextManualCount,
           upcomingShuffleIndex: isShuffle ? pickNextShuffleIndex(queue, index) : null,
           isPlaying: true,
           currentTime: 0,
         });
       },
 
+      clearManualQueue: () => {
+        const { queue, queueIndex, manualQueueCount } = get();
+        if (queueIndex < 0 || manualQueueCount <= 0) {
+          set({ manualQueueCount: 0 });
+          return;
+        }
+        const safeManual = Math.min(manualQueueCount, Math.max(0, queue.length - (queueIndex + 1)));
+        const nextQueue = [
+          ...queue.slice(0, queueIndex + 1),
+          ...queue.slice(queueIndex + 1 + safeManual),
+        ];
+        set({ queue: nextQueue, manualQueueCount: 0 });
+      },
+
       clearUpcomingQueue: () => {
         const { queue, queueIndex, currentTrack } = get();
         if (!currentTrack || queueIndex < 0) {
-          set({ queue: [], queueIndex: -1, upcomingShuffleIndex: null });
+          set({ queue: [], queueIndex: -1, manualQueueCount: 0, upcomingShuffleIndex: null });
           return;
         }
-        set({ queue: queue.slice(0, queueIndex + 1), upcomingShuffleIndex: null });
+        set({ queue: queue.slice(0, queueIndex + 1), manualQueueCount: 0, upcomingShuffleIndex: null });
       },
 
       updateCurrentTrack: (updated: Partial<Track>) => {
@@ -517,7 +620,13 @@ export const usePlayerStore = create<PlayerState>()(
       setShowEqualizerModal: (showEqualizerModal: boolean) => set({ showEqualizerModal }),
       setEqEnabled: (eqEnabled: boolean) => {
         const st = get();
-        const nextPrefs = { eqEnabled, eqPreset: st.eqPreset, eqBands: st.eqBands, normalizeVolume: st.normalizeVolume };
+        const nextPrefs = {
+          eqEnabled,
+          eqPreset: st.eqPreset,
+          eqBands: st.eqBands,
+          normalizeVolume: st.normalizeVolume,
+          libraryPlayMode: st.libraryPlayMode,
+        };
         const nextMap = st.audioPrefsUserId !== null
           ? { ...st.userAudioPrefsMap, [String(st.audioPrefsUserId)]: nextPrefs }
           : st.userAudioPrefsMap;
@@ -527,7 +636,13 @@ export const usePlayerStore = create<PlayerState>()(
       setEqPreset: (eqPreset: string, eqBands: number[]) => {
         const st = get();
         const eqEnabled = eqPreset !== 'flat';
-        const nextPrefs = { eqEnabled, eqPreset, eqBands, normalizeVolume: st.normalizeVolume };
+        const nextPrefs = {
+          eqEnabled,
+          eqPreset,
+          eqBands,
+          normalizeVolume: st.normalizeVolume,
+          libraryPlayMode: st.libraryPlayMode,
+        };
         const nextMap = st.audioPrefsUserId !== null
           ? { ...st.userAudioPrefsMap, [String(st.audioPrefsUserId)]: nextPrefs }
           : st.userAudioPrefsMap;
@@ -538,7 +653,13 @@ export const usePlayerStore = create<PlayerState>()(
         const st = get();
         const next = [...st.eqBands];
         next[index] = gain;
-        const nextPrefs = { eqEnabled: true, eqPreset: 'custom', eqBands: next, normalizeVolume: st.normalizeVolume };
+        const nextPrefs = {
+          eqEnabled: true,
+          eqPreset: 'custom',
+          eqBands: next,
+          normalizeVolume: st.normalizeVolume,
+          libraryPlayMode: st.libraryPlayMode,
+        };
         const nextMap = st.audioPrefsUserId !== null
           ? { ...st.userAudioPrefsMap, [String(st.audioPrefsUserId)]: nextPrefs }
           : st.userAudioPrefsMap;
@@ -547,7 +668,13 @@ export const usePlayerStore = create<PlayerState>()(
       },
       setNormalizeVolume: (normalizeVolume: boolean) => {
         const st = get();
-        const nextPrefs = { eqEnabled: st.eqEnabled, eqPreset: st.eqPreset, eqBands: st.eqBands, normalizeVolume };
+        const nextPrefs = {
+          eqEnabled: st.eqEnabled,
+          eqPreset: st.eqPreset,
+          eqBands: st.eqBands,
+          normalizeVolume,
+          libraryPlayMode: st.libraryPlayMode,
+        };
         const nextMap = st.audioPrefsUserId !== null
           ? { ...st.userAudioPrefsMap, [String(st.audioPrefsUserId)]: nextPrefs }
           : st.userAudioPrefsMap;
@@ -555,6 +682,7 @@ export const usePlayerStore = create<PlayerState>()(
         scheduleSaveUserAudioPrefs(st.audioPrefsUserId, nextPrefs);
       },
       syncUserAudioPrefs: async (userId: number | null) => {
+        const validPlayModes: LibraryPlayMode[] = ['favorites_random', 'all_random', 'similar', 'list'];
         if (userId === null) {
           set({
             audioPrefsUserId: null,
@@ -562,6 +690,7 @@ export const usePlayerStore = create<PlayerState>()(
             eqPreset: 'flat',
             eqBands: [0, 0, 0, 0, 0],
             normalizeVolume: false,
+            libraryPlayMode: 'favorites_random',
           });
           return;
         }
@@ -573,6 +702,10 @@ export const usePlayerStore = create<PlayerState>()(
           eqPreset: cached ? cached.eqPreset : 'flat',
           eqBands: cached && Array.isArray(cached.eqBands) && cached.eqBands.length === 5 ? cached.eqBands : [0, 0, 0, 0, 0],
           normalizeVolume: cached ? cached.normalizeVolume : false,
+          libraryPlayMode:
+            cached?.libraryPlayMode && validPlayModes.includes(cached.libraryPlayMode)
+              ? cached.libraryPlayMode
+              : get().libraryPlayMode,
         });
         try {
           const res = await fetch('/api/extras/audio-prefs', { credentials: 'include' });
@@ -580,11 +713,15 @@ export const usePlayerStore = create<PlayerState>()(
           const data = await res.json();
           // Guard against user switching while request was in flight
           if (get().audioPrefsUserId !== userId) return;
+          const serverMode: LibraryPlayMode = validPlayModes.includes(data.library_play_mode)
+            ? data.library_play_mode
+            : 'favorites_random';
           const serverPrefs = {
             eqEnabled: Boolean(data.eq_enabled),
             eqPreset: typeof data.eq_preset === 'string' ? data.eq_preset : 'flat',
             eqBands: Array.isArray(data.eq_bands) && data.eq_bands.length === 5 ? data.eq_bands : [0, 0, 0, 0, 0],
             normalizeVolume: Boolean(data.normalize_volume),
+            libraryPlayMode: serverMode,
           };
           set((curr) => ({
             ...serverPrefs,
@@ -596,6 +733,21 @@ export const usePlayerStore = create<PlayerState>()(
       },
       toggleStudioMode: () => set({ studioMode: !get().studioMode }),
       toggleAutoplay: () => set({ autoplay: !get().autoplay }),
+      setLibraryPlayMode: (libraryPlayMode: LibraryPlayMode) => {
+        const st = get();
+        const nextPrefs = {
+          eqEnabled: st.eqEnabled,
+          eqPreset: st.eqPreset,
+          eqBands: st.eqBands,
+          normalizeVolume: st.normalizeVolume,
+          libraryPlayMode,
+        };
+        const nextMap = st.audioPrefsUserId !== null
+          ? { ...st.userAudioPrefsMap, [String(st.audioPrefsUserId)]: nextPrefs }
+          : st.userAudioPrefsMap;
+        set({ libraryPlayMode, userAudioPrefsMap: nextMap });
+        scheduleSaveUserAudioPrefs(st.audioPrefsUserId, nextPrefs);
+      },
       toggleDataSaver: () => {
         const next = !get().dataSaver;
         set({ dataSaver: next });
@@ -682,6 +834,7 @@ export const usePlayerStore = create<PlayerState>()(
           currentTrack: null,
           queue: [],
           queueIndex: -1,
+          manualQueueCount: 0,
           upcomingShuffleIndex: null,
           isPlaying: false,
           currentTime: 0,
@@ -695,10 +848,12 @@ export const usePlayerStore = create<PlayerState>()(
         currentTrack: state.currentTrack,
         queue: state.queue,
         queueIndex: state.queueIndex,
+        manualQueueCount: state.manualQueueCount,
         volume: state.volume,
         isShuffle: state.isShuffle,
         repeatMode: state.repeatMode,
         autoplay: state.autoplay,
+        libraryPlayMode: state.libraryPlayMode,
         crossfadeDuration: state.crossfadeDuration,
         isDjEnabled: state.isDjEnabled,
         djFrequency: state.djFrequency,
@@ -713,7 +868,13 @@ export const usePlayerStore = create<PlayerState>()(
 let _audioPrefsSaveTimer: ReturnType<typeof setTimeout> | null = null;
 function scheduleSaveUserAudioPrefs(
   userId: number | null,
-  prefs: { eqEnabled: boolean; eqPreset: string; eqBands: number[]; normalizeVolume: boolean }
+  prefs: {
+    eqEnabled: boolean;
+    eqPreset: string;
+    eqBands: number[];
+    normalizeVolume: boolean;
+    libraryPlayMode?: LibraryPlayMode;
+  }
 ) {
   if (typeof window === 'undefined' || userId === null) return;
   if (_audioPrefsSaveTimer) clearTimeout(_audioPrefsSaveTimer);
@@ -727,6 +888,7 @@ function scheduleSaveUserAudioPrefs(
         eq_preset: prefs.eqPreset,
         eq_bands: prefs.eqBands,
         normalize_volume: prefs.normalizeVolume,
+        library_play_mode: prefs.libraryPlayMode || 'favorites_random',
       }),
     }).catch(() => {});
   }, 250);

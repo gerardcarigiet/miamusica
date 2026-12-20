@@ -1808,6 +1808,7 @@ def mia_save_mix_as_playlist(
 # --- Strictly Per-User Audio Preferences (Equalizer & ReplayGain) ---
 
 _ALLOWED_EQ_PRESETS = {"flat", "bass", "pop", "rock", "classic", "vocal", "electronic", "custom"}
+_ALLOWED_LIBRARY_PLAY_MODES = {"favorites_random", "all_random", "similar", "list"}
 
 
 class UserAudioPrefsPayload(BaseModel):
@@ -1815,9 +1816,10 @@ class UserAudioPrefsPayload(BaseModel):
     eq_preset: str = "flat"
     eq_bands: List[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
     normalize_volume: bool = False
+    library_play_mode: Optional[str] = None
 
 
-def _sanitize_audio_prefs(raw: dict) -> dict:
+def _sanitize_audio_prefs(raw: dict, fallback_play_mode: str = "favorites_random") -> dict:
     preset = str(raw.get("eq_preset") or "flat").strip().lower()
     if preset not in _ALLOWED_EQ_PRESETS:
         preset = "flat"
@@ -1831,11 +1833,19 @@ def _sanitize_audio_prefs(raw: dict) -> dict:
                 bands.append(0.0)
     else:
         bands = [0.0, 0.0, 0.0, 0.0, 0.0]
+    raw_mode = raw.get("library_play_mode")
+    if raw_mode is None:
+        play_mode = fallback_play_mode if fallback_play_mode in _ALLOWED_LIBRARY_PLAY_MODES else "favorites_random"
+    else:
+        play_mode = str(raw_mode).strip().lower()
+        if play_mode not in _ALLOWED_LIBRARY_PLAY_MODES:
+            play_mode = "favorites_random"
     return {
         "eq_enabled": bool(raw.get("eq_enabled", False)),
         "eq_preset": preset,
         "eq_bands": bands,
         "normalize_volume": bool(raw.get("normalize_volume", False)),
+        "library_play_mode": play_mode,
     }
 
 
@@ -1863,7 +1873,12 @@ def update_user_audio_prefs(
     user = session.get(User, current_user.id)
     if not user:
         raise HTTPException(status_code=404, detail="Benutzer nicht gefunden.")
-    clean = _sanitize_audio_prefs(payload.model_dump())
+    try:
+        existing = json.loads(user.audio_prefs_json or "{}")
+        existing_mode = existing.get("library_play_mode", "favorites_random") if isinstance(existing, dict) else "favorites_random"
+    except Exception:
+        existing_mode = "favorites_random"
+    clean = _sanitize_audio_prefs(payload.model_dump(), fallback_play_mode=existing_mode)
     user.audio_prefs_json = json.dumps(clean)
     session.add(user)
     session.commit()

@@ -99,6 +99,7 @@ export function useAudioEngine() {
     currentTrack,
     queue,
     queueIndex,
+    manualQueueCount,
     isPlaying,
     volume,
     currentTime,
@@ -379,7 +380,8 @@ export function useAudioEngine() {
     isShuffle,
     repeatMode,
     upcomingShuffleIndex,
-    currentTrack
+    currentTrack,
+    manualQueueCount
   );
   const upcomingTrack: Track | null =
     upcomingIndex >= 0 && upcomingIndex < queue.length ? queue[upcomingIndex] : null;
@@ -1494,10 +1496,8 @@ export function useAudioEngine() {
           if (additions.length === 0) return;
           const latest = usePlayerStore.getState();
           if (latest.currentTrack?.id !== seedId) return;
-          // Append similar tracks to queue without interrupting current playback
-          for (const tr of additions) {
-            latest.addToQueue(tr);
-          }
+          // Append similar tracks to auto-continuation queue without interrupting current playback or manual Up Next
+          latest.appendToAutoQueue(additions);
         })
         .catch(() => {
           // ignore; fallback in playNext() will still handle end-of-queue

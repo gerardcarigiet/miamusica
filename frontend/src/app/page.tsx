@@ -5,6 +5,11 @@ import { useRouter } from 'next/navigation';
 import axios from 'axios';
 import { Track, User } from '@/types';
 import { usePlayerStore } from '@/store/usePlayerStore';
+import {
+  buildLibraryQueue,
+  LIBRARY_PLAY_MODE_OPTIONS,
+  type LibraryPlayMode,
+} from '@/lib/libraryQueue';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useNavStore } from '@/store/useNavStore';
 import { useImportQueueStore } from '@/store/useImportQueueStore';
@@ -109,6 +114,7 @@ export default function Dashboard() {
     return false;
   });
   const [tracks, setTracks] = useState<Track[]>([]);
+  const [allLibraryTracks, setAllLibraryTracks] = useState<Track[]>([]);
   const [favorites, setFavorites] = useState<number[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [radioStations, setRadioStations] = useState<RadioStation[]>([]);
@@ -474,7 +480,15 @@ export default function Dashboard() {
     setVisibleTrackCount(80);
   }, [selectedGenreFilter, selectedDecade, selectedMoodFilter, sortBy, sortOrder, searchQuery]);
 
-  const { currentTrack, isPlaying, playTrack, togglePlay, addToQueue } = usePlayerStore();
+  const {
+    currentTrack,
+    isPlaying,
+    playTrack,
+    togglePlay,
+    addToQueue,
+    libraryPlayMode,
+    setLibraryPlayMode,
+  } = usePlayerStore();
   const { user } = useAuthStore();
 
   // Deep-link support (e.g. from Handy-Push notification: /?hub=kpis)
@@ -616,6 +630,9 @@ export default function Dashboard() {
         withCredentials: true,
       });
       setTracks(res.data);
+      if (!query.trim()) {
+        setAllLibraryTracks(res.data);
+      }
     } catch (err) {
       console.error('Failed to fetch tracks:', err);
     } finally {
@@ -1109,13 +1126,60 @@ export default function Dashboard() {
     };
   }, []);
 
+  const playFromLibrary = useCallback(
+    (track: Track, visibleContext?: Track[]) => {
+      const visibleList =
+        visibleContext && visibleContext.length > 0
+          ? visibleContext
+          : filteredSortedTracks.length > 0
+            ? filteredSortedTracks
+            : tracks;
+      const queue = buildLibraryQueue({
+        clickedTrack: track,
+        mode: libraryPlayMode,
+        visibleTracks: visibleList,
+        allLibraryTracks: allLibraryTracks.length > 0 ? allLibraryTracks : tracks,
+        favoritesSet,
+        dislikedSet: myDislikedSet,
+        userLastPlayedAt,
+        offlineOnly: offlineOnlyFilter,
+        offlineIdsSet,
+      });
+      playTrack(track, queue, {
+        materializedShuffle: libraryPlayMode !== 'list',
+      });
+    },
+    [
+      filteredSortedTracks,
+      tracks,
+      libraryPlayMode,
+      allLibraryTracks,
+      favoritesSet,
+      myDislikedSet,
+      userLastPlayedAt,
+      offlineOnlyFilter,
+      offlineIdsSet,
+      playTrack,
+    ]
+  );
+
   const renderTrackItem = (track: Track, contextQueue?: Track[]) => {
     const isCurrent = currentTrack?.id === track.id;
     const isFav = favoritesSet.has(track.id);
     const isMenuOpen = activeTrackMenuId === track.id;
     const isOffline = offlineIdsSet.has(track.id);
     const isDownloading = downloadingIdsSet.has(track.id);
-    const targetQueue = contextQueue && contextQueue.length > 0 ? contextQueue : filteredSortedTracks.length > 0 ? filteredSortedTracks : tracks;
+    const handleRowPlay = () => {
+      if (isCurrent) {
+        togglePlay();
+        return;
+      }
+      if (contextQueue && contextQueue.length > 1) {
+        playTrack(track, contextQueue);
+        return;
+      }
+      playFromLibrary(track, contextQueue);
+    };
 
     return (
       <div
@@ -1125,7 +1189,7 @@ export default function Dashboard() {
         }`}
       >
         <div
-          onClick={() => (isCurrent ? togglePlay() : playTrack(track, targetQueue))}
+          onClick={handleRowPlay}
           className="flex items-center gap-3 sm:gap-2.5 truncate flex-1 min-w-0 pr-2 cursor-pointer"
         >
           {/* Play/Pause Button (Desktop inline; on Mobile tap anywhere on the row) */}
@@ -1133,7 +1197,7 @@ export default function Dashboard() {
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              isCurrent ? togglePlay() : playTrack(track, targetQueue);
+              handleRowPlay();
             }}
             className="hidden sm:inline-flex p-1.5 text-cyan-400 hover:text-pink-400 transition flex-shrink-0"
             title={isCurrent && isPlaying ? "Pause" : "Abspielen"}
@@ -2056,6 +2120,25 @@ export default function Dashboard() {
                   )}
                 </button>
 
+                <div
+                  className="hidden lg:flex items-center gap-1.5 bg-[#0a0512]/90 border border-cyan-500/35 rounded-xl px-2.5 py-2 text-xs text-cyan-300 flex-shrink-0"
+                  title="Weiterhören nach Song-Start in der Mediathek"
+                >
+                  <Shuffle className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <select
+                    value={libraryPlayMode}
+                    onChange={(e) => setLibraryPlayMode(e.target.value as LibraryPlayMode)}
+                    aria-label="Weiterhören-Modus nach Song-Start"
+                    className="bg-transparent font-mono text-xs text-slate-100 focus:outline-none cursor-pointer"
+                  >
+                    {LIBRARY_PLAY_MODE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value} className="bg-slate-900 text-slate-100">
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 <div className="hidden sm:flex items-center gap-1.5 bg-[#0a0512]/90 border border-pink-500/35 rounded-xl px-2.5 py-2 text-xs text-cyan-300 flex-shrink-0">
                   <ArrowUpDown className="w-3.5 h-3.5 text-pink-400 shrink-0" />
                   <select
@@ -2209,6 +2292,23 @@ export default function Dashboard() {
                       <Shuffle className="w-3.5 h-3.5" />
                     </button>
                   )}
+                </div>
+
+                <div className="flex lg:hidden items-center gap-1.5 bg-white/5 sm:bg-[#0a0512]/90 border border-white/10 sm:border-cyan-500/35 rounded-xl px-2.5 py-1.5 text-xs text-cyan-300 flex-1 sm:flex-initial min-w-[170px]">
+                  <Shuffle className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <span className="text-[10px] uppercase tracking-wider text-slate-400">Danach</span>
+                  <select
+                    value={libraryPlayMode}
+                    onChange={(e) => setLibraryPlayMode(e.target.value as LibraryPlayMode)}
+                    aria-label="Weiterhören-Modus nach Song-Start"
+                    className="bg-transparent font-sans sm:font-mono text-xs text-slate-100 focus:outline-none cursor-pointer flex-1"
+                  >
+                    {LIBRARY_PLAY_MODE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value} className="bg-slate-900 text-slate-100">
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 {/* Secondary visibility toggles */}
@@ -2391,7 +2491,7 @@ export default function Dashboard() {
                       onRemove={() => toggleFavoriteTrack(track.id)}
                       removeLabel="Entfernen"
                     >
-                      {renderTrackItem(track, favList)}
+                      {renderTrackItem(track, libraryPlayMode === 'list' ? favList : undefined)}
                     </SwipeableTrackRow>
                   ))}
               </div>

@@ -66,6 +66,7 @@ SKIN_MAP: List[Tuple[List[str], str, str]] = [
     (["wildwest", "wild west", "western", "cowboy", "saloon", "wüste"], "wildwest", "Wild West"),
     (["drift", "midnight drift", "tokyo", "rennen"], "drift", "Midnight Drift"),
     (["kpop", "k-pop", "idol", "bühne", "stage"], "kpop", "K-Pop Stage"),
+    (["rollerdisco", "roller disco", "rollschuh", "rollschuhe", "roller", "skates", "disco", "discokugel"], "rollerdisco", "Neon Roller-Disco"),
     (["weihnacht", "xmas", "christmas", "advent"], "christmas", "Weihnachten"),
     (["winter", "schnee", "gletscher", "eis"], "winter", "Winter Gletscher"),
     (["elfen", "wald", "magie", "elven"], "elven", "Elfen Waldmagie"),

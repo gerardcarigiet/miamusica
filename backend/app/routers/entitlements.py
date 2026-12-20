@@ -44,6 +44,7 @@ VALID_SKIN_IDS = {
     "wildwest",
     "iss",
     "drift",
+    "rollerdisco",
     "kpop",
 }
 

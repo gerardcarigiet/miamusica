@@ -39,6 +39,7 @@ export const SKIN_UNLOCK_PLAYS: Record<SkinId, number> = {
   iss: 18,
   scrapbot: 22,
   drift: 26,
+  rollerdisco: 28,
   teendj: 30,
   kpop: 35,
   walnut: 40,

@@ -41,6 +41,7 @@ export type SkinId =
   | 'iss'
   | 'drift'
   | 'kpop'
+  | 'rollerdisco'
   | 'fireplace';
 
 export interface SkinOption {
@@ -341,6 +342,17 @@ export const SKINS: SkinOption[] = [
     previewBg: "linear-gradient(135deg, rgba(20,5,30,0.34), rgba(10,3,18,0.84)), url('/skins/kpop-stage.webp') center/cover",
     previewBorder: '#ec4899',
     previewAccent: '#e2e8f0',
+  },
+  {
+    id: 'rollerdisco',
+    label: 'Neon Roller-Disco',
+    short: 'Roller',
+    emoji: '🛼',
+    tagline: 'Moderne Rollschuh-Disco · Discokugel, LED-Rollen & Beat-Lichtshow',
+    dot: '#22d3ee',
+    previewBg: "linear-gradient(135deg, rgba(16,8,38,0.34), rgba(6,4,18,0.84)), url('/skins/roller-disco-thumb.jpg') center/cover",
+    previewBorder: '#22d3ee',
+    previewAccent: '#ec4899',
   },
 ];
 

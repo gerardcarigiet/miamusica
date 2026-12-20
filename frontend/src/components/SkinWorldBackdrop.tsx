@@ -15,6 +15,7 @@ const WinterAuroraWebGL = dynamic(() => import('@/components/WinterAuroraWebGL')
 const WinterFrostCanvas = dynamic(() => import('@/components/WinterFrostCanvas'), { ssr: false });
 const MidnightDriftCanvas = dynamic(() => import('@/components/MidnightDriftCanvas'), { ssr: false });
 const KpopStageCanvas = dynamic(() => import('@/components/KpopStageCanvas'), { ssr: false });
+const RollerDiscoCanvas = dynamic(() => import('@/components/RollerDiscoCanvas'), { ssr: false });
 const FireplaceWebGL = dynamic(() => import('@/components/FireplaceWebGL'), { ssr: false });
 const FireplaceCanvas = dynamic(() => import('@/components/FireplaceCanvas'), { ssr: false });
 const AmbientFilmAtmosphere = dynamic(() => import('@/components/AmbientFilmAtmosphere'), { ssr: false });
@@ -76,6 +77,8 @@ function MatrixRainCanvas() {
 
 export default function SkinWorldBackdrop() {
   const [appSkin, setAppSkin] = useState<SkinId>('synthwave');
+  const kpopPhotoRef = useRef<HTMLDivElement | null>(null);
+  const rollerDiscoPhotoRef = useRef<HTMLDivElement | null>(null);
   const { isWideScreen } = usePlatform();
   const zenMode = useNavStore((s) => s.zenMode);
   const screensaverWorldOverride = useNavStore((s) => s.screensaverWorldOverride);
@@ -445,8 +448,12 @@ export default function SkinWorldBackdrop() {
       {skin === 'kpop' && (
         <div className="fixed inset-0 overflow-hidden bg-[#0a0312]">
           <div
-            className="absolute inset-0 bg-cover bg-bottom bg-no-repeat saturate-[0.86] contrast-[0.96]"
-            style={{ backgroundImage: "url('/skins/kpop-stage-photo.jpg')" }}
+            ref={kpopPhotoRef}
+            className="absolute inset-0 bg-cover bg-bottom bg-no-repeat transition-[filter] duration-300 ease-out"
+            style={{
+              backgroundImage: "url('/skins/kpop-stage-photo.jpg')",
+              filter: 'saturate(0.92) contrast(0.98)',
+            }}
           />
           <div
             className={`absolute inset-0 transition-opacity duration-700 ${zenMode ? 'opacity-0' : 'opacity-100'}`}
@@ -455,7 +462,29 @@ export default function SkinWorldBackdrop() {
                 'radial-gradient(circle at 60% 55%, rgba(28,6,38,0.08) 0%, rgba(8,2,16,0.62) 78%)',
             }}
           />
-          <KpopStageCanvas />
+          <KpopStageCanvas backdropRef={kpopPhotoRef} />
+        </div>
+      )}
+
+      {/* NEON ROLLER-DISCO: Modern Dark Glossy Roller Rink, Spinning Disco Ball & LED Skate Wheels */}
+      {skin === 'rollerdisco' && (
+        <div className="fixed inset-0 overflow-hidden bg-[#070414]">
+          <div
+            ref={rollerDiscoPhotoRef}
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-[filter] duration-300 ease-out"
+            style={{
+              backgroundImage: "url('/skins/roller-disco-photo.jpg')",
+              filter: 'saturate(0.95) contrast(0.98)',
+            }}
+          />
+          <div
+            className={`absolute inset-0 transition-opacity duration-700 ${zenMode ? 'opacity-0' : 'opacity-100'}`}
+            style={{
+              background:
+                'radial-gradient(circle at 62% 52%, rgba(16,8,38,0.06) 0%, rgba(6,3,16,0.58) 78%)',
+            }}
+          />
+          <RollerDiscoCanvas backdropRef={rollerDiscoPhotoRef} />
         </div>
       )}
 

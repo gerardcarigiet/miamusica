@@ -2136,3 +2136,68 @@ html[data-skin="fireplace"] h1 {
 html[data-skin="fireplace"] input[type="range"] { accent-color: #f97316 !important; }
 html[data-skin="fireplace"] ::-webkit-scrollbar-track { background: #100704 !important; }
 html[data-skin="fireplace"] ::-webkit-scrollbar-thumb { background: #ea580c !important; }
+
+/* ============================================================================
+   SKIN 27: NEON ROLLER-DISCO (Obsidian Rink, Electric Cyan, Hot Pink & Violet)
+   ============================================================================ */
+html[data-skin="rollerdisco"] body:not(.stealth-shell) {
+  background-color: #070414 !important;
+  background-image: none !important;
+  color: #f0f9ff !important;
+}
+
+html[data-skin="rollerdisco"] aside {
+  background: linear-gradient(180deg, rgba(12, 6, 30, 0.84), rgba(6, 4, 18, 0.90)) !important;
+  backdrop-filter: blur(16px) !important;
+  border-right: 1px solid rgba(34, 211, 238, 0.45) !important;
+}
+
+html[data-skin="rollerdisco"] header,
+html[data-skin="rollerdisco"] nav {
+  background: rgba(9, 5, 24, 0.88) !important;
+  backdrop-filter: blur(16px) !important;
+  border-color: rgba(236, 72, 153, 0.42) !important;
+}
+
+html[data-skin="rollerdisco"] .scratchy-glass-card {
+  background: linear-gradient(145deg, rgba(16, 8, 38, 0.74), rgba(8, 5, 22, 0.82)) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(34, 211, 238, 0.36) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+html[data-skin="rollerdisco"] .scratchy-glass-card:hover {
+  border-color: #22d3ee !important;
+  box-shadow: 0 0 26px rgba(34, 211, 238, 0.34), 0 0 18px rgba(236, 72, 153, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
+}
+
+html[data-skin="rollerdisco"] [class*="bg-slate-9"],
+html[data-skin="rollerdisco"] [class*="bg-[#0"],
+html[data-skin="rollerdisco"] [class*="bg-[#1"] {
+  background: rgba(11, 6, 26, 0.84) !important;
+  border-color: rgba(34, 211, 238, 0.28) !important;
+}
+
+html[data-skin="rollerdisco"] [class*="text-cyan-"] { color: #22d3ee !important; }
+html[data-skin="rollerdisco"] [class*="text-pink-"] { color: #f472b6 !important; }
+html[data-skin="rollerdisco"] [class*="text-purple-"] { color: #c084fc !important; }
+
+html[data-skin="rollerdisco"] .bg-pink-600,
+html[data-skin="rollerdisco"] .bg-cyan-600,
+html[data-skin="rollerdisco"] button[class*="from-pink-600"] {
+  background: linear-gradient(135deg, #06b6d4, #ec4899, #9333ea) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.42), 0 0 14px rgba(236, 72, 153, 0.35) !important;
+}
+
+html[data-skin="rollerdisco"] h1 {
+  background: linear-gradient(90deg, #67e8f9, #f472b6, #c084fc) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+html[data-skin="rollerdisco"] input[type="range"] { accent-color: #22d3ee !important; }
+html[data-skin="rollerdisco"] ::-webkit-scrollbar-track { background: #070414 !important; }
+html[data-skin="rollerdisco"] ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #22d3ee, #ec4899) !important; }

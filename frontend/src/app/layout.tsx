@@ -143,7 +143,7 @@ export default function RootLayout({
                 <UpdatePrompt />
                 <ImportProgressToast />
                 <Navbar />
-                <main className="flex-1 w-full md:pl-60">
+                <main className="relative flex-1 w-full md:pl-60">
                   <div className="max-w-6xl w-full mx-auto px-3 py-3 md:p-6 pb-[calc(9.5rem+env(safe-area-inset-bottom))] md:pb-28">
                     {children}
                   </div>

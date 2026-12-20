@@ -222,11 +222,28 @@ def delete_family_tip(
     return {"status": "ok"}
 
 
+_fetch_years_running: set = set()
+
+
 @router.post("/fetch-years")
 async def trigger_fetch_years(
     current_user: User = Depends(get_current_user),
 ):
-    asyncio.create_task(asyncio.to_thread(populate_missing_release_years))
+    from app.auth import is_superadmin
+    if not is_superadmin(current_user) and current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin privileges required")
+    fid = get_family_id(current_user)
+    if fid in _fetch_years_running:
+        return {"status": "already_running", "message": "Erscheinungsjahre werden bereits geladen..."}
+
+    async def _run() -> None:
+        _fetch_years_running.add(fid)
+        try:
+            await asyncio.to_thread(populate_missing_release_years, fid)
+        finally:
+            _fetch_years_running.discard(fid)
+
+    asyncio.create_task(_run())
     return {"status": "started", "message": "Erscheinungsjahre werden im Hintergrund geladen..."}
 
 

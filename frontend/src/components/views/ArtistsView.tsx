@@ -74,7 +74,11 @@ export default function ArtistsView({
                   />
                 ) : fallbackCover ? (
                   <img
-                    src={`/api/covers/${fallbackCover}?thumb=1`}
+                    src={
+                      fallbackCover.startsWith('/api/covers/') || fallbackCover.startsWith('http')
+                        ? `${fallbackCover}${fallbackCover.includes('?') ? '&' : '?'}thumb=1`
+                        : `/api/covers/${fallbackCover}?thumb=1`
+                    }
                     alt={art.artist}
                     loading="lazy"
                     className="w-12 h-12 rounded-full object-cover border border-purple-500/40 flex-shrink-0 opacity-85 bg-slate-900"

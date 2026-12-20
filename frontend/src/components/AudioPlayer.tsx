@@ -202,26 +202,34 @@ export default function AudioPlayer() {
       }
 
       if (e.code === 'Space') {
+        if (tag === 'button' || tag === 'a' || target?.closest('button, a, [role="button"]')) {
+          return;
+        }
         e.preventDefault();
         togglePlay();
       } else if (e.code === 'ArrowRight') {
         e.preventDefault();
         if (e.shiftKey) {
           handleTrackEnded();
-        } else if (duration > 0) {
-          seekTo(Math.min(duration, currentTime + 10));
+        } else {
+          const st = usePlayerStore.getState();
+          if (st.duration > 0) {
+            seekTo(Math.min(st.duration, st.currentTime + 10));
+          }
         }
       } else if (e.code === 'ArrowLeft') {
         e.preventDefault();
         if (e.shiftKey) {
           playPrevious();
         } else {
-          seekTo(Math.max(0, currentTime - 10));
+          const st = usePlayerStore.getState();
+          seekTo(Math.max(0, st.currentTime - 10));
         }
       } else if (e.key === 'm' || e.key === 'M') {
         e.preventDefault();
-        if (volume > 0) {
-          prevVolumeRef.current = volume;
+        const curVol = usePlayerStore.getState().volume;
+        if (curVol > 0) {
+          prevVolumeRef.current = curVol;
           setVolume(0);
         } else {
           setVolume(prevVolumeRef.current || 0.8);
@@ -230,7 +238,7 @@ export default function AudioPlayer() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [currentTrack, currentTime, duration, volume, togglePlay, handleTrackEnded, playPrevious, seekTo, setVolume]);
+  }, [currentTrack, togglePlay, handleTrackEnded, playPrevious, seekTo, setVolume]);
 
   const handleClosePlayer = () => {
     if (audioRef.current) {
@@ -454,13 +462,13 @@ export default function AudioPlayer() {
             </div>
           </div>
 
-          <div className="flex items-center gap-0.5 flex-shrink-0">
+          <div className="flex items-center gap-1 flex-shrink-0">
             {isRateableTrack && (
               <>
                 <button
                   type="button"
                   onClick={() => toggleLikeCurrentTrack()}
-                  className={`p-1.5 active:scale-90 transition ${
+                  className={`p-2 min-w-[38px] min-h-[38px] flex items-center justify-center active:scale-90 transition ${
                     isCurrentLiked ? 'text-cyan-300' : 'text-slate-400 hover:text-cyan-300'
                   }`}
                   title={isCurrentLiked ? 'Like entfernen' : 'Song liken'}
@@ -471,7 +479,7 @@ export default function AudioPlayer() {
                 <button
                   type="button"
                   onClick={() => toggleFavoriteCurrentTrack()}
-                  className={`p-1.5 active:scale-90 transition ${
+                  className={`p-2 min-w-[38px] min-h-[38px] flex items-center justify-center active:scale-90 transition ${
                     isCurrentFavorited ? 'text-pink-400' : 'text-slate-400 hover:text-pink-400'
                   }`}
                   title={isCurrentFavorited ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
@@ -483,15 +491,15 @@ export default function AudioPlayer() {
             )}
             <button
               onClick={togglePlay}
-              className="p-2 text-white active:scale-90 transition"
-              aria-label={isPlaying ? 'Pause' : 'Play'}
+              className="p-2.5 min-w-[40px] min-h-[40px] flex items-center justify-center text-white active:scale-90 transition"
+              aria-label={isPlaying ? 'Pausieren' : 'Abspielen'}
             >
               {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
             </button>
             {!(currentTrack.album === 'Web Radio' || currentTrack.id >= 999000) && (
               <button
                 onClick={handleTrackEnded}
-                className="p-2 text-slate-300 active:text-white active:scale-90 transition"
+                className="p-2 min-w-[38px] min-h-[38px] flex items-center justify-center text-slate-300 active:text-white active:scale-90 transition"
                 aria-label="Nächster Titel"
               >
                 <SkipForward className="w-4 h-4 fill-current" />
@@ -499,7 +507,7 @@ export default function AudioPlayer() {
             )}
             <button
               onClick={handleClosePlayer}
-              className="p-2 text-slate-400 hover:text-rose-400 active:scale-90 transition"
+              className="ml-1 pl-2 border-l border-white/10 p-2 min-w-[38px] min-h-[38px] flex items-center justify-center text-slate-400 hover:text-rose-400 active:scale-90 transition"
               title="Stoppen & Player schliessen"
               aria-label="Stoppen & Player schliessen"
             >
@@ -564,7 +572,8 @@ export default function AudioPlayer() {
             <button
               onClick={toggleShuffle}
               className={`p-1.5 transition ${isShuffle ? 'text-cyan-400 font-bold shadow-[0_0_8px_rgba(0,240,255,0.5)]' : 'text-slate-500 hover:text-slate-200'}`}
-              title="Shuffle"
+              title={isShuffle ? 'Zufallswiedergabe deaktivieren' : 'Zufallswiedergabe aktivieren'}
+              aria-label={isShuffle ? 'Zufallswiedergabe deaktivieren' : 'Zufallswiedergabe aktivieren'}
             >
               <Shuffle className="w-3.5 h-3.5" />
             </button>
@@ -572,7 +581,8 @@ export default function AudioPlayer() {
             <button
               onClick={playPrevious}
               className="p-1.5 text-slate-300 hover:text-cyan-400 transition"
-              title="Prev"
+              title="Vorheriger Titel"
+              aria-label="Vorheriger Titel"
             >
               <SkipBack className="w-4 h-4" />
             </button>
@@ -580,7 +590,8 @@ export default function AudioPlayer() {
             <button
               onClick={togglePlay}
               className="p-2.5 bg-gradient-to-r from-pink-600 via-purple-600 to-cyan-500 hover:from-pink-500 hover:to-cyan-400 rounded-full text-slate-950 transition shadow-[0_0_15px_rgba(255,0,127,0.5)] font-bold"
-              title={isPlaying ? 'Pause' : 'Play'}
+              title={isPlaying ? 'Pausieren' : 'Abspielen'}
+              aria-label={isPlaying ? 'Pausieren' : 'Abspielen'}
             >
               {isPlaying ? <Pause className="w-4 h-4 fill-current text-white" /> : <Play className="w-4 h-4 fill-current text-white" />}
             </button>
@@ -588,7 +599,8 @@ export default function AudioPlayer() {
             <button
               onClick={handleTrackEnded}
               className="p-1.5 text-slate-300 hover:text-cyan-400 transition"
-              title="Next"
+              title="Nächster Titel"
+              aria-label="Nächster Titel"
             >
               <SkipForward className="w-4 h-4" />
             </button>
@@ -596,7 +608,8 @@ export default function AudioPlayer() {
             <button
               onClick={toggleRepeat}
               className={`p-1.5 transition ${repeatMode !== 'off' ? 'text-cyan-400 font-bold shadow-[0_0_8px_rgba(0,240,255,0.5)]' : 'text-slate-500 hover:text-slate-200'}`}
-              title={`Repeat: ${repeatMode}`}
+              title={repeatMode === 'off' ? 'Wiederholen: Aus' : repeatMode === 'all' ? 'Wiederholen: Alle' : 'Wiederholen: Titel'}
+              aria-label={repeatMode === 'off' ? 'Wiederholen: Aus' : repeatMode === 'all' ? 'Wiederholen: Alle' : 'Wiederholen: Titel'}
             >
               {repeatMode === 'one' ? <Repeat1 className="w-3.5 h-3.5" /> : <Repeat className="w-3.5 h-3.5" />}
             </button>
@@ -1100,6 +1113,7 @@ export default function AudioPlayer() {
               onClick={() => setVolume(volume > 0 ? 0 : 0.8)}
               className="text-slate-400 hover:text-cyan-400 transition p-1 shrink-0"
               title={volume === 0 ? 'Stummschaltung aufheben' : 'Stumm schalten'}
+              aria-label={volume === 0 ? 'Stummschaltung aufheben' : 'Stumm schalten'}
             >
               {volume === 0 ? <VolumeX className="w-4 h-4 text-pink-500" /> : <Volume2 className="w-4 h-4" />}
             </button>
@@ -1110,6 +1124,7 @@ export default function AudioPlayer() {
               step="0.01"
               value={volume}
               onChange={(e) => setVolume(parseFloat(e.target.value))}
+              aria-label="Lautstärke"
               className="w-12 sm:w-16 lg:w-20 accent-cyan-400 h-1 bg-slate-800 rounded-lg cursor-pointer hidden sm:block shrink-0"
             />
           </div>

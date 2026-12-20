@@ -143,12 +143,15 @@ def lookup_year_online(artist: str, title: str) -> Optional[int]:
     return None
 
 
-def populate_missing_release_years() -> Dict[str, int]:
-    """Populate Track.release_year from local embedded tags first, then iTunes lookup."""
+def populate_missing_release_years(family_id: Optional[int] = None) -> Dict[str, int]:
+    """Populate Track.release_year from local embedded tags first, then iTunes lookup (family-scoped)."""
     updated = 0
     checked = 0
     with Session(engine) as session:
-        tracks = session.exec(select(Track).where(Track.release_year == None)).all()  # noqa: E711
+        stmt = select(Track).where(Track.release_year == None)  # noqa: E711
+        if family_id is not None:
+            stmt = stmt.where(Track.family_id == family_id)
+        tracks = session.exec(stmt).all()
         for tr in tracks:
             checked += 1
             year = None

@@ -14,7 +14,7 @@ import {
   Smartphone,
   ArrowRight,
 } from 'lucide-react';
-import { useAuthStore } from '@/store/useAuthStore';
+import { useAuthStore, persistTokenIfNative } from '@/store/useAuthStore';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -97,12 +97,26 @@ function InviteContent() {
 
   const handleCopyInviteLink = async () => {
     if (typeof window === 'undefined') return;
+    const url = window.location.href;
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(url);
       setCopiedLink(true);
       window.setTimeout(() => setCopiedLink(false), 2500);
     } catch {
-      window.prompt('Einladungslink kopieren:', window.location.href);
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        setCopiedLink(true);
+        window.setTimeout(() => setCopiedLink(false), 2500);
+      } catch {
+        setError('Link konnte nicht automatisch kopiert werden — bitte direkt aus der Adresszeile kopieren.');
+      }
     }
   };
 
@@ -141,9 +155,7 @@ function InviteContent() {
         { username: cleanUsername, password: password.trim() },
         { withCredentials: true }
       );
-      if (res.data?.token && typeof window !== 'undefined') {
-        localStorage.setItem('miamusica_token', res.data.token);
-      }
+      persistTokenIfNative(res.data?.token);
       await fetchUser();
 
       // Show guided Add-to-Home-Screen step on iPhone browser or when native PWA install is available

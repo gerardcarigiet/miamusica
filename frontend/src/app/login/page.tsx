@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
-import { useAuthStore } from '@/store/useAuthStore';
+import { useAuthStore, persistTokenIfNative } from '@/store/useAuthStore';
 
 export default function LoginPage() {
   const [username, setUsername] = useState('');
@@ -157,9 +157,7 @@ export default function LoginPage() {
         },
         { withCredentials: true }
       );
-      if (res.data?.token && typeof window !== 'undefined') {
-        localStorage.setItem('miamusica_token', res.data.token);
-      }
+      persistTokenIfNative(res.data?.token);
       await fetchUser();
       router.replace('/');
     } catch (err: any) {
@@ -168,6 +166,13 @@ export default function LoginPage() {
       setLoading(false);
     }
   };
+
+  const inputCls =
+    'w-full rounded-lg border border-white/10 bg-slate-900/80 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400/60 transition';
+  const labelCls = 'block text-xs text-slate-300 mb-1';
+  const primaryBtnCls = allowPublicSignup
+    ? 'w-full rounded-lg bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 disabled:opacity-50 text-white text-sm font-semibold py-2.5 shadow-lg shadow-pink-950/30 transition'
+    : 'w-full rounded-lg bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-white text-sm font-medium py-2 transition-colors';
 
   if (needsSetup) {
     return (
@@ -185,7 +190,7 @@ export default function LoginPage() {
 
         <form onSubmit={handleSetup} className="space-y-3.5">
           <div>
-            <label htmlFor="setup-inst" className="block text-xs text-neutral-600 mb-1">
+            <label htmlFor="setup-inst" className={labelCls}>
               Familien- / Servername
             </label>
             <input
@@ -194,12 +199,12 @@ export default function LoginPage() {
               placeholder="z. B. Familie Muster"
               value={instanceName}
               onChange={(e) => setInstanceName(e.target.value)}
-              className="w-full border border-neutral-300 rounded px-3 py-2 text-sm text-neutral-900 bg-white focus:outline-none focus:border-neutral-500"
+              className={inputCls}
             />
           </div>
 
           <div>
-            <label htmlFor="setup-user" className="block text-xs text-neutral-600 mb-1">
+            <label htmlFor="setup-user" className={labelCls}>
               Admin-Benutzername
             </label>
             <input
@@ -210,12 +215,12 @@ export default function LoginPage() {
               minLength={2}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full border border-neutral-300 rounded px-3 py-2 text-sm text-neutral-900 bg-white focus:outline-none focus:border-neutral-500"
+              className={inputCls}
             />
           </div>
 
           <div>
-            <label htmlFor="setup-pass" className="block text-xs text-neutral-600 mb-1">
+            <label htmlFor="setup-pass" className={labelCls}>
               Admin-Passwort (mind. 8 Zeichen)
             </label>
             <input
@@ -226,12 +231,12 @@ export default function LoginPage() {
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-neutral-300 rounded px-3 py-2 text-sm text-neutral-900 bg-white focus:outline-none focus:border-neutral-500"
+              className={inputCls}
             />
           </div>
 
           <div>
-            <label htmlFor="setup-pass2" className="block text-xs text-neutral-600 mb-1">
+            <label htmlFor="setup-pass2" className={labelCls}>
               Passwort wiederholen
             </label>
             <input
@@ -242,14 +247,14 @@ export default function LoginPage() {
               minLength={8}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full border border-neutral-300 rounded px-3 py-2 text-sm text-neutral-900 bg-white focus:outline-none focus:border-neutral-500"
+              className={inputCls}
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-neutral-800 hover:bg-neutral-700 disabled:opacity-50 text-white text-sm font-medium py-2 rounded transition-colors"
+            className={primaryBtnCls}
           >
             {loading ? 'Richte ein...' : 'Einrichtung abschliessen'}
           </button>
@@ -257,13 +262,6 @@ export default function LoginPage() {
       </div>
     );
   }
-
-  const inputCls =
-    'w-full rounded-lg border border-white/10 bg-slate-900/80 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400/60 transition';
-  const labelCls = 'block text-xs text-slate-300 mb-1';
-  const primaryBtnCls = allowPublicSignup
-    ? 'w-full rounded-lg bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 disabled:opacity-50 text-white text-sm font-semibold py-2.5 shadow-lg shadow-pink-950/30 transition'
-    : 'w-full rounded-lg bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-white text-sm font-medium py-2 transition-colors';
 
   return (
     <div className="w-full max-w-sm space-y-5">

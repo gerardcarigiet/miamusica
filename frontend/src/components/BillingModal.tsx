@@ -79,6 +79,15 @@ export default function BillingModal({ isOpen, onClose }: BillingModalProps) {
 
   if (!isOpen) return null;
 
+  const isSafeHttpsUrl = (raw?: string | null): raw is string => {
+    if (!raw) return false;
+    try {
+      return new URL(raw).protocol === 'https:';
+    } catch {
+      return false;
+    }
+  };
+
   const handleCheckout = async (product: 'family_cloud') => {
     setCheckoutLoading(product);
     setStatusMessage(null);
@@ -88,13 +97,13 @@ export default function BillingModal({ isOpen, onClose }: BillingModalProps) {
         { product },
         { withCredentials: true }
       );
-      if (res.data?.configured && res.data?.checkout_url) {
+      if (res.data?.configured && isSafeHttpsUrl(res.data?.checkout_url)) {
         window.open(res.data.checkout_url, '_blank', 'noopener,noreferrer');
       } else {
         setStatusMessage(
           plan?.mode === 'open_beta'
             ? 'Während der Open Beta sind alle Funktionen bereits kostenlos freigeschaltet!'
-            : 'Checkout-Link ist auf diesem Server noch nicht konfiguriert (Lemon Squeezy .env).'
+            : 'Der Online-Checkout ist aktuell noch nicht verfügbar. Bitte versuche es später erneut.'
         );
       }
     } catch (err: any) {
@@ -216,15 +225,15 @@ export default function BillingModal({ isOpen, onClose }: BillingModalProps) {
                   </div>
                   <button
                     onClick={() => handleCheckout('family_cloud')}
-                    disabled={checkoutLoading !== null}
-                    className="w-full py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-50"
+                    disabled={checkoutLoading !== null || plan?.mode === 'open_beta'}
+                    className="w-full py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-60 disabled:cursor-default"
                   >
                     {checkoutLoading === 'family_cloud'
                       ? 'Wird geöffnet...'
                       : plan?.mode === 'open_beta'
                       ? 'Open Beta · bereits aktiv'
                       : 'Family Cloud aktivieren'}
-                    <ExternalLink className="w-3.5 h-3.5" />
+                    {plan?.mode !== 'open_beta' && <ExternalLink className="w-3.5 h-3.5" />}
                   </button>
                 </div>
                 <p className="text-[11px] text-slate-400 leading-relaxed">
@@ -232,7 +241,7 @@ export default function BillingModal({ isOpen, onClose }: BillingModalProps) {
                 </p>
               </div>
 
-              {plan?.customer_portal_url && (
+              {plan?.customer_portal_url && isSafeHttpsUrl(plan.customer_portal_url) && (
                 <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-3">
                   <p className="text-[11px] text-slate-400">
                     Rechnungen, Zahlungsmittel oder Kündigung jederzeit im Kundenportal verwalten.

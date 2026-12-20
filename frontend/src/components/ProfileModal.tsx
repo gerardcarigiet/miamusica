@@ -2,10 +2,10 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { useEscapeClose } from '@/hooks/useEscapeClose';
-import { askConfirm } from '@/lib/appFeedback';
+import { askConfirm, showToast } from '@/lib/appFeedback';
 import { createPortal } from 'react-dom';
 import axios from 'axios';
-import { X, KeyRound, Users, UserPlus, Trash2, CheckCircle2, AlertCircle, Shield, Link2, QrCode, Copy, Check, Settings, LogOut, Lightbulb, Coins, Upload, Plane } from 'lucide-react';
+import { X, KeyRound, Users, UserPlus, Trash2, CheckCircle2, AlertCircle, Shield, Link2, QrCode, Copy, Check, Settings, LogOut, Lightbulb, Coins, Upload, Plane, CreditCard } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useNavStore } from '@/store/useNavStore';
@@ -35,9 +35,10 @@ interface ProfileModalProps {
   onOpenSuggestions?: () => void;
   onOpenCoinDrop?: () => void;
   onOpenUpload?: () => void;
+  onOpenBilling?: () => void;
 }
 
-export default function ProfileModal({ isOpen, initialTab = 'password', onClose, onOpenSuggestions, onOpenCoinDrop, onOpenUpload }: ProfileModalProps) {
+export default function ProfileModal({ isOpen, initialTab = 'password', onClose, onOpenSuggestions, onOpenCoinDrop, onOpenUpload, onOpenBilling }: ProfileModalProps) {
   useEscapeClose(isOpen, onClose);
   const { user, logout } = useAuthStore();
   const [mounted, setMounted] = useState(false);
@@ -142,8 +143,9 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
       if (res.data?.token) {
         await showQrForInvite(res.data.token);
       }
-    } catch {
-      // ignore
+      showToast('Einladungslink erstellt.', 'success');
+    } catch (err: any) {
+      showToast(err?.response?.data?.detail || 'Einladungslink konnte nicht erstellt werden.', 'error');
     }
   };
 
@@ -151,8 +153,9 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
     try {
       await axios.delete(`/api/auth/invites/${id}`, { withCredentials: true });
       loadInvitesAndSettings();
-    } catch {
-      // ignore
+      showToast('Einladung widerrufen.', 'info');
+    } catch (err: any) {
+      showToast(err?.response?.data?.detail || 'Einladung konnte nicht widerrufen werden.', 'error');
     }
   };
 
@@ -163,7 +166,7 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
       setCopiedId(inv.id);
       setTimeout(() => setCopiedId(null), 2000);
     } catch {
-      // ignore
+      showToast('Kopieren fehlgeschlagen — bitte den QR-Code nutzen oder Link manuell kopieren.', 'error');
     }
   };
 
@@ -237,10 +240,16 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
   if (!isOpen || !mounted || !user) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[215] flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl font-mono">
-      <div className="w-full max-w-lg bg-[#0e071b]/95 border border-pink-500/40 rounded-3xl shadow-[0_0_35px_rgba(255,0,127,0.28)] overflow-hidden">
+    <div
+      className="fixed inset-0 z-[215] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-xl font-mono"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg max-h-[90vh] flex flex-col bg-[#0e071b]/95 border border-pink-500/40 rounded-3xl shadow-[0_0_35px_rgba(255,0,127,0.28)] overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-pink-500/30 bg-gradient-to-r from-pink-950/50 via-purple-950/40 to-cyan-950/40 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-pink-500/30 bg-gradient-to-r from-pink-950/50 via-purple-950/40 to-cyan-950/40 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-pink-600 to-cyan-500 flex items-center justify-center text-white font-black uppercase">
               {user.username.slice(0, 1)}
@@ -254,6 +263,7 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
           </div>
           <button
             onClick={onClose}
+            aria-label="Profil schliessen"
             className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition"
           >
             <X className="w-5 h-5" />
@@ -261,7 +271,7 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-2 px-5 pt-3 pb-2 border-b border-slate-800/80">
+        <div className="flex flex-wrap gap-2 px-5 pt-3 pb-2 border-b border-slate-800/80 flex-shrink-0">
           <button
             onClick={() => setTab('password')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${
@@ -299,7 +309,7 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
           )}
         </div>
 
-        <div className="p-5 space-y-4">
+        <div className="p-5 space-y-4 flex-1 overflow-y-auto">
           {tab === 'password' && (
             <form onSubmit={handleChangePassword} className="space-y-3">
               <div>
@@ -313,13 +323,13 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Neues Passwort (mind. 4 Zeichen)</label>
+                <label className="block text-[11px] text-slate-400 mb-1">Neues Passwort (mind. 8 Zeichen)</label>
                 <input
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
-                  minLength={4}
+                  minLength={8}
                   required
                 />
               </div>
@@ -386,11 +396,11 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
                   />
                   <input
                     type="password"
-                    placeholder="Passwort"
+                    placeholder="Passwort (mind. 8)"
                     value={newUserPass}
                     onChange={(e) => setNewUserPass(e.target.value)}
                     className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
-                    minLength={4}
+                    minLength={8}
                     required
                   />
                   <select
@@ -428,7 +438,7 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
                       type="text"
                       value={instanceName}
                       onChange={(e) => setInstanceName(e.target.value)}
-                      placeholder="z. B. Familie Carigiet"
+                      placeholder="z. B. Familie Muster"
                       className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
                       required
                     />
@@ -572,6 +582,16 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
               >
                 <Upload className="w-3.5 h-3.5 text-amber-300" />
                 <span>Upload</span>
+              </button>
+            )}
+            {onOpenBilling && (
+              <button
+                type="button"
+                onClick={onOpenBilling}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-slate-200 hover:bg-white/10 text-xs font-sans font-semibold transition"
+              >
+                <CreditCard className="w-3.5 h-3.5 text-emerald-300" />
+                <span>Abo &amp; Speicher</span>
               </button>
             )}
           </div>

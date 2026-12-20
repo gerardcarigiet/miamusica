@@ -13,12 +13,14 @@ interface LegalInfo {
 
 export default function DatenschutzPage() {
   const [legal, setLegal] = useState<LegalInfo | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     axios
       .get('/api/extras/legal')
       .then((res) => setLegal(res.data))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoaded(true));
   }, []);
 
   return (
@@ -38,16 +40,24 @@ export default function DatenschutzPage() {
 
       <section className="space-y-1.5 text-sm leading-relaxed text-neutral-700">
         <h2 className="text-base font-semibold text-neutral-900">1. Verantwortliche Stelle</h2>
-        <p className="font-medium text-neutral-900">{legal?.name || 'MiaMusica Betreiber'}</p>
-        <p>
-          {legal?.address || 'Konfigurierbar über IMPRINT_ADDRESS in .env'} · {legal?.country || 'Schweiz'}
-        </p>
-        <p>
-          E-Mail:{' '}
-          <a href={`mailto:${legal?.email || 'kontakt@example.com'}`} className="text-blue-700 underline">
-            {legal?.email || 'kontakt@example.com'}
-          </a>
-        </p>
+        {!loaded ? (
+          <p className="text-neutral-400 text-xs">Lade Betreiberangaben...</p>
+        ) : (
+          <>
+            <p className="font-medium text-neutral-900">{legal?.name || 'MiaMusica Betreiber'}</p>
+            <p>
+              {legal?.address ? `${legal.address} · ` : ''}{legal?.country || 'Schweiz'}
+            </p>
+            {legal?.email && (
+              <p>
+                E-Mail:{' '}
+                <a href={`mailto:${legal.email}`} className="text-blue-700 underline">
+                  {legal.email}
+                </a>
+              </p>
+            )}
+          </>
+        )}
       </section>
 
       <section className="space-y-1.5 text-sm leading-relaxed text-neutral-700">

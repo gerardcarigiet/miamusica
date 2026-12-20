@@ -14,12 +14,14 @@ interface LegalInfo {
 
 export default function ImpressumPage() {
   const [legal, setLegal] = useState<LegalInfo | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     axios
       .get('/api/extras/legal')
       .then((res) => setLegal(res.data))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoaded(true));
   }, []);
 
   return (
@@ -33,15 +35,23 @@ export default function ImpressumPage() {
 
       <section className="space-y-1.5 text-sm leading-relaxed text-neutral-700">
         <h2 className="text-base font-semibold text-neutral-900">Verantwortliche Stelle</h2>
-        <p className="font-medium text-neutral-900">{legal?.name || 'MiaMusica Betreiber'}</p>
-        <p>{legal?.address || 'Konfigurierbar über IMPRINT_ADDRESS in .env'}</p>
-        <p>{legal?.country || 'Schweiz'}</p>
-        <p>
-          E-Mail:{' '}
-          <a href={`mailto:${legal?.email || 'kontakt@example.com'}`} className="text-blue-700 underline">
-            {legal?.email || 'kontakt@example.com'}
-          </a>
-        </p>
+        {!loaded ? (
+          <p className="text-neutral-400 text-xs">Lade Betreiberangaben...</p>
+        ) : (
+          <>
+            <p className="font-medium text-neutral-900">{legal?.name || 'MiaMusica Betreiber'}</p>
+            {legal?.address && <p>{legal.address}</p>}
+            <p>{legal?.country || 'Schweiz'}</p>
+            {legal?.email && (
+              <p>
+                E-Mail:{' '}
+                <a href={`mailto:${legal.email}`} className="text-blue-700 underline">
+                  {legal.email}
+                </a>
+              </p>
+            )}
+          </>
+        )}
       </section>
 
       <section className="space-y-1.5 text-sm leading-relaxed text-neutral-700">
@@ -53,13 +63,15 @@ export default function ImpressumPage() {
           Einhaltung des jeweils geltenden Urheberrechts (z. B. Privatkopie nach Art. 19 URG Schweiz)
           verantwortlich.
         </p>
-        <p>
-          Hinweise zu möglichen Rechtsverletzungen richten Sie bitte direkt an{' '}
-          <a href={`mailto:${legal?.email || 'kontakt@example.com'}`} className="text-blue-700 underline">
-            {legal?.email || 'kontakt@example.com'}
-          </a>
-          .
-        </p>
+        {legal?.email && (
+          <p>
+            Hinweise zu möglichen Rechtsverletzungen richten Sie bitte direkt an{' '}
+            <a href={`mailto:${legal.email}`} className="text-blue-700 underline">
+              {legal.email}
+            </a>
+            .
+          </p>
+        )}
       </section>
 
       <section className="space-y-1.5 text-sm leading-relaxed text-neutral-700">

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { showToast } from '@/lib/appFeedback';
 import { createPortal } from 'react-dom';
 import axios from 'axios';
 import {
@@ -326,15 +327,36 @@ export default function CustomLiveRadioSection({
     setTimeout(() => loadStations(), 2500);
   };
 
+  const copyTextSafely = async (text: string): Promise<boolean> => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+  };
+
   const handleCopyStreamUrl = async (st: CustomRadioItem) => {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const fullUrl = `${origin}${st.stream_path}`;
-    try {
-      await navigator.clipboard.writeText(fullUrl);
+    const ok = await copyTextSafely(fullUrl);
+    if (ok) {
       setCopiedId(st.id);
       setTimeout(() => setCopiedId(null), 2500);
-    } catch {
-      window.prompt('Stream-URL für Sonos / Internetradio / VLC:', fullUrl);
+    } else {
+      showToast('Stream-URL konnte nicht automatisch kopiert werden.', 'error');
     }
   };
 
@@ -350,12 +372,12 @@ export default function CustomLiveRadioSection({
     const qs = new URLSearchParams({ station: String(st.id) });
     if (token) qs.set('token', token);
     const signageUrl = `${origin}/signage?${qs.toString()}`;
-    try {
-      await navigator.clipboard.writeText(signageUrl);
+    const ok = await copyTextSafely(signageUrl);
+    if (ok) {
       setCopiedSignageId(st.id);
       setTimeout(() => setCopiedSignageId(null), 2500);
-    } catch {
-      window.prompt('Digital-Signage-URL für TV / Fire TV Stick / Desktop:', signageUrl);
+    } else {
+      showToast('Signage-URL konnte nicht automatisch kopiert werden.', 'error');
     }
   };
 

@@ -131,6 +131,7 @@ def init_db():
             ("family_cloud", f"BOOLEAN DEFAULT {bool_false}"),
             ("data_saver", f"BOOLEAN DEFAULT {bool_false}"),
             ("audio_prefs_json", "TEXT DEFAULT '{}'"),
+            ("token_version", "INTEGER DEFAULT 0"),
             ("created_at", "TIMESTAMP"),
         ]:
             _add_column_if_missing(conn, "user", user_col_name, user_col_type)

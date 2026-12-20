@@ -347,8 +347,16 @@ def get_library_health(
         if not resolved or not resolved.exists():
             missing_file_count += 1
 
-    audio_bytes = storage_backend.get_audio_storage_bytes()
-    cover_bytes = storage_backend.get_cover_storage_bytes()
+    from app.auth import is_superadmin
+    from app.services.tenant_service import get_family_storage_usage_bytes
+
+    superadmin = is_superadmin(current_user)
+    if superadmin:
+        audio_bytes = storage_backend.get_audio_storage_bytes()
+        cover_bytes = storage_backend.get_cover_storage_bytes()
+    else:
+        audio_bytes = get_family_storage_usage_bytes(session, fid)
+        cover_bytes = 0
 
     return {
         "total_tracks": len(all_tracks),
@@ -360,9 +368,9 @@ def get_library_health(
         "missing_files": missing_file_count,
         "audio_storage_mb": round(audio_bytes / (1024 * 1024), 1),
         "cover_storage_mb": round(cover_bytes / (1024 * 1024), 1),
-        "encoders": get_available_encoders(),
-        "is_docker": bool(os.getenv("DOCKER_ENV")),
-        "backups": list_db_backups()[:5],
+        "encoders": get_available_encoders() if superadmin else [],
+        "is_docker": bool(os.getenv("DOCKER_ENV")) if superadmin else False,
+        "backups": list_db_backups()[:5] if superadmin else [],
     }
 
 
@@ -395,43 +403,54 @@ def trigger_backup(current_user: User = Depends(get_current_user)):
     return {"status": "ok", "backup": info, "message": f"Backup erstellt: {info['filename']} ({info['size_kb']} KB)"}
 
 
-_cover_fetch_task: Optional[asyncio.Task] = None
-_cover_fetch_state: Dict[str, Any] = {
-    "running": False,
-    "cancel_requested": False,
-    "total": 0,
-    "processed": 0,
-    "updated": 0,
-    "failed": 0,
-    "current_title": "",
-    "current_track": "",
-    "message": "",
-    "error": None,
-    "started_at": None,
-    "finished_at": None,
-}
+def _default_cover_fetch_state() -> Dict[str, Any]:
+    return {
+        "running": False,
+        "cancel_requested": False,
+        "total": 0,
+        "processed": 0,
+        "updated": 0,
+        "failed": 0,
+        "current_title": "",
+        "current_track": "",
+        "message": "",
+        "error": None,
+        "started_at": None,
+        "finished_at": None,
+    }
 
 
-async def _run_cover_fetch_job(track_ids: List[int]) -> None:
+_cover_fetch_tasks: Dict[int, asyncio.Task] = {}
+_cover_fetch_states: Dict[int, Dict[str, Any]] = {}
+
+
+def _get_cover_fetch_state(family_id: int) -> Dict[str, Any]:
+    if family_id not in _cover_fetch_states:
+        _cover_fetch_states[family_id] = _default_cover_fetch_state()
+    return _cover_fetch_states[family_id]
+
+
+async def _run_cover_fetch_job(family_id: int, track_ids: List[int]) -> None:
+    state = _get_cover_fetch_state(family_id)
     total = len(track_ids)
     try:
         for track_id in track_ids:
-            if _cover_fetch_state["cancel_requested"]:
-                _cover_fetch_state["message"] = (
-                    f"Abgebrochen nach {_cover_fetch_state['processed']}/{total} Titeln "
-                    f"({_cover_fetch_state['updated']} Cover geladen)."
+            if state["cancel_requested"]:
+                state["message"] = (
+                    f"Abgebrochen nach {state['processed']}/{total} Titeln "
+                    f"({state['updated']} Cover geladen)."
                 )
                 return
 
             with Session(engine) as session:
                 tr = session.get(Track, track_id)
-                if not tr or _track_has_valid_cover(tr):
-                    _cover_fetch_state["processed"] += 1
+                if not tr or int(getattr(tr, "family_id", 1) or 1) != family_id or _track_has_valid_cover(tr):
+                    state["processed"] += 1
                     continue
 
                 label = f"{tr.artist or 'Unbekannt'} – {tr.title or 'Unbekannt'}"
-                _cover_fetch_state["current_title"] = label
-                _cover_fetch_state["current_track"] = label
+                state["current_title"] = label
+                state["current_track"] = label
                 cover_url = None
                 saved_cover = None
                 resolved_audio = resolve_track_file_path(tr.file_path)
@@ -470,8 +489,8 @@ async def _run_cover_fetch_job(track_ids: List[int]) -> None:
                 # 3. Fallback to iTunes Search API if Deezer had no match
                 if not saved_cover and not cover_url and not _is_generic_meta(tr.title, tr.artist):
                     cover_url, rate_limited = await asyncio.to_thread(_lookup_itunes_cover, tr.artist, tr.title)
-                    if rate_limited and not _cover_fetch_state["cancel_requested"]:
-                        _cover_fetch_state["message"] = "iTunes Rate-Limit erreicht – kurze Pause (5s)..."
+                    if rate_limited and not state["cancel_requested"]:
+                        state["message"] = "iTunes Rate-Limit erreicht – kurze Pause (5s)..."
                         await asyncio.sleep(5.0)
                         cover_url, _ = await asyncio.to_thread(_lookup_itunes_cover, tr.artist, tr.title)
                     # Gentle pacing to avoid triggering iTunes rate limits
@@ -492,31 +511,31 @@ async def _run_cover_fetch_job(track_ids: List[int]) -> None:
                             tr.album,
                             saved_cover,
                         )
-                    _cover_fetch_state["updated"] += 1
+                    state["updated"] += 1
                 else:
-                    _cover_fetch_state["failed"] += 1
+                    state["failed"] += 1
 
-                _cover_fetch_state["processed"] += 1
-                _cover_fetch_state["message"] = (
-                    f"{_cover_fetch_state['processed']}/{total} geprüft · "
-                    f"{_cover_fetch_state['updated']} Cover geladen"
+                state["processed"] += 1
+                state["message"] = (
+                    f"{state['processed']}/{total} geprüft · "
+                    f"{state['updated']} Cover geladen"
                 )
 
-        updated = _cover_fetch_state["updated"]
-        failed = _cover_fetch_state["failed"]
-        _cover_fetch_state["message"] = (
+        updated = state["updated"]
+        failed = state["failed"]
+        state["message"] = (
             f"{updated} Cover erfolgreich geladen"
             + (f" ({failed} nicht gefunden)" if failed else "!")
         )
     except Exception as e:
-        print(f"Background cover fetch job failed: {e}")
-        _cover_fetch_state["error"] = str(e)
-        _cover_fetch_state["message"] = f"Fehler bei der Cover-Suche: {e}"
+        print(f"Background cover fetch job failed (family {family_id}): {e}")
+        state["error"] = "Cover-Suche konnte nicht abgeschlossen werden."
+        state["message"] = "Fehler bei der Cover-Suche."
     finally:
-        _cover_fetch_state["running"] = False
-        _cover_fetch_state["current_title"] = ""
-        _cover_fetch_state["current_track"] = ""
-        _cover_fetch_state["finished_at"] = datetime.now(timezone.utc).isoformat()
+        state["running"] = False
+        state["current_title"] = ""
+        state["current_track"] = ""
+        state["finished_at"] = datetime.now(timezone.utc).isoformat()
 
 
 @router.post("/fetch-missing-covers")
@@ -526,21 +545,22 @@ async def fetch_missing_covers(
 ):
     """
     Start a non-blocking background job to fetch missing cover art via Shazam / iTunes Search API
-    and embed it into the audio files.
+    and embed it into the audio files (strictly per-family isolated).
     """
-    global _cover_fetch_task
     from app.auth import is_superadmin
     if not is_superadmin(current_user) and current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Admin privileges required")
     fid = get_family_id(current_user)
-    if _cover_fetch_state["running"] and _cover_fetch_task and not _cover_fetch_task.done():
-        return {"status": "running", **_cover_fetch_state}
+    state = _get_cover_fetch_state(fid)
+    existing_task = _cover_fetch_tasks.get(fid)
+    if state["running"] and existing_task and not existing_task.done():
+        return {"status": "running", **state}
 
     all_tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
     missing_ids = [tr.id for tr in all_tracks if tr.id is not None and not _track_has_valid_cover(tr)]
 
     if not missing_ids:
-        _cover_fetch_state.update({
+        state.update({
             "running": False,
             "cancel_requested": False,
             "total": 0,
@@ -553,9 +573,9 @@ async def fetch_missing_covers(
             "error": None,
             "finished_at": datetime.now(timezone.utc).isoformat(),
         })
-        return {"status": "done", **_cover_fetch_state}
+        return {"status": "done", **state}
 
-    _cover_fetch_state.update({
+    state.update({
         "running": True,
         "cancel_requested": False,
         "total": len(missing_ids),
@@ -569,63 +589,80 @@ async def fetch_missing_covers(
         "started_at": datetime.now(timezone.utc).isoformat(),
         "finished_at": None,
     })
-    _cover_fetch_task = asyncio.create_task(_run_cover_fetch_job(missing_ids))
-    return {"status": "started", **_cover_fetch_state}
+    _cover_fetch_tasks[fid] = asyncio.create_task(_run_cover_fetch_job(fid, missing_ids))
+    return {"status": "started", **state}
 
 
 @router.get("/fetch-missing-covers/status")
 async def get_cover_fetch_status(
     current_user: User = Depends(get_current_user),
 ):
-    return {**_cover_fetch_state}
+    fid = get_family_id(current_user)
+    return {**_get_cover_fetch_state(fid)}
 
 
 @router.post("/fetch-missing-covers/cancel")
 async def cancel_cover_fetch(
     current_user: User = Depends(get_current_user),
 ):
-    if _cover_fetch_state["running"]:
-        _cover_fetch_state["cancel_requested"] = True
-        _cover_fetch_state["message"] = "Breche Cover-Suche nach aktuellem Titel ab..."
-    return {**_cover_fetch_state}
+    from app.auth import is_superadmin
+    if not is_superadmin(current_user) and current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin privileges required")
+    fid = get_family_id(current_user)
+    state = _get_cover_fetch_state(fid)
+    if state["running"]:
+        state["cancel_requested"] = True
+        state["message"] = "Breche Cover-Suche nach aktuellem Titel ab..."
+    return {**state}
 
 
 # --- 6. Local Audio Analysis (BPM, Key/Camelot, Energy, Mood, LUFS, Waveform) ---
 
-_analysis_task: Optional[asyncio.Task] = None
-_analysis_state: Dict[str, Any] = {
-    "running": False,
-    "cancel_requested": False,
-    "total": 0,
-    "processed": 0,
-    "analyzed": 0,
-    "identified": 0,
-    "failed": 0,
-    "current_track": "",
-    "message": "",
-}
+def _default_analysis_state() -> Dict[str, Any]:
+    return {
+        "running": False,
+        "cancel_requested": False,
+        "total": 0,
+        "processed": 0,
+        "analyzed": 0,
+        "identified": 0,
+        "failed": 0,
+        "current_track": "",
+        "message": "",
+    }
 
 
-async def _run_audio_analysis_job(track_ids: List[int]) -> None:
+_analysis_tasks: Dict[int, asyncio.Task] = {}
+_analysis_states: Dict[int, Dict[str, Any]] = {}
+
+
+def _get_analysis_state(family_id: int) -> Dict[str, Any]:
+    if family_id not in _analysis_states:
+        _analysis_states[family_id] = _default_analysis_state()
+    return _analysis_states[family_id]
+
+
+async def _run_audio_analysis_job(family_id: int, track_ids: List[int]) -> None:
     from app.services.audio_analyzer import analyze_audio_file
     from app.services.recognizer import recognize_with_shazam
 
+    state = _get_analysis_state(family_id)
     total = len(track_ids)
     try:
         for tid in track_ids:
-            if _analysis_state["cancel_requested"]:
-                _analysis_state["message"] = f"Abgebrochen nach {_analysis_state['processed']}/{total} Titeln."
+            if state["cancel_requested"]:
+                state["message"] = f"Abgebrochen nach {state['processed']}/{total} Titeln."
                 return
             with Session(engine) as session:
                 tr = session.get(Track, tid)
-                if not tr:
-                    _analysis_state["processed"] += 1
+                if not tr or int(getattr(tr, "family_id", 1) or 1) != family_id:
+                    state["processed"] += 1
                     continue
-                _analysis_state["current_track"] = f"{tr.artist or 'Unbekannt'} – {tr.title or 'Unbekannt'}"
+                state["current_track"] = f"{tr.artist or 'Unbekannt'} – {tr.title or 'Unbekannt'}"
                 resolved = resolve_track_file_path(tr.file_path)
                 if not resolved or not resolved.exists():
-                    _analysis_state["failed"] += 1
-                    _analysis_state["processed"] += 1
+                    state["failed"] += 1
+                    state["processed"] += 1
                     continue
 
                 # 1. If title or artist is missing/generic, auto-identify via Shazam first!
@@ -651,7 +688,7 @@ async def _run_audio_analysis_job(track_ids: List[int]) -> None:
                                     tr.cover_path = saved_cov
                                     meta_updated = True
                             if meta_updated:
-                                _analysis_state["identified"] += 1
+                                state["identified"] += 1
                                 await asyncio.to_thread(
                                     sync_metadata_to_file,
                                     str(resolved),
@@ -680,28 +717,29 @@ async def _run_audio_analysis_job(track_ids: List[int]) -> None:
                     tr.outro_start_sec = features.get("outro_start_sec")
                     session.add(tr)
                     session.commit()
-                    _analysis_state["analyzed"] += 1
+                    state["analyzed"] += 1
                 elif meta_updated:
                     session.add(tr)
                     session.commit()
-                    _analysis_state["analyzed"] += 1
+                    state["analyzed"] += 1
                 else:
-                    _analysis_state["failed"] += 1
-                _analysis_state["processed"] += 1
-                id_part = f" · {_analysis_state['identified']} erkannt" if _analysis_state["identified"] else ""
-                _analysis_state["message"] = (
-                    f"{_analysis_state['processed']}/{total} analysiert · {_analysis_state['analyzed']} OK{id_part}"
+                    state["failed"] += 1
+                state["processed"] += 1
+                id_part = f" · {state['identified']} erkannt" if state["identified"] else ""
+                state["message"] = (
+                    f"{state['processed']}/{total} analysiert · {state['analyzed']} OK{id_part}"
                 )
-        id_done = f", {_analysis_state['identified']} per Shazam erkannt" if _analysis_state["identified"] else ""
-        _analysis_state["message"] = (
-            f"Fertig: {_analysis_state['analyzed']} Titel analysiert{id_done}"
-            + (f" ({_analysis_state['failed']} übersprungen)" if _analysis_state["failed"] else "!")
+        id_done = f", {state['identified']} per Shazam erkannt" if state["identified"] else ""
+        state["message"] = (
+            f"Fertig: {state['analyzed']} Titel analysiert{id_done}"
+            + (f" ({state['failed']} übersprungen)" if state["failed"] else "!")
         )
     except Exception as e:
-        _analysis_state["message"] = f"Analyse-Fehler: {e}"
+        print(f"[AudioAnalysis] Job failed (family {family_id}): {e}")
+        state["message"] = "Analyse konnte nicht abgeschlossen werden."
     finally:
-        _analysis_state["running"] = False
-        _analysis_state["current_track"] = ""
+        state["running"] = False
+        state["current_track"] = ""
 
 
 @router.post("/analyze-library")
@@ -710,13 +748,14 @@ async def start_library_analysis(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    global _analysis_task
     from app.auth import is_superadmin
     if not is_superadmin(current_user) and current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Admin privileges required")
     fid = get_family_id(current_user)
-    if _analysis_state["running"] and _analysis_task and not _analysis_task.done():
-        return {"status": "already_running", **_analysis_state}
+    state = _get_analysis_state(fid)
+    existing_task = _analysis_tasks.get(fid)
+    if state["running"] and existing_task and not existing_task.done():
+        return {"status": "already_running", **state}
 
     all_tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
     target_ids = [
@@ -724,7 +763,7 @@ async def start_library_analysis(
         if t.id is not None and (force or t.bpm is None or not t.waveform_json or _is_generic_meta(t.title, t.artist))
     ]
     if not target_ids:
-        _analysis_state.update({
+        state.update({
             "running": False,
             "total": 0,
             "processed": 0,
@@ -734,9 +773,9 @@ async def start_library_analysis(
             "current_track": "",
             "message": "Alle Titel sind bereits vollständig analysiert!",
         })
-        return {"status": "done", **_analysis_state}
+        return {"status": "done", **state}
 
-    _analysis_state.update({
+    state.update({
         "running": True,
         "cancel_requested": False,
         "total": len(target_ids),
@@ -747,15 +786,16 @@ async def start_library_analysis(
         "current_track": "",
         "message": f"Starte Song-Analyse & Erkennung für {len(target_ids)} Titel...",
     })
-    _analysis_task = asyncio.create_task(_run_audio_analysis_job(target_ids))
-    return {"status": "started", **_analysis_state}
+    _analysis_tasks[fid] = asyncio.create_task(_run_audio_analysis_job(fid, target_ids))
+    return {"status": "started", **state}
 
 
 @router.get("/analyze-library/status")
 async def get_library_analysis_status(
     current_user: User = Depends(get_current_user),
 ):
-    return {**_analysis_state}
+    fid = get_family_id(current_user)
+    return {**_get_analysis_state(fid)}
 
 
 @router.get("/harmonic-mix")

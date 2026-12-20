@@ -37,29 +37,7 @@ function resetPlaybackSession(source: PlaySource = 'manual') {
 }
 
 function dispatchRankingRefresh() {
-  let _audioPrefsSaveTimer: ReturnType<typeof setTimeout> | null = null;
-function scheduleSaveUserAudioPrefs(
-  userId: number | null,
-  prefs: { eqEnabled: boolean; eqPreset: string; eqBands: number[]; normalizeVolume: boolean }
-) {
-  if (typeof window === 'undefined' || userId === null) return;
-  if (_audioPrefsSaveTimer) clearTimeout(_audioPrefsSaveTimer);
-  _audioPrefsSaveTimer = setTimeout(() => {
-    fetch('/api/extras/audio-prefs', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        eq_enabled: prefs.eqEnabled,
-        eq_preset: prefs.eqPreset,
-        eq_bands: prefs.eqBands,
-        normalize_volume: prefs.normalizeVolume,
-      }),
-    }).catch(() => {});
-  }, 250);
-}
-
-if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('miamusica:ranking-updated'));
   }
 }
@@ -415,6 +393,8 @@ export const usePlayerStore = create<PlayerState>()(
                   return;
                 }
                 const st = get();
+                // Bail out if the user already switched to another track while Smart Autoplay was loading
+                if (st.currentTrack?.id !== seedId) return;
                 const baseIdx = st.queue.length;
                 const mergedQueue = [...st.queue, ...additions];
                 resetPlaybackSession('autoplay');
@@ -428,7 +408,9 @@ export const usePlayerStore = create<PlayerState>()(
                 });
               })
               .catch(() => {
-                set({ isPlaying: false });
+                if (get().currentTrack?.id === seedId) {
+                  set({ isPlaying: false });
+                }
               });
             return;
           } else {
@@ -776,12 +758,13 @@ export const usePlayerStore = create<PlayerState>()(
           favoriteTrackIds: Array.from(new Set(favoriteIds)),
         }),
       toggleLikeCurrentTrack: async () => {
-        const { currentTrack, likedTrackIds, favoriteTrackIds } = get();
+        const { currentTrack } = get();
         if (!currentTrack || isVirtualRadioTrack(currentTrack)) return;
         const trackId = currentTrack.id;
         try {
           const res = await axios.post(`/api/extras/likes/${trackId}`, {}, { withCredentials: true });
           const { liked, is_favorite } = res.data || {};
+          const { likedTrackIds, favoriteTrackIds } = get();
           const nextLiked = liked
             ? [...likedTrackIds.filter((id) => id !== trackId), trackId]
             : likedTrackIds.filter((id) => id !== trackId);
@@ -802,13 +785,14 @@ export const usePlayerStore = create<PlayerState>()(
         }
       },
       toggleFavoriteCurrentTrack: async () => {
-        const { currentTrack, likedTrackIds, favoriteTrackIds } = get();
+        const { currentTrack } = get();
         if (!currentTrack || isVirtualRadioTrack(currentTrack)) return;
         const trackId = currentTrack.id;
         try {
           const res = await axios.post(`/api/favorites/${trackId}`, {}, { withCredentials: true });
           const isFav = Boolean(res.data?.is_favorite);
           const isLiked = Boolean(res.data?.is_liked);
+          const { likedTrackIds, favoriteTrackIds } = get();
           const nextFavs = isFav
             ? [...favoriteTrackIds.filter((id) => id !== trackId), trackId]
             : favoriteTrackIds.filter((id) => id !== trackId);
@@ -844,23 +828,34 @@ export const usePlayerStore = create<PlayerState>()(
     {
       name: 'miamusica_player_state',
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
-        currentTrack: state.currentTrack,
-        queue: state.queue,
-        queueIndex: state.queueIndex,
-        manualQueueCount: state.manualQueueCount,
-        volume: state.volume,
-        isShuffle: state.isShuffle,
-        repeatMode: state.repeatMode,
-        autoplay: state.autoplay,
-        libraryPlayMode: state.libraryPlayMode,
-        crossfadeDuration: state.crossfadeDuration,
-        isDjEnabled: state.isDjEnabled,
-        djFrequency: state.djFrequency,
-        userAudioPrefsMap: state.userAudioPrefsMap,
-        studioMode: state.studioMode,
-        dataSaver: state.dataSaver,
-      }),
+      partialize: (state) => {
+        // Cap persisted queue around queueIndex (max 150 items) to avoid localStorage quota bloat
+        const maxPersisted = 150;
+        let persistedQueue = state.queue;
+        let persistedIndex = state.queueIndex;
+        if (state.queue.length > maxPersisted) {
+          const start = Math.max(0, state.queueIndex - 20);
+          persistedQueue = state.queue.slice(start, start + maxPersisted);
+          persistedIndex = state.queueIndex >= 0 ? Math.min(persistedQueue.length - 1, state.queueIndex - start) : -1;
+        }
+        return {
+          currentTrack: state.currentTrack,
+          queue: persistedQueue,
+          queueIndex: persistedIndex,
+          manualQueueCount: state.manualQueueCount,
+          volume: state.volume,
+          isShuffle: state.isShuffle,
+          repeatMode: state.repeatMode,
+          autoplay: state.autoplay,
+          libraryPlayMode: state.libraryPlayMode,
+          crossfadeDuration: state.crossfadeDuration,
+          isDjEnabled: state.isDjEnabled,
+          djFrequency: state.djFrequency,
+          userAudioPrefsMap: state.userAudioPrefsMap,
+          studioMode: state.studioMode,
+          dataSaver: state.dataSaver,
+        };
+      },
     }
   )
 );

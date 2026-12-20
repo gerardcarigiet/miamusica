@@ -412,24 +412,6 @@ def get_album(id: str = Query(...), u: Optional[str] = None, p: Optional[str] = 
         }
     }, format_str=f)
 
-@router.api_route("/getSong", methods=["GET", "POST"])
-@router.api_route("/getSong.view", methods=["GET", "POST"])
-def get_song(id: str = Query(...), u: Optional[str] = None, p: Optional[str] = None, t: Optional[str] = None, s: Optional[str] = None, f: str = "xml", session: Session = Depends(get_session)):
-    user = authenticate_subsonic(u, p, t, s, session)
-    if not user:
-        return build_subsonic_response({}, status_str="failed", format_str=f, error_code=40, error_msg="Wrong username or password")
-
-    try:
-        track_id = int(id)
-        track = _get_fam_track(session, track_id, user)
-    except Exception:
-        track = session.exec(select(Track).where(Track.family_id == get_family_id(user))).first()
-
-    if not track:
-        return build_subsonic_response({}, status_str="failed", format_str=f, error_code=70, error_msg="Song not found")
-
-    return build_subsonic_response({"song": format_subsonic_song(track)}, format_str=f)
-
 @router.api_route("/getMusicDirectory", methods=["GET", "POST"])
 @router.api_route("/getMusicDirectory.view", methods=["GET", "POST"])
 def get_music_directory(id: str = Query(...), u: Optional[str] = None, p: Optional[str] = None, t: Optional[str] = None, s: Optional[str] = None, f: str = "xml", session: Session = Depends(get_session)):

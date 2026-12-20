@@ -253,15 +253,18 @@ def _rank_and_pick(
 
 
 _LOCAL_OLLAMA_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
+_MAX_LLM_RESPONSE_BYTES = 256 * 1024
 
 
-def _is_safe_llm_base_url(url: str) -> bool:
+def _is_safe_llm_base_url(url: str, allow_local_ollama: bool = False) -> bool:
     """SSRF guard for user-supplied BYOK / Ollama endpoints.
 
-    Allows local Ollama over http/https (localhost / 127.0.0.1 / host.docker.internal)
-    and public HTTPS API endpoints (e.g. OpenAI, Gemini OpenAI-compat).
-    Blocks private/link-local/metadata IP ranges and non-local plain HTTP.
+    Allows local Ollama over http/https ONLY when explicitly permitted (superadmin
+    on single-node/self-hosted setups). For all other callers, enforces HTTPS and
+    DNS-resolved public-IP validation via `validate_public_http_url`.
     """
+    from app.security import validate_public_http_url
+
     try:
         parsed = urlparse(url.strip())
     except Exception:
@@ -271,20 +274,16 @@ def _is_safe_llm_base_url(url: str) -> bool:
     if scheme not in ("http", "https") or not host:
         return False
     if host in _LOCAL_OLLAMA_HOSTS:
-        return True
+        return bool(allow_local_ollama)
     if scheme != "https":
         return False
     if host.endswith(".local") or host.endswith(".internal"):
         return False
     try:
-        ip = ipaddress.ip_address(host)
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved:
-            return False
+        validate_public_http_url(url.strip())
+        return True
     except ValueError:
-        # Public hostname (must contain a dot)
-        if "." not in host:
-            return False
-    return True
+        return False
 
 
 def _extract_llm_fallback(
@@ -294,6 +293,7 @@ def _extract_llm_fallback(
     genres: List[str],
     playlists: List[str],
     llm_config: Optional[AssistantLlmConfig] = None,
+    allow_local_ollama: bool = False,
 ) -> Optional[Dict[str, Any]]:
     """Optional opt-in hybrid LLM fallback (Ollama local or OpenAI-compatible BYOK endpoint).
 
@@ -301,13 +301,15 @@ def _extract_llm_fallback(
     or when MIA_LLM_BASE_URL is configured in the server environment.
     Defaults to completely disabled (100% local zero-cost rule engine).
     """
+    import requests as _requests
+
     base_url = ""
     model = "llama3.2"
     api_key = ""
 
     if llm_config and llm_config.enabled and (llm_config.base_url or "").strip():
         candidate = (llm_config.base_url or "").strip().rstrip("/")
-        if not _is_safe_llm_base_url(candidate):
+        if not _is_safe_llm_base_url(candidate, allow_local_ollama=allow_local_ollama):
             return None
         base_url = candidate
         model = (llm_config.model or "llama3.2").strip()
@@ -348,23 +350,38 @@ def _extract_llm_fallback(
     messages.append({"role": "user", "content": raw_message[:500]})
 
     endpoint = f"{base_url}/chat/completions" if not base_url.endswith("/chat/completions") else base_url
-    body = json.dumps(
-        {
-            "model": model,
-            "messages": messages,
-            "temperature": 0.3,
-            "response_format": {"type": "json_object"},
-        }
-    ).encode("utf-8")
+    payload_body = {
+        "model": model,
+        "messages": messages,
+        "temperature": 0.3,
+        "response_format": {"type": "json_object"},
+    }
 
     headers = {"Content-Type": "application/json"}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
 
     try:
-        req = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
-        with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
-            raw_json = json.loads(resp.read().decode("utf-8"))
+        with _requests.post(
+            endpoint,
+            json=payload_body,
+            headers=headers,
+            timeout=timeout_sec,
+            allow_redirects=False,
+            stream=True,
+        ) as resp:
+            if resp.status_code < 200 or resp.status_code >= 300:
+                return None
+            chunks: List[bytes] = []
+            total = 0
+            for chunk in resp.iter_content(chunk_size=16384):
+                if not chunk:
+                    continue
+                total += len(chunk)
+                if total > _MAX_LLM_RESPONSE_BYTES:
+                    return None
+                chunks.append(chunk)
+            raw_json = json.loads(b"".join(chunks).decode("utf-8"))
         content = raw_json["choices"][0]["message"]["content"]
         parsed = json.loads(content)
         if isinstance(parsed, dict) and isinstance(parsed.get("reply"), str):
@@ -966,6 +983,8 @@ def handle_mia_assistant_query(
         )
 
     # --- 7. Optional Hybrid LLM Fallback (opt-in via Mia Settings or MIA_LLM_BASE_URL) ---
+    from app.auth import is_superadmin
+
     genres = sorted({t.genre for t in all_tracks if t.genre})
     pl_names = [p.name for p in accessible_playlists]
     llm_plan = _extract_llm_fallback(
@@ -975,6 +994,7 @@ def handle_mia_assistant_query(
         genres,
         pl_names,
         llm_config=payload.llm_config,
+        allow_local_ollama=is_superadmin(current_user),
     )
     if llm_plan:
         intent = llm_plan.get("intent") or "none"

@@ -23,6 +23,12 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Accessible keyboard focus indicator across all interactive elements */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+
 /* Prevent iOS Safari auto-zoom when tapping search/filter inputs (<16px triggers forced zoom) */
 @media (max-width: 767px) {
   input,

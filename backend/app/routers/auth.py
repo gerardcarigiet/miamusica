@@ -42,6 +42,8 @@ from app.security import (
     INVITE_RATE_LIMITER,
     SETUP_RATE_LIMITER,
     get_real_client_ip,
+    get_trusted_forwarded_host,
+    get_trusted_forwarded_proto,
     validate_password_strength,
 )
 
@@ -122,7 +124,13 @@ def login(
         )
 
     LOGIN_RATE_LIMITER.reset(client_ip)
-    token = create_access_token(data={"sub": user.username, "role": user.role})
+    token = create_access_token(
+        data={
+            "sub": user.username,
+            "role": user.role,
+            "tv": int(getattr(user, "token_version", 0) or 0),
+        }
+    )
 
     _set_auth_cookie(response, request, token)
 
@@ -149,9 +157,7 @@ def login(
 def logout(response: Response, request: Request):
     response.delete_cookie(key="access_token", path="/")
     base_domain = get_app_base_domain()
-    req_host = (
-        request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
-    ).split(",")[0].split(":")[0].strip().lower()
+    req_host = get_trusted_forwarded_host(request).split(":")[0].strip().lower()
     if base_domain and (req_host == base_domain or req_host.endswith(f".{base_domain}")):
         response.delete_cookie(key="access_token", path="/", domain=f".{base_domain}")
     return {"message": "Logged out successfully"}
@@ -239,7 +245,12 @@ def register_family(
         session.refresh(family)
 
     token = create_access_token(
-        data={"sub": admin_user.username, "role": admin_user.role, "family_id": family.id}
+        data={
+            "sub": admin_user.username,
+            "role": admin_user.role,
+            "family_id": family.id,
+            "tv": int(getattr(admin_user, "token_version", 0) or 0),
+        }
     )
     _set_auth_cookie(response, request, token)
     workspace_url = build_family_workspace_url(family.slug)
@@ -273,6 +284,17 @@ def forgot_password(
             select(User).where((User.email == ident) | (User.username == ident))
         ).first()
         if user and user.email:
+            # Invalidate any prior unused reset tokens for this user
+            prior_tokens = session.exec(
+                select(PasswordResetToken).where(
+                    PasswordResetToken.user_id == user.id,
+                    PasswordResetToken.used == False,  # noqa: E712
+                )
+            ).all()
+            for old_t in prior_tokens:
+                old_t.used = True
+                session.add(old_t)
+
             raw_token = secrets.token_urlsafe(32)
             token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
             prt = PasswordResetToken(
@@ -285,7 +307,13 @@ def forgot_password(
             session.commit()
 
             app_domain = (os.getenv("APP_DOMAIN") or "").strip()
-            base_url = f"https://{app_domain}" if app_domain else str(request.base_url).rstrip("/")
+            base_domain = get_app_base_domain()
+            if app_domain:
+                base_url = f"https://{app_domain}"
+            elif base_domain:
+                base_url = f"https://{base_domain}"
+            else:
+                base_url = "http://localhost:3000"
             reset_url = f"{base_url}/login?reset_token={raw_token}"
             send_password_reset_email(user.email, user.username, reset_url)
 
@@ -326,6 +354,7 @@ def reset_password(
         raise HTTPException(status_code=404, detail="Benutzer nicht gefunden.")
 
     user.hashed_password = get_password_hash(new_pwd)
+    user.token_version = int(getattr(user, "token_version", 0) or 0) + 1
     prt.used = True
     session.add(user)
     session.add(prt)
@@ -348,6 +377,7 @@ def update_user_preferences(
 @router.post("/change-password")
 def change_password(
     payload: ChangePasswordRequest,
+    response: Response,
     request: Request,
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
@@ -364,8 +394,17 @@ def change_password(
         raise HTTPException(status_code=400, detail="Aktuelles Passwort ist nicht korrekt.")
     LOGIN_RATE_LIMITER.reset(f"chpw:{client_ip}")
     current_user.hashed_password = get_password_hash(new_pwd)
+    current_user.token_version = int(getattr(current_user, "token_version", 0) or 0) + 1
     session.add(current_user)
     session.commit()
+    fresh_token = create_access_token(
+        data={
+            "sub": current_user.username,
+            "role": current_user.role,
+            "tv": current_user.token_version,
+        }
+    )
+    _set_auth_cookie(response, request, fresh_token)
     return {"status": "ok", "message": "Passwort erfolgreich geändert!"}
 
 @router.get("/users", response_model=List[UserResponse])
@@ -508,11 +547,8 @@ def _set_setting(session: Session, key: str, value: str) -> None:
 
 
 def _set_auth_cookie(response: Response, request: Request, token: str) -> None:
-    forwarded_proto = request.headers.get("x-forwarded-proto", "").lower()
-    is_secure = forwarded_proto == "https" or request.url.scheme == "https"
-    req_host = (
-        request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
-    ).split(",")[0].split(":")[0].strip().lower()
+    is_secure = get_trusted_forwarded_proto(request) == "https"
+    req_host = get_trusted_forwarded_host(request).split(":")[0].strip().lower()
     base_domain = get_app_base_domain()
     cookie_domain = (
         f".{base_domain}"
@@ -555,9 +591,7 @@ def get_setup_status(session: Session = Depends(get_session)):
 def get_tenant_info(request: Request, session: Session = Depends(get_session)):
     """Resolve the active family workspace from the request's subdomain (e.g. sonounitaliano.miamusica.io)."""
     base_domain = get_app_base_domain()
-    req_host = (
-        request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
-    ).split(",")[0].split(":")[0].strip().lower()
+    req_host = get_trusted_forwarded_host(request).split(":")[0].strip().lower()
     if not base_domain or not req_host.endswith(f".{base_domain}"):
         return {"found": False, "slug": None, "name": None}
 
@@ -596,7 +630,13 @@ def run_first_setup(
         session.commit()
         session.refresh(admin_user)
 
-    token = create_access_token(data={"sub": admin_user.username, "role": admin_user.role})
+    token = create_access_token(
+        data={
+            "sub": admin_user.username,
+            "role": admin_user.role,
+            "tv": int(getattr(admin_user, "token_version", 0) or 0),
+        }
+    )
     _set_auth_cookie(response, request, token)
     return {
         "id": admin_user.id,
@@ -800,7 +840,13 @@ def accept_invite(
         session.commit()
         session.refresh(new_user)
 
-    jwt_token = create_access_token(data={"sub": new_user.username, "role": new_user.role})
+    jwt_token = create_access_token(
+        data={
+            "sub": new_user.username,
+            "role": new_user.role,
+            "tv": int(getattr(new_user, "token_version", 0) or 0),
+        }
+    )
     _set_auth_cookie(response, request, jwt_token)
     return {
         "id": new_user.id,

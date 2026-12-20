@@ -11,13 +11,17 @@ import requests
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Query, status
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Query, Request, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlmodel import Session, select
 from app.database import get_session, engine, AUDIO_DIR, COVERS_DIR, BACKUPS_DIR, DB_PATH
 from app.models import Track, User, PlayEvent, PartyQueueItem, ImportJob, TrackMemory, FamilyTip, FeatureEvent, AppSetting, GlobalTrendPulse, GuestPartyPass, ShareLink, Playlist, PlaylistItem, TrackDislike, TrackLike, Favorite
 from app.auth import get_current_user
+from app.security import SlidingWindowRateLimiter, get_real_client_ip
+
+_PARTY_TOKEN_FAIL_LIMITER = SlidingWindowRateLimiter(max_attempts=20, window_seconds=300)
+_PARTY_ACTION_LIMITER = SlidingWindowRateLimiter(max_attempts=30, window_seconds=60)
 from app.services.cd_ripper import get_available_encoders
 from app.services.storage_service import storage_backend
 from app.services.plan_service import get_user_plan_status, ALLOWED_FEATURE_EVENT_KEYS, require_feature
@@ -187,10 +191,18 @@ def create_guest_party_pass(
 @router.get("/guest-party/{token}")
 def get_guest_party_view(
     token: str,
+    request: Request,
     q: Optional[str] = None,
     session: Session = Depends(get_session),
 ):
-    p = _get_valid_party_pass(session, token)
+    client_ip = get_real_client_ip(request)
+    if _PARTY_TOKEN_FAIL_LIMITER.is_limited(f"party_fail:{client_ip}"):
+        raise HTTPException(status_code=429, detail="Zu viele Anfragen. Bitte später erneut versuchen.")
+    try:
+        p = _get_valid_party_pass(session, token)
+    except HTTPException:
+        _PARTY_TOKEN_FAIL_LIMITER.record(f"party_fail:{client_ip}")
+        raise
     pfid = int(getattr(p, "family_id", 1) or 1)
     queue_rows = session.exec(
         select(PartyQueueItem)
@@ -242,9 +254,17 @@ def get_guest_party_view(
 def guest_request_song(
     token: str,
     payload: GuestSongRequest,
+    request: Request,
     session: Session = Depends(get_session),
 ):
-    p = _get_valid_party_pass(session, token)
+    client_ip = get_real_client_ip(request)
+    if not _PARTY_ACTION_LIMITER.check_and_record(f"party_act:{client_ip}"):
+        raise HTTPException(status_code=429, detail="Zu viele Musikwünsche in kurzer Zeit. Bitte kurz warten.")
+    try:
+        p = _get_valid_party_pass(session, token)
+    except HTTPException:
+        _PARTY_TOKEN_FAIL_LIMITER.record(f"party_fail:{client_ip}")
+        raise
     pfid = int(getattr(p, "family_id", 1) or 1)
     tr = session.get(Track, payload.track_id)
     if not tr or int(getattr(tr, "family_id", 1) or 1) != pfid:
@@ -278,9 +298,17 @@ def guest_request_song(
 def guest_vote_song(
     token: str,
     item_id: int,
+    request: Request,
     session: Session = Depends(get_session),
 ):
-    p = _get_valid_party_pass(session, token)
+    client_ip = get_real_client_ip(request)
+    if not _PARTY_ACTION_LIMITER.check_and_record(f"party_act:{client_ip}"):
+        raise HTTPException(status_code=429, detail="Zu viele Stimmen in kurzer Zeit. Bitte kurz warten.")
+    try:
+        p = _get_valid_party_pass(session, token)
+    except HTTPException:
+        _PARTY_TOKEN_FAIL_LIMITER.record(f"party_fail:{client_ip}")
+        raise
     pfid = int(getattr(p, "family_id", 1) or 1)
     item = session.get(PartyQueueItem, item_id)
     if not item or int(getattr(item, "family_id", 1) or 1) != pfid:

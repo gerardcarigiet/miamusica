@@ -495,7 +495,18 @@ def start_fetch_artist_photos(
     fid = get_family_id(current_user)
     with _ARTIST_PHOTO_LOCK:
         if _ARTIST_PHOTO_JOB["running"]:
-            return {"status": "already_running", **_ARTIST_PHOTO_JOB}
+            if _ARTIST_PHOTO_JOB.get("family_id") == fid:
+                return {"status": "already_running", **_ARTIST_PHOTO_JOB}
+            return {
+                "status": "busy",
+                "running": False,
+                "total": 0,
+                "done": 0,
+                "fetched": 0,
+                "skipped": 0,
+                "current_artist": "",
+                "message": "Ein Foto-Scan läuft gerade. Bitte versuche es in einem Moment erneut.",
+            }
         _ARTIST_PHOTO_JOB["running"] = True
         _ARTIST_PHOTO_JOB["family_id"] = fid
 

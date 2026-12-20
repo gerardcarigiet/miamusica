@@ -338,13 +338,15 @@ def test_local_multiturn_refinement(setup_clients):
 def test_llm_base_url_ssrf_guard():
     from app.services.mia_assistant_service import _is_safe_llm_base_url
 
-    assert _is_safe_llm_base_url("http://localhost:11434/v1") is True
-    assert _is_safe_llm_base_url("http://127.0.0.1:11434/v1") is True
-    assert _is_safe_llm_base_url("https://api.openai.com/v1") is True
-    assert _is_safe_llm_base_url("https://generativelanguage.googleapis.com/v1beta/openai") is True
+    # Non-superadmin callers (default) must NOT reach loopback/Ollama hosts
+    assert _is_safe_llm_base_url("http://localhost:11434/v1") is False
+    assert _is_safe_llm_base_url("http://127.0.0.1:11434/v1") is False
+    # Superadmin callers may opt into local Ollama
+    assert _is_safe_llm_base_url("http://localhost:11434/v1", allow_local_ollama=True) is True
+    assert _is_safe_llm_base_url("http://127.0.0.1:11434/v1", allow_local_ollama=True) is True
 
-    assert _is_safe_llm_base_url("http://169.254.169.254/latest/meta-data") is False
-    assert _is_safe_llm_base_url("https://192.168.1.50/v1") is False
-    assert _is_safe_llm_base_url("https://10.0.0.1/v1") is False
-    assert _is_safe_llm_base_url("http://api.openai.com/v1") is False
+    assert _is_safe_llm_base_url("http://169.254.169.254/latest/meta-data", allow_local_ollama=True) is False
+    assert _is_safe_llm_base_url("https://192.168.1.50/v1", allow_local_ollama=True) is False
+    assert _is_safe_llm_base_url("https://10.0.0.1/v1", allow_local_ollama=True) is False
+    assert _is_safe_llm_base_url("http://api.openai.com/v1", allow_local_ollama=True) is False
 

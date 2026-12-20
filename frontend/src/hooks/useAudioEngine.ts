@@ -45,6 +45,47 @@ export function useAudioEngine() {
   // Track which trackId/url is currently loaded on active deck & preloaded for synchronous transitions
   const loadedSourceRef = useRef<{ trackId: number; url: string } | null>(null);
   const preloadedTrackRef = useRef<{ trackId: number; url: string } | null>(null);
+  const ownedBlobUrlsRef = useRef<Set<string>>(new Set());
+
+  const registerBlobUrl = (url: string | null | undefined) => {
+    if (url && url.startsWith('blob:')) {
+      ownedBlobUrlsRef.current.add(url);
+    }
+  };
+
+  const revokeUnusedBlobUrls = () => {
+    if (ownedBlobUrlsRef.current.size === 0) return;
+    const inUse = new Set<string>();
+    if (loadedSourceRef.current?.url?.startsWith('blob:')) inUse.add(loadedSourceRef.current.url);
+    if (preloadedTrackRef.current?.url?.startsWith('blob:')) inUse.add(preloadedTrackRef.current.url);
+    const srcA = deckARef.current?.getAttribute('src') || '';
+    const srcB = deckBRef.current?.getAttribute('src') || '';
+    if (srcA.startsWith('blob:')) inUse.add(srcA);
+    if (srcB.startsWith('blob:')) inUse.add(srcB);
+    for (const url of Array.from(ownedBlobUrlsRef.current)) {
+      if (!inUse.has(url)) {
+        try {
+          URL.revokeObjectURL(url);
+        } catch {
+          // ignore
+        }
+        ownedBlobUrlsRef.current.delete(url);
+      }
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      for (const url of Array.from(ownedBlobUrlsRef.current)) {
+        try {
+          URL.revokeObjectURL(url);
+        } catch {
+          // ignore
+        }
+      }
+      ownedBlobUrlsRef.current.clear();
+    };
+  }, []);
   const lastEndedTriggerRef = useRef<{ trackId: number; at: number } | null>(null);
 
   // Dual-deck Equal-Power crossfade & fallback fade-in animation refs (timer-based so background tabs keep fading)
@@ -86,6 +127,8 @@ export function useAudioEngine() {
 
   // Listen Together state
   const [togetherSession, setTogetherSession] = useState<ActiveTogetherState | null>(null);
+  const sendHostStateRef = useRef<(() => void) | null>(null);
+  const [activeDeckId, setActiveDeckId] = useState<'A' | 'B'>('A');
   const lastTimeSyncRef = useRef<number>(0);
 
   // Seamless network-drop / stalled / error auto-recovery refs
@@ -145,7 +188,7 @@ export function useAudioEngine() {
     } catch {
       // ignore CORS/init warnings on external radio streams
     }
-  }, [isPlaying, eqEnabled, eqBands, normalizeVolume, flightMode]);
+  }, [isPlaying, eqEnabled, eqBands, normalizeVolume, flightMode, activeDeckId]);
 
   // Handle click-to-seek requests from LyricsModal
   useEffect(() => {
@@ -481,11 +524,18 @@ export function useAudioEngine() {
     let cancelled = false;
     getOfflineAudioSource(nextTrack.id)
       .then((offlineUrl) => {
-        if (cancelled) return;
+        if (cancelled) {
+          if (offlineUrl && offlineUrl.startsWith('blob:')) {
+            try { URL.revokeObjectURL(offlineUrl); } catch { /* ignore */ }
+          }
+          return;
+        }
+        registerBlobUrl(offlineUrl);
         const resolved = offlineUrl || streamUrl;
         preloadedTrackRef.current = resolved ? { trackId: nextTrack.id, url: resolved } : null;
         setPreloadSrc(ios ? (offlineUrl || (allowNetworkPreload ? streamUrl : '')) : '');
         warmStandbyDeck(resolved, Boolean(offlineUrl) || (allowNetworkPreload && !ios), nextTrack);
+        revokeUnusedBlobUrls();
       })
       .catch(() => {
         if (cancelled) return;
@@ -511,6 +561,7 @@ export function useAudioEngine() {
           el.load();
         }
       }
+      revokeUnusedBlobUrls();
       return;
     }
 
@@ -548,10 +599,22 @@ export function useAudioEngine() {
 
     let isMounted = true;
     getOfflineAudioSource(currentTrack.id).then((blobUrl) => {
-      if (!isMounted) return;
+      if (!isMounted) {
+        if (blobUrl && blobUrl.startsWith('blob:')) {
+          try { URL.revokeObjectURL(blobUrl); } catch { /* ignore */ }
+        }
+        return;
+      }
       const latest = usePlayerStore.getState();
-      if (latest.currentTrack?.id !== currentTrack.id) return;
+      if (latest.currentTrack?.id !== currentTrack.id) {
+        if (blobUrl && blobUrl.startsWith('blob:')) {
+          try { URL.revokeObjectURL(blobUrl); } catch { /* ignore */ }
+        }
+        return;
+      }
+      registerBlobUrl(blobUrl);
       applyAudioSource(currentTrack.id, blobUrl || expectedStreamUrl, latest.isPlaying);
+      revokeUnusedBlobUrls();
     });
 
     return () => {
@@ -971,10 +1034,12 @@ export function useAudioEngine() {
     }, 15000);
 
     if (role === 'host') {
+      sendHostStateRef.current = sendHostState;
       sendHostState();
       const iv = setInterval(sendHostState, 2500);
       return () => {
         closed = true;
+        sendHostStateRef.current = null;
         clearInterval(iv);
         clearInterval(pingIv);
         window.removeEventListener('miamusica:device-latency-changed', onLatencyChange);
@@ -1027,6 +1092,7 @@ export function useAudioEngine() {
 
       return () => {
         closed = true;
+        sendHostStateRef.current = null;
         clearInterval(driftIv);
         clearInterval(pollIv);
         clearInterval(pingIv);
@@ -1041,7 +1107,14 @@ export function useAudioEngine() {
         }
       };
     }
-  }, [togetherSession?.code, togetherSession?.role, currentTrack?.id, isPlaying, flightMode]);
+  }, [togetherSession?.code, togetherSession?.role, flightMode]);
+
+  // Broadcast host track/play-state changes over the persistent Listen Together WS without reconnecting
+  useEffect(() => {
+    if (togetherSession?.role === 'host' && !flightMode) {
+      sendHostStateRef.current?.();
+    }
+  }, [togetherSession?.role, currentTrack?.id, isPlaying, flightMode]);
 
   // Live Now-Playing metadata polling for own 24/7 Custom Radio stations (virtual IDs 998000..998999)
   const activeCustomStationId = getCustomRadioStationId(currentTrack);
@@ -1105,7 +1178,7 @@ export function useAudioEngine() {
   // Setup MediaSession API for lockscreen controls
   useEffect(() => {
     if ('mediaSession' in navigator && currentTrack) {
-      const coverUrl = currentTrack.cover_path ? currentTrack.cover_path : '/placeholder-cover.png';
+      const coverUrl = currentTrack.cover_path ? currentTrack.cover_path : '/icon-512.png';
 
       navigator.mediaSession.metadata = new MediaMetadata({
         title: currentTrack.title,
@@ -1364,6 +1437,17 @@ export function useAudioEngine() {
         st.reportPlaybackEnded(true);
         activeDeckRef.current = standbyId;
         audioRef.current = incomingDeck;
+        setActiveDeckId(standbyId);
+        if (!flightMode && (st.eqEnabled || st.normalizeVolume)) {
+          try {
+            ensureAudioGraph(incomingDeck, st.eqEnabled, st.eqBands, st.normalizeVolume);
+            if (incomingDeck.__audioContext && incomingDeck.__audioContext.state === 'suspended') {
+              incomingDeck.__audioContext.resume().catch(() => {});
+            }
+          } catch {
+            // ignore
+          }
+        }
         loadedSourceRef.current = { trackId: nextTrack.id, url: nextUrl };
         setAudioSrc(nextUrl);
         playNext();

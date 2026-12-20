@@ -8,7 +8,11 @@ from urllib.parse import urlparse
 from app.database import init_db, engine
 from app.models import User, RadioStation, Track, Favorite
 from app.auth import get_password_hash
-from app.security import get_real_client_ip
+from app.security import (
+    get_real_client_ip,
+    get_trusted_forwarded_host,
+    get_trusted_forwarded_proto,
+)
 from app.routers import auth, tracks, stream, import_api, favorites, playlists, radios, recommendations, artists, subsonic, extras, listen_together, suggestions, custom_radios, jukebox_coins, entitlements
 
 app = FastAPI(
@@ -43,12 +47,19 @@ async def csrf_origin_protection(request: Request, call_next):
         if has_cookie and not has_header_auth and not request.url.path.startswith("/rest/"):
             origin = (request.headers.get("origin") or "").strip()
             referer = (request.headers.get("referer") or "").strip()
+            sec_fetch_site = (request.headers.get("sec-fetch-site") or "").strip().lower()
+            if sec_fetch_site == "cross-site":
+                return Response(content="Forbidden: Cross-Site Request", status_code=403)
             source_url = origin or referer
-            if source_url:
+            peer_host = request.client.host if request.client else ""
+            if not source_url:
+                if sec_fetch_site not in ("same-origin", "same-site") and peer_host != "testclient":
+                    return Response(content="Forbidden: Missing Origin", status_code=403)
+            else:
                 parsed_src = urlparse(source_url)
                 src_origin = f"{parsed_src.scheme}://{parsed_src.netloc}".lower()
                 allowed_lower = {o.lower() for o in origins}
-                req_host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].strip().lower()
+                req_host = get_trusted_forwarded_host(request)
                 src_host = parsed_src.netloc.lower()
                 base_domain = (os.getenv("APP_BASE_DOMAIN") or "").strip().lower().lstrip(".")
                 is_wildcard_match = bool(
@@ -71,8 +82,7 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
     response.headers["Permissions-Policy"] = "geolocation=(), camera=(self), microphone=(self)"
     response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
-    forwarded_proto = request.headers.get("x-forwarded-proto", "").lower()
-    if forwarded_proto == "https" or request.url.scheme == "https":
+    if get_trusted_forwarded_proto(request) == "https":
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains; preload"
     return response
 

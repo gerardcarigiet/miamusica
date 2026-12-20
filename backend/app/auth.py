@@ -91,6 +91,10 @@ def get_current_user(request: Request, session: Session = Depends(get_session)) 
     user = session.exec(statement).first()
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    token_tv = payload.get("tv", 0)
+    user_tv = int(getattr(user, "token_version", 0) or 0)
+    if token_tv != user_tv:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session expired")
     return user
 
 def require_admin(current_user: User = Depends(get_current_user)) -> User:

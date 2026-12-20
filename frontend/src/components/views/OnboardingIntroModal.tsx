@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useEscapeClose } from '@/hooks/useEscapeClose';
 import {
   Disc3,
   Users,
@@ -146,6 +147,13 @@ export default function OnboardingIntroModal({
   const [step, setStep] = useState(0);
   const [viewedPlatform, setViewedPlatform] = useState<PlatformKind>(detectedPlatform);
 
+  const handleFinish = () => {
+    setStep(0);
+    onClose();
+  };
+
+  useEscapeClose(open, handleFinish);
+
   useEffect(() => {
     if (open) {
       setViewedPlatform(detectedPlatform);
@@ -164,21 +172,21 @@ export default function OnboardingIntroModal({
   const cardBorder = isPlatformStep ? activePlatformInfo.border : coreStep!.border;
   const Icon = isPlatformStep ? activePlatformInfo.icon : coreStep!.icon;
 
-  const handleFinish = () => {
-    setStep(0);
-    onClose();
-  };
-
   return (
-    <div className="fixed inset-0 z-[230] flex items-center justify-center p-3.5 sm:p-4 bg-black/85 backdrop-blur-xl font-sans sm:font-mono">
+    <div
+      className="fixed inset-0 z-[230] flex items-center justify-center p-3.5 sm:p-4 bg-black/85 backdrop-blur-xl font-sans sm:font-mono"
+      onClick={handleFinish}
+    >
       <div
         className={`w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[#0e071b]/95 border ${cardBorder} rounded-3xl p-5 sm:p-6 space-y-4 sm:space-y-5 shadow-2xl relative`}
+        onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={handleFinish}
           className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/70 transition"
           title="Intro überspringen"
+          aria-label="Intro schliessen"
         >
           <X className="w-4 h-4" />
         </button>

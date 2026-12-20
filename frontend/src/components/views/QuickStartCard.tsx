@@ -40,7 +40,7 @@ export default function QuickStartCard({
             onClick={onOpenIntro}
             className="text-[11px] font-bold text-pink-300 hover:text-pink-200 underline underline-offset-2 transition"
           >
-            3-Schritt-Intro
+            5-Schritt-Intro
           </button>
           <button
             type="button"

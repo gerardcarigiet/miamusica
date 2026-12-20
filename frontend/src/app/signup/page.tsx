@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useAuthStore } from '@/store/useAuthStore';
+import { useAuthStore, persistTokenIfNative } from '@/store/useAuthStore';
 
 function toSlug(raw: string): string {
   return raw
@@ -79,18 +79,21 @@ export default function SignupPage() {
         },
         { withCredentials: true }
       );
-      if (res.data?.token && typeof window !== 'undefined') {
-        localStorage.setItem('miamusica_token', res.data.token);
-      }
+      persistTokenIfNative(res.data?.token);
       const workspaceUrl: string | undefined = res.data?.workspace_url;
       if (workspaceUrl && typeof window !== 'undefined') {
         try {
-          const targetHost = new URL(workspaceUrl).host;
+          const parsedTarget = new URL(workspaceUrl);
+          const isSafeProto = parsedTarget.protocol === 'https:' || parsedTarget.protocol === 'http:';
+          const targetHost = parsedTarget.host;
           const onBaseDomain =
             baseDomain &&
             (window.location.host === baseDomain || window.location.host.endsWith(`.${baseDomain}`));
-          if (targetHost && targetHost !== window.location.host && onBaseDomain) {
-            window.location.href = `${workspaceUrl}/`;
+          const targetInBaseDomain =
+            baseDomain &&
+            (targetHost === baseDomain || targetHost.endsWith(`.${baseDomain}`));
+          if (isSafeProto && targetHost && targetInBaseDomain && targetHost !== window.location.host && onBaseDomain) {
+            window.location.href = `${parsedTarget.origin}/`;
             return;
           }
         } catch {

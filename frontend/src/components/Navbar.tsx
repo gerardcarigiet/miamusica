@@ -460,6 +460,7 @@ export default function Navbar() {
                   onClick={() => logout()}
                   className="p-1.5 text-slate-400 hover:text-pink-400 transition rounded-lg hover:bg-slate-800"
                   title="Abmelden"
+                  aria-label="Abmelden"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
@@ -518,7 +519,7 @@ export default function Navbar() {
                 href="/login"
                 className="px-3 py-1.5 rounded-xl bg-pink-600 text-white text-xs font-sans font-semibold"
               >
-                Login
+                Anmelden
               </Link>
             )}
           </div>
@@ -526,7 +527,10 @@ export default function Navbar() {
       </header>
 
       {/* Mobile Bottom Tab Bar (True OLED Black, Minimal 3-Tab Listening Standard) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 min-h-[3.5rem] pb-[env(safe-area-inset-bottom)] bg-black/95 backdrop-blur-lg border-t border-white/10 z-50 grid grid-cols-3 px-3 font-sans">
+      <nav
+        aria-label="Hauptnavigation"
+        className="md:hidden fixed bottom-0 left-0 right-0 min-h-[3.5rem] pb-[env(safe-area-inset-bottom)] bg-black/95 backdrop-blur-lg border-t border-white/10 z-50 grid grid-cols-3 px-3 font-sans"
+      >
         <button
           onClick={() => handleNavSection('discover')}
           className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition ${
@@ -589,6 +593,11 @@ export default function Navbar() {
           setShowProfileModal(false);
           closeProfileModal();
           router.push('/import');
+        }}
+        onOpenBilling={() => {
+          setShowProfileModal(false);
+          closeProfileModal();
+          setShowBillingModal(true);
         }}
       />
       <FeatureSuggestionsModal

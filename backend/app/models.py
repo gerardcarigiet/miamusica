@@ -39,6 +39,7 @@ class User(SQLModel, table=True):
     family_cloud: bool = Field(default=False)
     data_saver: bool = Field(default=False)
     audio_prefs_json: str = Field(default="{}")
+    token_version: int = Field(default=0)
     created_at: Optional[datetime] = Field(default_factory=utcnow)
 
 class Track(SQLModel, table=True):

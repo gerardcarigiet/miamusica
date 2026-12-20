@@ -929,7 +929,7 @@ export default function PlaylistsView({
 
       {renameModalPlaylist && (
         <div
-          className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[120] p-4"
           onClick={() => {
             if (!renameSaving) {
               setRenameModalPlaylist(null);
@@ -994,15 +994,26 @@ export default function PlaylistsView({
       )}
 
       {showPlaylistModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-[#0e071b] border border-pink-500/40 rounded-2xl p-5 w-full max-w-sm space-y-3 shadow-2xl">
+        <div
+          className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[120] p-4"
+          onClick={() => setShowPlaylistModal(false)}
+        >
+          <div
+            className="bg-[#0e071b] border border-pink-500/40 rounded-2xl p-5 w-full max-w-sm space-y-3 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h3 className="text-sm font-bold text-cyan-300">Neue Playlist</h3>
             <form onSubmit={onCreatePlaylist} className="space-y-3">
               <input
                 type="text"
                 placeholder="Name..."
+                aria-label="Name der neuen Playlist"
                 value={newPlaylistName}
                 onChange={(e) => setNewPlaylistName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setShowPlaylistModal(false);
+                }}
+                autoFocus
                 className="w-full bg-[#0a0512] border border-pink-500/30 rounded-xl px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-cyan-400 transition"
                 required
               />

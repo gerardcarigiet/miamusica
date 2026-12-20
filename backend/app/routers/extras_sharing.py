@@ -11,13 +11,16 @@ import requests
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Query, status
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Query, Request, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlmodel import Session, select
 from app.database import get_session, engine, AUDIO_DIR, COVERS_DIR, BACKUPS_DIR, DB_PATH
 from app.models import Track, User, PlayEvent, PartyQueueItem, ImportJob, TrackMemory, FamilyTip, FeatureEvent, AppSetting, GlobalTrendPulse, GuestPartyPass, ShareLink, Playlist, PlaylistItem, TrackDislike, TrackLike, Favorite
 from app.auth import get_current_user
+from app.security import SlidingWindowRateLimiter, get_real_client_ip
+
+_SHARE_TOKEN_FAIL_LIMITER = SlidingWindowRateLimiter(max_attempts=20, window_seconds=300)
 from app.services.cd_ripper import get_available_encoders
 from app.services.storage_service import storage_backend
 from app.services.plan_service import get_user_plan_status, ALLOWED_FEATURE_EVENT_KEYS, require_feature
@@ -123,8 +126,15 @@ def create_share_link(
 
 
 @router.get("/share/{token}")
-def get_public_share_info(token: str, session: Session = Depends(get_session)):
-    link = _get_valid_share_link(session, token)
+def get_public_share_info(token: str, request: Request, session: Session = Depends(get_session)):
+    client_ip = get_real_client_ip(request)
+    if _SHARE_TOKEN_FAIL_LIMITER.is_limited(f"share_fail:{client_ip}"):
+        raise HTTPException(status_code=429, detail="Zu viele Anfragen. Bitte später erneut versuchen.")
+    try:
+        link = _get_valid_share_link(session, token)
+    except HTTPException:
+        _SHARE_TOKEN_FAIL_LIMITER.record(f"share_fail:{client_ip}")
+        raise
     title, tracks = _get_shared_tracks(session, link)
     return {
         "kind": link.kind,

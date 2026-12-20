@@ -145,7 +145,12 @@ def _authenticate_websocket(websocket: WebSocket, db: Session) -> Optional[User]
             return None
     except jwt.PyJWTError:
         return None
-    return db.exec(select(User).where(User.username == username)).first()
+    user = db.exec(select(User).where(User.username == username)).first()
+    if not user:
+        return None
+    if payload.get("tv", 0) != int(getattr(user, "token_version", 0) or 0):
+        return None
+    return user
 
 
 @router.websocket("/ws/{code}")

@@ -12,6 +12,7 @@
         Permissions-Policy "geolocation=(), camera=(self), microphone=(self)"
         X-Robots-Tag "noindex, nofollow, noarchive"
         Cross-Origin-Opener-Policy "same-origin"
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
     }
 
     # Erlaubt Uploads bis 250 MB

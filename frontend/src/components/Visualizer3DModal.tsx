@@ -56,6 +56,8 @@ export default function Visualizer3DModal({ isOpen, onClose, audioRef }: Visuali
   } = usePlayerStore();
 
   const { getAudioData } = useAudioAnalyzer(audioRef, isPlaying);
+  const getAudioDataRef = useRef(getAudioData);
+  getAudioDataRef.current = getAudioData;
 
   const effectivePreset = preset === 'auto' ? getPresetForGenre(currentTrack?.genre) : preset;
 
@@ -441,7 +443,7 @@ export default function Visualizer3DModal({ isOpen, onClose, audioRef }: Visuali
       const elapsedTime = clock.getElapsedTime();
 
       // Fetch live audio data
-      const audioBands = getAudioData();
+      const audioBands = getAudioDataRef.current();
       const { bass, mid, treble, overall, frequencyData } = audioBands;
 
       // Visibility based on effectivePreset
@@ -589,9 +591,21 @@ export default function Visualizer3DModal({ isOpen, onClose, audioRef }: Visuali
     return () => {
       cancelAnimationFrame(animationFrameId);
       window.removeEventListener('resize', handleResize);
+      scene.traverse((obj: any) => {
+        if (obj.geometry && typeof obj.geometry.dispose === 'function') {
+          obj.geometry.dispose();
+        }
+        if (obj.material) {
+          if (Array.isArray(obj.material)) {
+            obj.material.forEach((m: any) => m?.dispose?.());
+          } else if (typeof obj.material.dispose === 'function') {
+            obj.material.dispose();
+          }
+        }
+      });
       renderer.dispose();
     };
-  }, [isOpen, effectivePreset, getAudioData]);
+  }, [isOpen, effectivePreset]);
 
   if (!isOpen) return null;
 

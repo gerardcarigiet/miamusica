@@ -125,7 +125,7 @@ export function useAudioAnalyzer(audioRef: React.RefObject<HTMLAudioElement | nu
         ensureAudioGraph(audio, eqEnabled, eqBands, normalizeVolume);
 
         if (audio.__audioContext && audio.__audioContext.state === 'suspended' && isPlaying) {
-          audio.__audioContext.resume();
+          audio.__audioContext.resume().catch(() => {});
         }
 
         analyserRef.current = audio.__analyserNode || null;
@@ -150,6 +150,13 @@ export function useAudioAnalyzer(audioRef: React.RefObject<HTMLAudioElement | nu
 
     if (!isPlaying) {
       return { bass: 0, mid: 0, treble: 0, overall: 0, frequencyData: fallbackArray };
+    }
+
+    // Re-bind analyser seamlessly if dual-deck crossfade switched audioRef.current to the other deck
+    const activeAudio = audioRef.current;
+    if (activeAudio && activeAudio.__analyserNode && analyserRef.current !== activeAudio.__analyserNode) {
+      analyserRef.current = activeAudio.__analyserNode;
+      dataArrayRef.current = new Uint8Array(activeAudio.__analyserNode.frequencyBinCount) as Uint8Array<ArrayBuffer>;
     }
 
     if (analyserRef.current && dataArrayRef.current) {

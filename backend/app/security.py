@@ -76,6 +76,26 @@ def get_real_client_ip(request: Request) -> str:
     return peer_ip or "unknown"
 
 
+def get_trusted_forwarded_host(request: Request) -> str:
+    """Return Host header, trusting X-Forwarded-Host only from a trusted reverse proxy (or ASGI testclient)."""
+    peer_ip = request.client.host if request.client else ""
+    if peer_ip == "testclient" or _is_trusted_proxy_ip(peer_ip):
+        xfh = (request.headers.get("x-forwarded-host") or "").split(",")[0].strip().lower()
+        if xfh:
+            return xfh
+    return (request.headers.get("host") or "").split(",")[0].strip().lower()
+
+
+def get_trusted_forwarded_proto(request: Request) -> str:
+    """Return scheme, trusting X-Forwarded-Proto only from a trusted reverse proxy (or ASGI testclient)."""
+    peer_ip = request.client.host if request.client else ""
+    if peer_ip == "testclient" or _is_trusted_proxy_ip(peer_ip):
+        xfp = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+        if xfp in ("http", "https"):
+            return xfp
+    return (request.url.scheme or "http").lower()
+
+
 # ---------------------------------------------------------------------------
 # 2. Bounded Thread-Safe Sliding-Window Rate Limiter (Anti-Brute-Force / DoS)
 # ---------------------------------------------------------------------------

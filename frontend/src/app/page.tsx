@@ -114,6 +114,7 @@ export default function Dashboard() {
     return false;
   });
   const [tracks, setTracks] = useState<Track[]>([]);
+  const [tracksError, setTracksError] = useState<string | null>(null);
   const [allLibraryTracks, setAllLibraryTracks] = useState<Track[]>([]);
   const [favorites, setFavorites] = useState<number[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
@@ -626,6 +627,7 @@ export default function Dashboard() {
   const fetchTracks = async (query = '') => {
     try {
       setLoading(true);
+      setTracksError(null);
       const res = await axios.get(`/api/tracks${query ? `?q=${encodeURIComponent(query)}` : ''}`, {
         withCredentials: true,
       });
@@ -635,6 +637,7 @@ export default function Dashboard() {
       }
     } catch (err) {
       console.error('Failed to fetch tracks:', err);
+      setTracksError('Die Mediathek konnte gerade nicht geladen werden. Bitte prüfe deine Verbindung.');
     } finally {
       setLoading(false);
     }
@@ -1624,7 +1627,18 @@ export default function Dashboard() {
       {/* SECTION: DISCOVER HOME */}
       {section === 'discover' && (
         <div className="space-y-4 sm:space-y-5 font-sans sm:font-mono">
-          {!loading && tracks.length === 0 && (
+          {!loading && tracksError && tracks.length === 0 ? (
+            <div className="scratchy-glass-card rounded-2xl p-6 text-center space-y-3 border border-rose-500/40">
+              <p className="text-sm font-bold text-rose-200">{tracksError}</p>
+              <button
+                type="button"
+                onClick={() => fetchTracks(searchQuery)}
+                className="px-4 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-xs font-bold transition"
+              >
+                Erneut versuchen
+              </button>
+            </div>
+          ) : !loading && tracks.length === 0 && (
             <EmptyLibraryOnboarding
               username={user?.username}
               onOpenRadio={() => setSection('radio')}
@@ -1647,7 +1661,11 @@ export default function Dashboard() {
               onDismiss={dismissQuickStart}
               onOpenIntro={() => setShowIntroModal(true)}
               onGoToImport={() => router.push('/import')}
-              onCreatePlaylist={() => setShowPlaylistModal(true)}
+              onCreatePlaylist={() => {
+                setSection('library');
+                setLibrarySubTab('playlists');
+                setShowPlaylistModal(true);
+              }}
               onOpenJukebox={() => setShowJukebox(true)}
             />
           )}
@@ -2082,6 +2100,7 @@ export default function Dashboard() {
                 ref={searchInputRef}
                 type="text"
                 placeholder="Titel, Künstler oder Album suchen..."
+                aria-label="Mediathek durchsuchen"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full bg-white/[0.06] sm:bg-[#0a0512]/90 border border-white/10 sm:border-pink-500/35 rounded-xl pl-9 pr-8 py-2 text-xs font-sans sm:font-mono text-slate-100 placeholder-slate-400 sm:placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition"
@@ -2090,6 +2109,8 @@ export default function Dashboard() {
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
+                  aria-label="Suche leeren"
+                  title="Suche leeren"
                   className="absolute right-2.5 top-2.5 text-slate-400 hover:text-pink-400 transition"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -2418,6 +2439,17 @@ export default function Dashboard() {
           {loading ? (
             <div className="flex justify-center py-12">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-500"></div>
+            </div>
+          ) : tracksError && tracks.length === 0 ? (
+            <div className="text-center py-12 scratchy-glass-card rounded-2xl space-y-3 border border-rose-500/40">
+              <p className="text-rose-200 font-mono font-bold text-xs">{tracksError}</p>
+              <button
+                type="button"
+                onClick={() => fetchTracks(searchQuery)}
+                className="px-4 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-xs font-bold transition"
+              >
+                Erneut versuchen
+              </button>
             </div>
           ) : tracks.length === 0 && !searchQuery ? (
             <EmptyLibraryOnboarding

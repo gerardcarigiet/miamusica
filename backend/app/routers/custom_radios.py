@@ -368,6 +368,11 @@ def delete_custom_radio(
     return {"ok": True}
 
 
+from app.security import SlidingWindowRateLimiter, get_real_client_ip
+
+_RADIO_TOKEN_FAIL_LIMITER = SlidingWindowRateLimiter(max_attempts=25, window_seconds=300)
+
+
 @router.get("/{station_id}/now-playing")
 def get_station_now_playing(
     station_id: int,
@@ -375,14 +380,19 @@ def get_station_now_playing(
     token: Optional[str] = Query(default=None),
     session: Session = Depends(get_session),
 ):
+    client_ip = get_real_client_ip(request)
+    if _RADIO_TOKEN_FAIL_LIMITER.is_limited(f"radio_fail:{client_ip}"):
+        raise HTTPException(status_code=429, detail="Zu viele Anfragen. Bitte später erneut versuchen.")
     station = session.get(CustomRadioStation, station_id)
     if not station:
+        _RADIO_TOKEN_FAIL_LIMITER.record(f"radio_fail:{client_ip}")
         raise HTTPException(status_code=404, detail="Sender nicht gefunden.")
 
     token_ok = bool(token and secrets.compare_digest(token, station.stream_token))
     if not token_ok:
         opt_user = _try_optional_user(request, session)
         if not opt_user:
+            _RADIO_TOKEN_FAIL_LIMITER.record(f"radio_fail:{client_ip}")
             raise HTTPException(status_code=401, detail="Nicht autorisiert.")
         if int(getattr(station, "family_id", 1) or 1) != get_family_id(opt_user):
             raise HTTPException(status_code=404, detail="Sender nicht gefunden.")

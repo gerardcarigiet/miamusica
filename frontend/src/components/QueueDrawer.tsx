@@ -151,6 +151,7 @@ export default function QueueDrawer({ isOpen, onClose }: QueueDrawerProps) {
           </div>
           <button
             onClick={onClose}
+            aria-label="Warteschlange schliessen"
             className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition"
           >
             <X className="w-5 h-5" />

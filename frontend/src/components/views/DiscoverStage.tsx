@@ -1,0 +1,1130 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Disc,
+  Disc3,
+  Heart,
+  LayoutGrid,
+  Music,
+  Pause,
+  Play,
+  RefreshCw,
+  SkipBack,
+  SkipForward,
+  Sparkles,
+  Tv2,
+} from 'lucide-react';
+import { Track } from '@/types';
+
+export type DiscoverViewMode = 'spotlight' | 'coverflow' | 'bento' | 'minidisc' | 'cassette';
+
+export interface DiscoverFeedItem {
+  track: Track;
+  badge: string;
+}
+
+interface DiscoverStageProps {
+  items: DiscoverFeedItem[];
+  heading: string;
+  subtitle?: string;
+  currentTrackId?: number | null;
+  isPlaying: boolean;
+  favoritesSet: Set<number>;
+  refreshing?: boolean;
+  isMixSelected?: boolean;
+  onPlayTrack: (track: Track, queue: Track[]) => void;
+  onTogglePlay: () => void;
+  onToggleFavorite: (trackId: number) => void;
+  onRefresh: () => void;
+  onClearMix?: () => void;
+  onOpenLibrary?: () => void;
+  totalTrackCount?: number;
+}
+
+const VIEW_STORAGE_KEY = 'miamusica_discover_view_v1';
+
+function normalizeCoverUrl(coverPath?: string | null, thumb = false): string | null {
+  if (!coverPath) return null;
+  const base =
+    coverPath.startsWith('/api/covers/') || coverPath.startsWith('http')
+      ? coverPath
+      : `/api/covers/${coverPath}`;
+  if (!thumb) return base;
+  return `${base}${base.includes('?') ? '&' : '?'}thumb=1`;
+}
+
+export default function DiscoverStage({
+  items,
+  heading,
+  subtitle,
+  currentTrackId,
+  isPlaying,
+  favoritesSet,
+  refreshing = false,
+  isMixSelected = false,
+  onPlayTrack,
+  onTogglePlay,
+  onToggleFavorite,
+  onRefresh,
+  onClearMix,
+  onOpenLibrary,
+  totalTrackCount,
+}: DiscoverStageProps) {
+  const [viewMode, setViewMode] = useState<DiscoverViewMode>('spotlight');
+  const [activeIdx, setActiveIdx] = useState<number>(0);
+  const swipeStartXRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const saved = localStorage.getItem(VIEW_STORAGE_KEY);
+    if (
+      saved === 'spotlight' ||
+      saved === 'coverflow' ||
+      saved === 'bento' ||
+      saved === 'minidisc' ||
+      saved === 'cassette'
+    ) {
+      setViewMode(saved);
+    }
+  }, []);
+
+  useEffect(() => {
+    setActiveIdx(0);
+  }, [items.length, heading]);
+
+  const selectViewMode = (mode: DiscoverViewMode) => {
+    setViewMode(mode);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(VIEW_STORAGE_KEY, mode);
+    }
+  };
+
+  if (!items || items.length === 0) return null;
+
+  const safeIdx = Math.min(activeIdx, items.length - 1);
+  const allTracks = items.map((i) => i.track);
+  const featured = items[safeIdx];
+  const featuredTrack = featured.track;
+  const featuredCover = normalizeCoverUrl(featuredTrack.cover_path, false);
+  const isFeaturedCurrent = currentTrackId === featuredTrack.id;
+  const isFeaturedPlaying = isFeaturedCurrent && isPlaying;
+  const isFeaturedFav = favoritesSet.has(featuredTrack.id);
+
+  const handlePlayItem = (track: Track) => {
+    if (currentTrackId === track.id) {
+      onTogglePlay();
+      return;
+    }
+    const idx = allTracks.findIndex((t) => t.id === track.id);
+    const orderedQueue =
+      idx > 0 ? [track, ...allTracks.slice(idx + 1), ...allTracks.slice(0, idx)] : allTracks;
+    onPlayTrack(track, orderedQueue);
+  };
+
+  const stepActive = (delta: number) => {
+    setActiveIdx((prev) => (prev + delta + items.length) % items.length);
+  };
+
+  return (
+    <div className="space-y-3.5">
+      {/* Stage Header + View Mode Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+        <div className="min-w-0">
+          <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-purple-200 to-pink-300 truncate">
+            {heading}
+          </h2>
+          {subtitle && (
+            <p className="text-[11px] text-slate-400 truncate mt-0.5">{subtitle}</p>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {/* 3 Visual Modes Switcher */}
+          <div
+            className="inline-flex items-center p-0.5 rounded-xl bg-white/[0.05] border border-white/10 text-[11px]"
+            role="tablist"
+            aria-label="Entdecken-Ansicht wählen"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'spotlight'}
+              onClick={() => selectViewMode('spotlight')}
+              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+                viewMode === 'spotlight'
+                  ? 'bg-gradient-to-r from-pink-600/80 to-purple-600/80 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title="Cinema-Spotlight & Cover-Regal"
+            >
+              <Tv2 className="w-3 h-3" />
+              <span className="hidden sm:inline">Spotlight</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'coverflow'}
+              onClick={() => selectViewMode('coverflow')}
+              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+                viewMode === 'coverflow'
+                  ? 'bg-gradient-to-r from-cyan-600/80 to-purple-600/80 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title="3D Cover-Flow / Plattenkiste"
+            >
+              <Disc3 className="w-3 h-3" />
+              <span className="hidden sm:inline">Cover-Flow</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'bento'}
+              onClick={() => selectViewMode('bento')}
+              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+                viewMode === 'bento'
+                  ? 'bg-gradient-to-r from-amber-500/80 to-pink-600/80 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title="Bento-Magazin-Grid"
+            >
+              <LayoutGrid className="w-3 h-3" />
+              <span className="hidden sm:inline">Bento</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'minidisc'}
+              onClick={() => selectViewMode('minidisc')}
+              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+                viewMode === 'minidisc'
+                  ? 'bg-gradient-to-r from-sky-500/85 to-indigo-600/85 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title="MiniDisc Hi-MD Deck (90er/2000er)"
+            >
+              <Disc className="w-3 h-3" />
+              <span className="hidden sm:inline">MiniDisc</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'cassette'}
+              onClick={() => selectViewMode('cassette')}
+              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+                viewMode === 'cassette'
+                  ? 'bg-gradient-to-r from-amber-600/85 to-rose-600/85 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title="Kassetten-Deck (Walkman / Chrome SA-90)"
+            >
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="2" />
+                <circle cx="8" cy="12" r="2" />
+                <circle cx="16" cy="12" r="2" />
+                <path d="M8 14h8" />
+              </svg>
+              <span className="hidden sm:inline">Kassette</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={refreshing}
+            className="px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/40 text-cyan-300 text-[11px] font-bold flex items-center gap-1 disabled:opacity-50 transition"
+            title="Neue Überraschungs-Auswahl würfeln"
+          >
+            <RefreshCw className={`w-3 h-3 ${refreshing ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Neu entdecken</span>
+          </button>
+
+          {isMixSelected && onClearMix ? (
+            <button
+              type="button"
+              onClick={onClearMix}
+              className="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white text-[11px] font-semibold transition"
+            >
+              ✕ Mix schliessen
+            </button>
+          ) : (
+            onOpenLibrary && (
+              <button
+                type="button"
+                onClick={onOpenLibrary}
+                className="text-xs sm:text-[11px] font-semibold text-pink-300 hover:text-cyan-300 transition px-1"
+              >
+                Mediathek{typeof totalTrackCount === 'number' ? ` (${totalTrackCount})` : ''} →
+              </button>
+            )
+          )}
+        </div>
+      </div>
+
+      {/* ===================================================================== */}
+      {/* VIEW 1: CINEMA-SPOTLIGHT + COVER-REGAL                                */}
+      {/* ===================================================================== */}
+      {viewMode === 'spotlight' && (
+        <div className="space-y-4">
+          {/* Hero Spotlight Card */}
+          <div className="relative rounded-3xl overflow-hidden border border-pink-500/35 bg-[#0d0719] shadow-[0_18px_50px_rgba(0,0,0,0.55)]">
+            {/* Ambient blurred cover backdrop */}
+            {featuredCover && (
+              <div
+                className="absolute inset-0 bg-cover bg-center scale-110 blur-3xl opacity-35 pointer-events-none transition-all duration-700"
+                style={{ backgroundImage: `url(${featuredCover})` }}
+              />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-r from-[#090412]/95 via-[#0e071b]/80 to-[#081322]/85 pointer-events-none" />
+
+            <div className="relative z-10 p-4 sm:p-6 flex flex-col sm:flex-row items-center gap-5 sm:gap-7">
+              {/* Large Cover + Peeking Vinyl Record */}
+              <div className="relative flex-shrink-0 group">
+                {/* Vinyl disc peeking out on the right */}
+                <div
+                  className={`hidden sm:flex absolute top-2 -right-7 w-36 h-36 rounded-full vinyl-grooves border border-white/15 shadow-2xl items-center justify-center transition-transform duration-700 ${
+                    isFeaturedPlaying ? 'animate-spin' : 'group-hover:translate-x-2'
+                  }`}
+                  style={isFeaturedPlaying ? { animationDuration: '9s' } : undefined}
+                >
+                  <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-pink-600 via-purple-600 to-cyan-400 border-2 border-black/70 flex items-center justify-center">
+                    <div className="w-2.5 h-2.5 rounded-full bg-[#0a0512]" />
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handlePlayItem(featuredTrack)}
+                  className="relative w-40 h-40 sm:w-44 sm:h-44 rounded-2xl overflow-hidden border border-white/20 shadow-[0_12px_35px_rgba(255,0,127,0.28)] group-hover:scale-[1.02] transition-transform block"
+                  aria-label={`${featuredTrack.title} abspielen`}
+                >
+                  {featuredCover ? (
+                    <img
+                      src={featuredCover}
+                      alt={featuredTrack.title}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-pink-900/60 via-purple-950 to-cyan-950 flex items-center justify-center">
+                      <Music className="w-12 h-12 text-pink-300/80" />
+                    </div>
+                  )}
+                  <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                    <span className="w-12 h-12 rounded-full bg-gradient-to-r from-pink-500 to-cyan-400 text-slate-950 flex items-center justify-center shadow-xl">
+                      {isFeaturedPlaying ? (
+                        <Pause className="w-5 h-5 fill-current" />
+                      ) : (
+                        <Play className="w-5 h-5 fill-current ml-0.5" />
+                      )}
+                    </span>
+                  </div>
+                </button>
+              </div>
+
+              {/* Track Info & Actions */}
+              <div className="flex-1 min-w-0 text-center sm:text-left sm:pl-4 space-y-2.5">
+                <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-pink-500/20 border border-pink-400/50 text-pink-200">
+                    {featured.badge}
+                  </span>
+                  {featuredTrack.mood_label && (
+                    <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-500/15 border border-cyan-400/35 text-cyan-200">
+                      {featuredTrack.mood_label}
+                    </span>
+                  )}
+                  {featuredTrack.bpm && (
+                    <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/5 border border-white/10 text-slate-300">
+                      {Math.round(featuredTrack.bpm)} BPM
+                    </span>
+                  )}
+                  {featuredTrack.release_year && (
+                    <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/5 border border-white/10 text-slate-300">
+                      {featuredTrack.release_year}
+                    </span>
+                  )}
+                </div>
+
+                <div>
+                  <h3 className="text-lg sm:text-2xl font-black text-white leading-tight line-clamp-2">
+                    {featuredTrack.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-cyan-300/90 font-semibold truncate mt-0.5">
+                    {featuredTrack.artist}
+                    {featuredTrack.album ? ` · ${featuredTrack.album}` : ''}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap pt-1">
+                  <button
+                    type="button"
+                    onClick={() => handlePlayItem(featuredTrack)}
+                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-pink-600 via-purple-600 to-cyan-500 hover:from-pink-500 hover:to-cyan-400 text-white text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_20px_rgba(255,0,127,0.35)] transition active:scale-95"
+                  >
+                    {isFeaturedPlaying ? (
+                      <>
+                        <Pause className="w-3.5 h-3.5 fill-current" />
+                        <span>Pausieren</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                        <span>Jetzt spielen</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onToggleFavorite(featuredTrack.id)}
+                    className={`p-2 rounded-xl border transition ${
+                      isFeaturedFav
+                        ? 'bg-pink-500/25 border-pink-400/70 text-pink-300'
+                        : 'bg-white/5 border-white/15 text-slate-300 hover:text-pink-300 hover:border-pink-400/50'
+                    }`}
+                    title={isFeaturedFav ? 'Aus Favoriten entfernen' : 'Als Favorit speichern'}
+                    aria-label={isFeaturedFav ? 'Aus Favoriten entfernen' : 'Als Favorit speichern'}
+                  >
+                    <Heart className={`w-4 h-4 ${isFeaturedFav ? 'fill-current' : ''}`} />
+                  </button>
+
+                  {items.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => stepActive(1)}
+                      className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 text-xs font-bold flex items-center gap-1 transition"
+                    >
+                      <span>Nächster Tipp</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Horizontal Cover Shelf underneath Spotlight */}
+          {items.length > 1 && (
+            <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-thin">
+              {items.map((item, idx) => {
+                const tr = item.track;
+                const cov = normalizeCoverUrl(tr.cover_path, true);
+                const isSelected = idx === safeIdx;
+                const isCur = currentTrackId === tr.id;
+                return (
+                  <div
+                    key={`${tr.id}-${idx}`}
+                    onClick={() => {
+                      setActiveIdx(idx);
+                      handlePlayItem(tr);
+                    }}
+                    className={`snap-start w-36 sm:w-40 flex-shrink-0 rounded-2xl p-2 cursor-pointer transition group border ${
+                      isCur || isSelected
+                        ? 'bg-gradient-to-b from-pink-500/20 to-purple-950/60 border-cyan-400/70 shadow-[0_0_16px_rgba(0,240,255,0.22)]'
+                        : 'bg-white/[0.04] hover:bg-white/[0.08] border-white/10 hover:border-pink-400/50'
+                    }`}
+                  >
+                    <div className="relative aspect-square rounded-xl overflow-hidden bg-slate-900 mb-2">
+                      {cov ? (
+                        <img
+                          src={cov}
+                          alt={tr.title}
+                          loading="lazy"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-purple-950 to-slate-900 flex items-center justify-center">
+                          <Music className="w-7 h-7 text-pink-400/70" />
+                        </div>
+                      )}
+                      <span className="absolute top-1.5 left-1.5 right-1.5 truncate px-1.5 py-0.5 rounded-md bg-black/75 backdrop-blur-sm text-[9px] font-bold text-cyan-200 border border-white/10">
+                        {item.badge}
+                      </span>
+                      <div className="absolute bottom-1.5 right-1.5 w-8 h-8 rounded-full bg-gradient-to-r from-pink-600 to-cyan-500 text-white flex items-center justify-center shadow-lg opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition">
+                        {isCur && isPlaying ? (
+                          <Pause className="w-3.5 h-3.5 fill-current" />
+                        ) : (
+                          <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                        )}
+                      </div>
+                    </div>
+                    <p className="text-xs font-bold text-slate-100 truncate">{tr.title}</p>
+                    <p className="text-[10px] text-slate-400 truncate">{tr.artist}</p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* VIEW 2: 3D COVER-FLOW / PLATTENKISTE                                  */}
+      {/* ===================================================================== */}
+      {viewMode === 'coverflow' && (
+        <div
+          className="relative rounded-3xl border border-cyan-500/30 bg-gradient-to-b from-[#130826]/95 via-[#0a0514]/95 to-[#060913]/95 p-4 sm:p-6 overflow-hidden select-none"
+          onTouchStart={(e) => {
+            swipeStartXRef.current = e.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(e) => {
+            if (swipeStartXRef.current === null) return;
+            const endX = e.changedTouches[0]?.clientX ?? swipeStartXRef.current;
+            const dx = endX - swipeStartXRef.current;
+            swipeStartXRef.current = null;
+            if (Math.abs(dx) > 40) {
+              stepActive(dx < 0 ? 1 : -1);
+            }
+          }}
+        >
+          {/* Ambient glow */}
+          {featuredCover && (
+            <div
+              className="absolute inset-0 bg-cover bg-center blur-3xl opacity-25 pointer-events-none transition-all duration-500"
+              style={{ backgroundImage: `url(${featuredCover})` }}
+            />
+          )}
+
+          {/* 3D Carousel Stage */}
+          <div
+            className="relative h-56 sm:h-64 flex items-center justify-center"
+            style={{ perspective: '1100px' }}
+          >
+            <button
+              type="button"
+              onClick={() => stepActive(-1)}
+              aria-label="Vorheriges Cover"
+              className="absolute left-1 sm:left-3 z-30 w-9 h-9 rounded-full bg-black/70 hover:bg-pink-600/80 border border-white/20 text-white flex items-center justify-center transition shadow-lg"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+
+            <div
+              className="relative w-full h-full flex items-center justify-center"
+              style={{ transformStyle: 'preserve-3d' }}
+            >
+              {items.map((item, idx) => {
+                // Compute shortest circular offset from safeIdx
+                let offset = idx - safeIdx;
+                if (offset > items.length / 2) offset -= items.length;
+                if (offset < -items.length / 2) offset += items.length;
+                if (Math.abs(offset) > 2) return null;
+
+                const isCenter = offset === 0;
+                const cov = normalizeCoverUrl(item.track.cover_path, !isCenter);
+                const translateX = offset * 125;
+                const translateZ = isCenter ? 70 : -Math.abs(offset) * 75;
+                const rotateY = offset === 0 ? 0 : offset < 0 ? 38 : -38;
+                const scale = isCenter ? 1 : Math.abs(offset) === 1 ? 0.82 : 0.68;
+                const opacity = isCenter ? 1 : Math.abs(offset) === 1 ? 0.72 : 0.38;
+
+                return (
+                  <button
+                    key={`${item.track.id}-${idx}`}
+                    type="button"
+                    onClick={() => {
+                      if (isCenter) {
+                        handlePlayItem(item.track);
+                      } else {
+                        setActiveIdx(idx);
+                      }
+                    }}
+                    style={{
+                      transform: `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
+                      opacity,
+                      zIndex: 20 - Math.abs(offset) * 5,
+                    }}
+                    className={`absolute w-44 h-44 sm:w-52 sm:h-52 rounded-2xl overflow-hidden transition-all duration-500 ease-out border ${
+                      isCenter
+                        ? 'border-cyan-400/90 shadow-[0_20px_50px_rgba(0,240,255,0.35)]'
+                        : 'border-white/15 shadow-xl'
+                    }`}
+                    aria-label={isCenter ? `${item.track.title} abspielen` : `${item.track.title} auswählen`}
+                  >
+                    {cov ? (
+                      <img src={cov} alt={item.track.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-pink-900/70 via-purple-950 to-cyan-950 flex items-center justify-center">
+                        <Music className="w-12 h-12 text-pink-300/80" />
+                      </div>
+                    )}
+                    {isCenter && (
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent flex items-end justify-between p-3">
+                        <span className="px-2 py-0.5 rounded-full bg-black/75 border border-pink-400/50 text-[10px] font-bold text-pink-200 truncate max-w-[75%]">
+                          {item.badge}
+                        </span>
+                        <span className="w-9 h-9 rounded-full bg-gradient-to-r from-pink-500 to-cyan-400 text-slate-950 flex items-center justify-center shadow-lg">
+                          {isFeaturedPlaying ? (
+                            <Pause className="w-4 h-4 fill-current" />
+                          ) : (
+                            <Play className="w-4 h-4 fill-current ml-0.5" />
+                          )}
+                        </span>
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => stepActive(1)}
+              aria-label="Nächstes Cover"
+              className="absolute right-1 sm:right-3 z-30 w-9 h-9 rounded-full bg-black/70 hover:bg-cyan-600/80 border border-white/20 text-white flex items-center justify-center transition shadow-lg"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Center Track Caption & Play CTA */}
+          <div className="relative z-10 text-center space-y-2 pt-3">
+            <h3 className="text-base sm:text-lg font-black text-white truncate px-4">
+              {featuredTrack.title}
+            </h3>
+            <p className="text-xs text-cyan-300 truncate px-4">
+              {featuredTrack.artist}
+              {featuredTrack.album ? ` · ${featuredTrack.album}` : ''}
+            </p>
+            <div className="flex items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => handlePlayItem(featuredTrack)}
+                className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-pink-600 to-cyan-500 text-white text-xs font-black uppercase tracking-wider inline-flex items-center gap-1.5 shadow-lg"
+              >
+                {isFeaturedPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                <span>{isFeaturedPlaying ? 'Pause' : 'Abspielen'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onToggleFavorite(featuredTrack.id)}
+                className={`p-1.5 rounded-xl border transition ${
+                  isFeaturedFav
+                    ? 'bg-pink-500/25 border-pink-400/70 text-pink-300'
+                    : 'bg-white/5 border-white/15 text-slate-300 hover:text-pink-300'
+                }`}
+                aria-label="Favorit umschalten"
+              >
+                <Heart className={`w-4 h-4 ${isFeaturedFav ? 'fill-current' : ''}`} />
+              </button>
+            </div>
+            <p className="text-[10px] text-slate-500">
+              {safeIdx + 1} / {items.length} · Tippen oder wischen zum Blättern
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* VIEW 3: BENTO-MAGAZIN-GRID                                            */}
+      {/* ===================================================================== */}
+      {viewMode === 'bento' && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {items.slice(0, 9).map((item, idx) => {
+            const tr = item.track;
+            const isHero = idx === 0;
+            const cov = normalizeCoverUrl(tr.cover_path, !isHero);
+            const isCur = currentTrackId === tr.id;
+            return (
+              <div
+                key={`${tr.id}-${idx}`}
+                onClick={() => handlePlayItem(tr)}
+                className={`relative rounded-2xl overflow-hidden cursor-pointer group border transition ${
+                  isHero ? 'col-span-2 row-span-2 min-h-[240px] sm:min-h-[300px]' : 'aspect-square'
+                } ${
+                  isCur
+                    ? 'border-cyan-400 shadow-[0_0_20px_rgba(0,240,255,0.3)]'
+                    : 'border-white/10 hover:border-pink-400/70'
+                }`}
+              >
+                {cov ? (
+                  <img
+                    src={cov}
+                    alt={tr.title}
+                    loading={isHero ? 'eager' : 'lazy'}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-purple-950 via-[#150828] to-cyan-950 flex items-center justify-center">
+                    <Sparkles className={`${isHero ? 'w-14 h-14' : 'w-8 h-8'} text-pink-400/60`} />
+                  </div>
+                )}
+
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
+
+                <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/75 backdrop-blur-md border border-white/15 text-[10px] font-bold text-cyan-200 max-w-[85%] truncate">
+                  {item.badge}
+                </span>
+
+                <div className="absolute bottom-0 left-0 right-0 p-3 flex items-end justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className={`${isHero ? 'text-base sm:text-lg' : 'text-xs'} font-black text-white truncate`}>
+                      {tr.title}
+                    </p>
+                    <p className={`${isHero ? 'text-xs' : 'text-[10px]'} text-slate-300 truncate`}>
+                      {tr.artist}
+                    </p>
+                  </div>
+                  <span
+                    className={`${
+                      isHero ? 'w-10 h-10' : 'w-8 h-8'
+                    } rounded-full bg-gradient-to-r from-pink-600 to-cyan-500 text-white flex items-center justify-center flex-shrink-0 shadow-lg group-hover:scale-110 transition-transform`}
+                  >
+                    {isCur && isPlaying ? (
+                      <Pause className="w-4 h-4 fill-current" />
+                    ) : (
+                      <Play className="w-4 h-4 fill-current ml-0.5" />
+                    )}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {/* ===================================================================== */}
+      {/* VIEW 4: MINIDISC HI-MD DECK (90s/2000s Sony MZ-R Aesthetic)           */}
+      {/* ===================================================================== */}
+      {viewMode === 'minidisc' && (
+        <div className="space-y-4">
+          <div className="relative rounded-3xl overflow-hidden border border-sky-400/35 bg-gradient-to-br from-[#0b1222] via-[#0a0c18] to-[#071524] p-4 sm:p-6 shadow-[0_18px_50px_rgba(0,0,0,0.6)]">
+            {featuredCover && (
+              <div
+                className="absolute inset-0 bg-cover bg-center blur-3xl opacity-20 pointer-events-none"
+                style={{ backgroundImage: `url(${featuredCover})` }}
+              />
+            )}
+
+            <div className="relative z-10 flex flex-col md:flex-row items-center gap-6">
+              {/* Translucent Polycarbonate MiniDisc Cartridge */}
+              <button
+                type="button"
+                onClick={() => handlePlayItem(featuredTrack)}
+                className="relative w-48 h-44 sm:w-52 sm:h-48 flex-shrink-0 rounded-2xl rounded-tr-[28px] bg-gradient-to-br from-sky-400/20 via-indigo-500/15 to-cyan-300/10 border-2 border-sky-300/40 backdrop-blur-md shadow-[0_14px_35px_rgba(14,165,233,0.28),inset_0_1px_1px_rgba(255,255,255,0.35)] p-2.5 flex items-center justify-between gap-2 group hover:scale-[1.02] transition-transform"
+                aria-label={`MiniDisc ${featuredTrack.title} abspielen`}
+              >
+                {/* Optical MiniDisc platter shimmer visible through smoky shell */}
+                <div
+                  className={`absolute inset-4 rounded-full border border-cyan-300/25 pointer-events-none ${
+                    isFeaturedPlaying ? 'animate-spin' : ''
+                  }`}
+                  style={{
+                    background:
+                      'conic-gradient(from 0deg, rgba(56,189,248,0.25), rgba(168,85,247,0.18), rgba(34,211,238,0.35), rgba(236,72,153,0.18), rgba(56,189,248,0.25))',
+                    animationDuration: '3.5s',
+                  }}
+                >
+                  <div className="absolute inset-[36%] rounded-full bg-slate-900/90 border border-slate-400/50" />
+                </div>
+
+                {/* Left Printed Label with Cover Art */}
+                <div className="relative z-10 w-[68%] h-full rounded-xl bg-slate-950/90 border border-white/20 p-1.5 flex flex-col justify-between overflow-hidden shadow-md">
+                  <div className="relative flex-1 rounded-lg overflow-hidden bg-slate-900">
+                    {featuredCover ? (
+                      <img src={featuredCover} alt={featuredTrack.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-sky-950 to-indigo-950 flex items-center justify-center">
+                        <Disc className="w-8 h-8 text-sky-300/70" />
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                      <span className="w-10 h-10 rounded-full bg-sky-400 text-slate-950 flex items-center justify-center shadow-lg">
+                        {isFeaturedPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="pt-1 flex items-center justify-between text-[8px] font-mono font-bold tracking-wider text-sky-300 uppercase">
+                    <span>HI-MD · 74</span>
+                    <span>ATRAC3+</span>
+                  </div>
+                </div>
+
+                {/* Right Brushed Metal Sliding Shutter */}
+                <div className="relative z-10 w-[26%] h-[86%] rounded-lg bg-gradient-to-b from-slate-300 via-slate-400 to-slate-500 border border-white/60 shadow-inner flex flex-col items-center justify-between py-2 text-slate-800">
+                  <span className="text-[7px] font-mono font-black tracking-widest rotate-90 origin-center mt-2">
+                    MD
+                  </span>
+                  <div className="w-3 h-8 rounded-sm bg-slate-800/35 border border-white/30" />
+                  <span className="text-[7px] font-mono font-bold">◀</span>
+                </div>
+              </button>
+
+              {/* Retro Dot-Matrix LCD Screen + Hardware Deck Controls */}
+              <div className="flex-1 w-full min-w-0 space-y-3">
+                {/* LCD Screen */}
+                <div className="rounded-2xl bg-[#07191f] border-2 border-cyan-500/45 shadow-[inset_0_0_24px_rgba(6,182,212,0.18)] p-3.5 sm:p-4 font-mono space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-[10px] text-cyan-400/90 uppercase tracking-widest">
+                    <span className="flex items-center gap-1.5">
+                      <span className={`w-2 h-2 rounded-full ${isFeaturedPlaying ? 'bg-emerald-400 animate-pulse' : 'bg-cyan-500/50'}`} />
+                      <span>DISC {String(safeIdx + 1).padStart(2, '0')}/{String(items.length).padStart(2, '0')} · {isFeaturedPlaying ? 'PLAY' : 'READY'}</span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 font-bold truncate max-w-[55%]">
+                      {featured.badge}
+                    </span>
+                  </div>
+
+                  <div className="min-w-0">
+                    <h3 className="text-base sm:text-xl font-black text-cyan-100 tracking-wide truncate">
+                      {featuredTrack.title}
+                    </h3>
+                    <p className="text-xs text-cyan-300/80 truncate">
+                      {featuredTrack.artist}
+                      {featuredTrack.album ? ` — ${featuredTrack.album}` : ''}
+                    </p>
+                  </div>
+
+                  {/* Mini LED Level Meter */}
+                  <div className="flex items-center justify-between gap-2 pt-1 text-[10px] text-cyan-400/75">
+                    <div className="flex items-end gap-0.5 h-3">
+                      {[45, 80, 60, 95, 70, 85, 50, 75, 90, 65].map((h, i) => (
+                        <span
+                          key={i}
+                          className={`w-1 rounded-sm transition-all ${
+                            isFeaturedPlaying ? 'bg-cyan-400 animate-pulse' : 'bg-cyan-900'
+                          }`}
+                          style={{
+                            height: isFeaturedPlaying ? `${h}%` : '25%',
+                            animationDelay: `${i * 75}ms`,
+                          }}
+                        />
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {featuredTrack.bpm && <span>{Math.round(featuredTrack.bpm)} BPM</span>}
+                      {featuredTrack.release_year && <span>{featuredTrack.release_year}</span>}
+                      <span>SP STEREO</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Brushed Hardware Controls */}
+                <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => stepActive(-1)}
+                    className="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-200 text-xs font-mono font-bold flex items-center gap-1 transition"
+                    aria-label="Vorherige MiniDisc"
+                  >
+                    <SkipBack className="w-3.5 h-3.5" />
+                    <span>PREV</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePlayItem(featuredTrack)}
+                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-400 hover:from-sky-400 hover:to-cyan-300 text-slate-950 text-xs font-mono font-black uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_20px_rgba(56,189,248,0.35)] transition active:scale-95"
+                  >
+                    {isFeaturedPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                    <span>{isFeaturedPlaying ? 'PAUSE' : 'PLAY MD'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stepActive(1)}
+                    className="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-200 text-xs font-mono font-bold flex items-center gap-1 transition"
+                    aria-label="Nächste MiniDisc"
+                  >
+                    <span>NEXT DISC</span>
+                    <SkipForward className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onToggleFavorite(featuredTrack.id)}
+                    className={`p-2 rounded-xl border transition ${
+                      isFeaturedFav
+                        ? 'bg-pink-500/25 border-pink-400/70 text-pink-300'
+                        : 'bg-white/5 border-white/15 text-slate-300 hover:text-pink-300'
+                    }`}
+                    aria-label="Favorit umschalten"
+                  >
+                    <Heart className={`w-4 h-4 ${isFeaturedFav ? 'fill-current' : ''}`} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* MiniDisc Cartridge Tray */}
+          {items.length > 1 && (
+            <div className="flex gap-2.5 overflow-x-auto pb-2 snap-x">
+              {items.map((item, idx) => {
+                const tr = item.track;
+                const cov = normalizeCoverUrl(tr.cover_path, true);
+                const isSelected = idx === safeIdx;
+                return (
+                  <button
+                    key={`${tr.id}-${idx}`}
+                    type="button"
+                    onClick={() => {
+                      setActiveIdx(idx);
+                      handlePlayItem(tr);
+                    }}
+                    className={`snap-start w-28 sm:w-32 flex-shrink-0 rounded-xl rounded-tr-[18px] p-1.5 text-left transition border ${
+                      isSelected
+                        ? 'bg-sky-500/20 border-cyan-400 shadow-[0_0_14px_rgba(56,189,248,0.3)]'
+                        : 'bg-sky-950/35 hover:bg-sky-900/40 border-sky-400/25'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1 mb-1.5">
+                      <div className="w-full aspect-square rounded-lg overflow-hidden bg-slate-900 relative">
+                        {cov ? (
+                          <img src={cov} alt={tr.title} loading="lazy" className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center bg-sky-950">
+                            <Disc className="w-6 h-6 text-sky-400/70" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="w-3 self-stretch rounded-sm bg-gradient-to-b from-slate-300 to-slate-500 flex-shrink-0 opacity-85" />
+                    </div>
+                    <p className="text-[11px] font-bold text-slate-100 truncate">{tr.title}</p>
+                    <p className="text-[9px] text-sky-300/80 truncate">{tr.artist}</p>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* VIEW 5: KASSETTEN-DECK (80s/90s Chrome SA-90 Walkman Aesthetic)       */}
+      {/* ===================================================================== */}
+      {viewMode === 'cassette' && (
+        <div className="space-y-4">
+          <div className="relative rounded-3xl overflow-hidden border border-amber-500/35 bg-gradient-to-br from-[#1b110c] via-[#120b16] to-[#0b0a14] p-4 sm:p-6 shadow-[0_18px_50px_rgba(0,0,0,0.65)]">
+            {featuredCover && (
+              <div
+                className="absolute inset-0 bg-cover bg-center blur-3xl opacity-20 pointer-events-none"
+                style={{ backgroundImage: `url(${featuredCover})` }}
+              />
+            )}
+
+            <div className="relative z-10 flex flex-col lg:flex-row items-center gap-6">
+              {/* Authentic Audio Cassette Shell */}
+              <div
+                onClick={() => handlePlayItem(featuredTrack)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handlePlayItem(featuredTrack);
+                  }
+                }}
+                aria-label={`Kassette ${featuredTrack.title} abspielen`}
+                className="relative w-full max-w-[330px] aspect-[1.58/1] flex-shrink-0 rounded-2xl bg-gradient-to-b from-[#2a2429] via-[#1c181d] to-[#131015] border-2 border-amber-300/35 shadow-[0_16px_40px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.2)] p-3 flex flex-col justify-between cursor-pointer group hover:scale-[1.01] transition-transform"
+              >
+                {/* 4 Corner Screws */}
+                <span className="absolute top-2 left-2 w-2 h-2 rounded-full bg-slate-500/70 border border-black/80" />
+                <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-slate-500/70 border border-black/80" />
+                <span className="absolute bottom-2 left-2 w-2 h-2 rounded-full bg-slate-500/70 border border-black/80" />
+                <span className="absolute bottom-2 right-2 w-2 h-2 rounded-full bg-slate-500/70 border border-black/80" />
+
+                {/* Top Paper Label Strip with Cover Art + Handwritten-Style Title */}
+                <div className="mx-2 rounded-lg bg-gradient-to-r from-[#f8f1e1] via-[#f4e6cc] to-[#f8d7a8] text-slate-900 px-2.5 py-1.5 flex items-center gap-2.5 shadow-inner border border-amber-900/30">
+                  <div className="w-9 h-9 rounded overflow-hidden bg-slate-900 flex-shrink-0 border border-amber-900/40">
+                    {featuredCover ? (
+                      <img src={featuredCover} alt={featuredTrack.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-amber-950 text-amber-300">
+                        <Music className="w-4 h-4" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-1 text-[8px] font-mono font-bold uppercase text-amber-900/80 border-b border-amber-900/20 pb-0.5">
+                      <span>SIDE A · CHROME SA-90</span>
+                      <span>TAPE {String(safeIdx + 1).padStart(2, '0')}</span>
+                    </div>
+                    <p className="text-xs font-black text-slate-900 truncate leading-tight mt-0.5">
+                      {featuredTrack.title}
+                    </p>
+                    <p className="text-[10px] font-semibold text-slate-700 truncate">
+                      {featuredTrack.artist}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Center Transparent Tape Window with Dual Spinning Reels */}
+                <div className="mx-6 my-1 rounded-xl bg-[#09070a]/95 border border-amber-200/25 px-4 py-2.5 flex items-center justify-between relative overflow-hidden shadow-inner">
+                  {/* Visible brown magnetic tape bridge */}
+                  <div className="absolute inset-x-8 top-1/2 -translate-y-1/2 h-6 bg-gradient-to-r from-amber-950/90 via-[#3b2114]/90 to-amber-950/90 border-y border-amber-700/30 pointer-events-none" />
+
+                  {/* Left Reel */}
+                  <div
+                    className={`relative z-10 w-11 h-11 rounded-full bg-slate-100 border-4 border-amber-900/80 flex items-center justify-center shadow ${
+                      isFeaturedPlaying ? 'animate-spin' : ''
+                    }`}
+                    style={isFeaturedPlaying ? { animationDuration: '2.4s' } : undefined}
+                  >
+                    <div className="w-5 h-5 rounded-full bg-[#120d14] border-2 border-dashed border-slate-300" />
+                  </div>
+
+                  {/* Tape Window Scale */}
+                  <div className="relative z-10 flex flex-col items-center text-[8px] font-mono text-amber-200/70 tracking-widest">
+                    <span>100 · 50 · 0</span>
+                    <span className="mt-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 font-bold text-[8px]">
+                      {isFeaturedPlaying ? '▶ REC/PLAY' : '❚❚ PAUSE'}
+                    </span>
+                  </div>
+
+                  {/* Right Reel */}
+                  <div
+                    className={`relative z-10 w-11 h-11 rounded-full bg-slate-100 border-4 border-amber-900/80 flex items-center justify-center shadow ${
+                      isFeaturedPlaying ? 'animate-spin' : ''
+                    }`}
+                    style={isFeaturedPlaying ? { animationDuration: '2.4s' } : undefined}
+                  >
+                    <div className="w-5 h-5 rounded-full bg-[#120d14] border-2 border-dashed border-slate-300" />
+                  </div>
+                </div>
+
+                {/* Bottom Trapezoid Capstan Bridge */}
+                <div className="mx-10 h-4 rounded-t-lg bg-gradient-to-b from-slate-700/70 to-slate-900 border-t border-x border-white/15 flex items-center justify-around px-4">
+                  <span className="w-1.5 h-1.5 rounded-full bg-black/80" />
+                  <span className="w-2.5 h-1.5 rounded-sm bg-black/80" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-black/80" />
+                </div>
+              </div>
+
+              {/* Right: Warm Tape-Deck Console & Mechanical Keys */}
+              <div className="flex-1 w-full min-w-0 space-y-3 text-center lg:text-left">
+                <div className="flex items-center justify-center lg:justify-start gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 border border-amber-400/50 text-amber-200">
+                    {featured.badge}
+                  </span>
+                  {featuredTrack.mood_label && (
+                    <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 border border-rose-400/35 text-rose-200">
+                      {featuredTrack.mood_label}
+                    </span>
+                  )}
+                  {featuredTrack.release_year && (
+                    <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/5 border border-white/10 text-amber-200/80">
+                      {featuredTrack.release_year}
+                    </span>
+                  )}
+                </div>
+
+                <div>
+                  <h3 className="text-lg sm:text-2xl font-black text-amber-50 leading-tight truncate">
+                    {featuredTrack.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-amber-300/85 font-semibold truncate mt-0.5">
+                    {featuredTrack.artist}
+                    {featuredTrack.album ? ` · ${featuredTrack.album}` : ''}
+                  </p>
+                </div>
+
+                {/* Warm Analog VU Bar */}
+                <div className="rounded-xl bg-black/60 border border-amber-500/25 px-3 py-2 space-y-1">
+                  <div className="flex items-center justify-between text-[9px] font-mono text-amber-300/70">
+                    <span>VU · DOLBY B NR</span>
+                    <span>-20  -10  -5  0  +3 dB</span>
+                  </div>
+                  <div className="grid grid-cols-12 gap-1 h-2">
+                    {Array.from({ length: 12 }).map((_, i) => (
+                      <span
+                        key={i}
+                        className={`rounded-sm transition-opacity ${
+                          i >= 9 ? 'bg-rose-500' : i >= 6 ? 'bg-amber-400' : 'bg-emerald-400'
+                        } ${isFeaturedPlaying ? 'animate-pulse opacity-90' : 'opacity-20'}`}
+                        style={{ animationDelay: `${i * 60}ms` }}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                {/* Mechanical Deck Keys */}
+                <div className="flex items-center justify-center lg:justify-start gap-2 flex-wrap pt-1">
+                  <button
+                    type="button"
+                    onClick={() => stepActive(-1)}
+                    className="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border-b-2 border-stone-950 text-amber-100 text-xs font-mono font-bold flex items-center gap-1 transition active:translate-y-0.5"
+                    aria-label="Vorherige Kassette"
+                  >
+                    <SkipBack className="w-3.5 h-3.5" />
+                    <span>REW</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePlayItem(featuredTrack)}
+                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 border-b-2 border-rose-900 text-slate-950 text-xs font-mono font-black uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_20px_rgba(245,158,11,0.3)] transition active:translate-y-0.5"
+                  >
+                    {isFeaturedPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                    <span>{isFeaturedPlaying ? 'PAUSE' : 'PLAY TAPE'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stepActive(1)}
+                    className="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border-b-2 border-stone-950 text-amber-100 text-xs font-mono font-bold flex items-center gap-1 transition active:translate-y-0.5"
+                    aria-label="Nächste Kassette"
+                  >
+                    <span>NEXT TAPE</span>
+                    <SkipForward className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onToggleFavorite(featuredTrack.id)}
+                    className={`p-2 rounded-xl border transition ${
+                      isFeaturedFav
+                        ? 'bg-pink-500/25 border-pink-400/70 text-pink-300'
+                        : 'bg-white/5 border-white/15 text-slate-300 hover:text-pink-300'
+                    }`}
+                    aria-label="Favorit umschalten"
+                  >
+                    <Heart className={`w-4 h-4 ${isFeaturedFav ? 'fill-current' : ''}`} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Kassetten-Box Shelf */}
+          {items.length > 1 && (
+            <div className="flex gap-2.5 overflow-x-auto pb-2 snap-x">
+              {items.map((item, idx) => {
+                const tr = item.track;
+                const cov = normalizeCoverUrl(tr.cover_path, true);
+                const isSelected = idx === safeIdx;
+                return (
+                  <button
+                    key={`${tr.id}-${idx}`}
+                    type="button"
+                    onClick={() => {
+                      setActiveIdx(idx);
+                      handlePlayItem(tr);
+                    }}
+                    className={`snap-start w-40 flex-shrink-0 rounded-xl p-2 text-left transition border ${
+                      isSelected
+                        ? 'bg-amber-500/20 border-amber-400 shadow-[0_0_14px_rgba(245,158,11,0.3)]'
+                        : 'bg-stone-900/70 hover:bg-stone-800/80 border-amber-500/20'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="w-10 h-10 rounded-lg overflow-hidden bg-slate-900 flex-shrink-0 border border-amber-400/25">
+                        {cov ? (
+                          <img src={cov} alt={tr.title} loading="lazy" className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center bg-amber-950/60">
+                            <Music className="w-4 h-4 text-amber-300" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <span className="block text-[8px] font-mono uppercase text-amber-300/80">
+                          TAPE {String(idx + 1).padStart(2, '0')} · SA-90
+                        </span>
+                        <p className="text-[11px] font-bold text-amber-50 truncate">{tr.title}</p>
+                        <p className="text-[9px] text-slate-400 truncate">{tr.artist}</p>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

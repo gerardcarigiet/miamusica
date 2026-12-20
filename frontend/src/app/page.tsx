@@ -68,6 +68,7 @@ import EmptyLibraryOnboarding from '@/components/EmptyLibraryOnboarding';
 import SwipeableTrackRow from '@/components/SwipeableTrackRow';
 import { askConfirm, showToast } from '@/lib/appFeedback';
 import FamilyTipsCard from '@/components/views/FamilyTipsCard';
+import DiscoverStage, { type DiscoverFeedItem } from '@/components/views/DiscoverStage';
 import AlbumsView, { AlbumBulkEditPayload } from '@/components/views/AlbumsView';
 import ArtistsView from '@/components/views/ArtistsView';
 import QuickStartCard from '@/components/views/QuickStartCard';
@@ -167,6 +168,7 @@ export default function Dashboard() {
     emoji: string;
     tracks: Track[];
   }[]>([]);
+  const [discoverFeed, setDiscoverFeed] = useState<DiscoverFeedItem[]>([]);
 
   // Keep activeTab in sync with the new Sidebar / Bottom-Bar navigation store
   useEffect(() => {
@@ -184,11 +186,15 @@ export default function Dashboard() {
   const fetchHomeSmartPlaylists = useCallback(async (forceRefresh = false) => {
     if (forceRefresh) setRefreshingMixes(true);
     try {
-      const url = forceRefresh
-        ? `/api/extras/smart-playlists?refresh=${Date.now()}`
-        : '/api/extras/smart-playlists';
-      const res = await axios.get(url, { withCredentials: true });
+      const tzOffset = new Date().getTimezoneOffset();
+      const params: Record<string, string | number> = { tz_offset_minutes: tzOffset };
+      if (forceRefresh) params.refresh = String(Date.now());
+      const res = await axios.get('/api/extras/smart-playlists', {
+        params,
+        withCredentials: true,
+      });
       setHomeSmartPlaylists(res.data?.playlists || []);
+      setDiscoverFeed(Array.isArray(res.data?.discover_feed) ? res.data.discover_feed : []);
     } catch {
       // ignore transient errors
     } finally {
@@ -1820,11 +1826,18 @@ export default function Dashboard() {
               </div>
             )}
 
-            {/* Smart Mixes (Spotify-style 2x2 Quick-Play Tiles on Mobile, Full 6-card Grid on Desktop) */}
+            {/* Smart Mixes (Discovery-First 2x2 Cover-Mosaic Tiles) */}
             {homeSmartPlaylists.length > 0 && (
               <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5 pt-0.5">
                 {homeSmartPlaylists.slice(0, 6).map((pl, idx) => {
                   const isSelected = selectedHomeMixId === pl.id;
+                  const mosaicCovers = Array.from(
+                    new Set(
+                      pl.tracks
+                        .map((t) => t.cover_path)
+                        .filter((c): c is string => Boolean(c))
+                    )
+                  ).slice(0, 4);
                   return (
                     <button
                       key={pl.id}
@@ -1833,19 +1846,40 @@ export default function Dashboard() {
                         setSelectedHomeMixId(isSelected ? null : pl.id);
                       }}
                       disabled={pl.tracks.length === 0}
-                      className={`${idx >= 4 ? 'hidden sm:flex' : 'flex'} group p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl transition text-left items-center justify-between gap-2 disabled:opacity-40 active:scale-[0.98] ${
+                      className={`${idx >= 4 ? 'hidden sm:flex' : 'flex'} group p-2.5 sm:p-3 rounded-xl sm:rounded-2xl transition text-left items-center justify-between gap-2 disabled:opacity-40 active:scale-[0.98] ${
                         isSelected
                           ? 'bg-gradient-to-br from-pink-600/30 via-purple-600/25 to-cyan-500/20 border border-cyan-400/80 shadow-[0_0_18px_rgba(6,182,212,0.25)]'
                           : 'bg-gradient-to-br from-white/[0.10] via-white/[0.05] to-white/[0.02] sm:bg-none sm:bg-[#0a0514]/85 border border-white/[0.12] sm:border-purple-500/30 hover:border-cyan-400/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] sm:shadow-none'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-8 h-8 sm:w-auto sm:h-auto rounded-lg bg-white/[0.07] sm:bg-transparent flex items-center justify-center text-base flex-shrink-0">
-                          {pl.emoji}
-                        </span>
+                        {mosaicCovers.length >= 2 ? (
+                          <div className="w-10 h-10 rounded-lg overflow-hidden grid grid-cols-2 grid-rows-2 gap-[1px] bg-black/50 border border-white/15 flex-shrink-0 shadow-sm">
+                            {[0, 1, 2, 3].map((slot) => {
+                              const raw = mosaicCovers[slot % mosaicCovers.length];
+                              const src =
+                                raw.startsWith('/api/covers/') || raw.startsWith('http')
+                                  ? `${raw}${raw.includes('?') ? '&' : '?'}thumb=1`
+                                  : `/api/covers/${raw}?thumb=1`;
+                              return (
+                                <img
+                                  key={slot}
+                                  src={src}
+                                  alt=""
+                                  loading="lazy"
+                                  className="w-full h-full object-cover"
+                                />
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <span className="w-10 h-10 rounded-lg bg-white/[0.07] border border-white/10 flex items-center justify-center text-base flex-shrink-0">
+                            {pl.emoji}
+                          </span>
+                        )}
                         <div className="min-w-0">
                           <span className={`block text-xs font-semibold sm:font-bold truncate ${isSelected ? 'text-cyan-200' : 'text-slate-100 group-hover:text-cyan-300'}`}>
-                            {pl.name}
+                            {pl.emoji} {pl.name}
                           </span>
                           <p className="text-[10px] text-slate-400 truncate mt-0.5">
                             {pl.tracks.length} Titel
@@ -1881,65 +1915,48 @@ export default function Dashboard() {
             )}
           </div>
 
-          {/* Dynamic Home Track List: Selected Smart Mix OR Latest Tracks */}
+          {/* Spectacular Discovery-First Stage (Spotlight / 3D Cover-Flow / Bento) */}
           {(() => {
             const activeMix = selectedHomeMixId
               ? homeSmartPlaylists.find((p) => p.id === selectedHomeMixId) || null
               : null;
-            const listTracks = activeMix ? activeMix.tracks : tracks.slice(0, 5);
-            if (listTracks.length === 0) return null;
+            const stageItems: DiscoverFeedItem[] = activeMix
+              ? activeMix.tracks.slice(0, 12).map((tr) => ({
+                  track: tr,
+                  badge: `${activeMix.emoji} ${activeMix.name}`,
+                }))
+              : discoverFeed.length > 0
+                ? discoverFeed
+                : tracks.slice(0, 10).map((tr) => ({
+                    track: tr,
+                    badge: '✨ Für dich entdeckt',
+                  }));
+            if (stageItems.length === 0) return null;
             return (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2 px-0.5">
-                  <h2 className="text-xs font-bold sm:font-black uppercase tracking-wider sm:tracking-widest text-slate-200 sm:text-cyan-300 truncate">
-                    {activeMix ? `${activeMix.emoji} ${activeMix.name}` : 'Neueste Titel'}
-                  </h2>
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    {activeMix ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => fetchHomeSmartPlaylists(true)}
-                          disabled={refreshingMixes}
-                          className="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-cyan-300 text-[11px] font-bold flex items-center gap-1 disabled:opacity-50 transition"
-                          title="Mixe neu mischen"
-                        >
-                          <RefreshCw className={`w-3 h-3 ${refreshingMixes ? 'animate-spin' : ''}`} />
-                          <span>Neu mischen</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => playTrack(activeMix.tracks[0], activeMix.tracks)}
-                          className="px-2.5 py-1 rounded-lg bg-pink-600 hover:bg-pink-500 text-white text-[11px] font-bold flex items-center gap-1 transition"
-                        >
-                          <Play className="w-3 h-3 fill-current" />
-                          <span>Alle</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedHomeMixId(null)}
-                          className="text-xs sm:text-[11px] font-semibold text-slate-400 hover:text-white transition"
-                        >
-                          ✕ Neueste
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        onClick={() => {
-                          setLibrarySubTab('tracks');
-                          setSection('library');
-                        }}
-                        className="text-xs sm:text-[11px] font-semibold sm:font-bold text-cyan-300 sm:text-pink-400 hover:text-cyan-300 transition"
-                      >
-                        Alle ({tracks.length}) →
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <div className="rounded-2xl bg-[#0a0a0d] sm:bg-transparent border border-white/10 sm:border-0 divide-y divide-white/5 sm:divide-y-0 sm:space-y-1.5 overflow-visible">
-                  {listTracks.map((track) => renderTrackItem(track, listTracks))}
-                </div>
-              </div>
+              <DiscoverStage
+                items={stageItems}
+                heading={activeMix ? `${activeMix.emoji} ${activeMix.name}` : '✨ Für dich entdeckt'}
+                subtitle={
+                  activeMix
+                    ? activeMix.description
+                    : 'Überraschende Schätze, Zeitreisen & Vibes aus deiner Sammlung (ohne Favoriten-Schleife)'
+                }
+                currentTrackId={currentTrack?.id}
+                isPlaying={isPlaying}
+                favoritesSet={favoritesSet}
+                refreshing={refreshingMixes}
+                isMixSelected={Boolean(activeMix)}
+                onPlayTrack={(track, queue) => playTrack(track, queue, { materializedShuffle: true })}
+                onTogglePlay={togglePlay}
+                onToggleFavorite={toggleFavoriteTrack}
+                onRefresh={() => fetchHomeSmartPlaylists(true)}
+                onClearMix={() => setSelectedHomeMixId(null)}
+                onOpenLibrary={() => {
+                  setLibrarySubTab('tracks');
+                  setSection('library');
+                }}
+                totalTrackCount={tracks.length}
+              />
             );
           })()}
         </div>

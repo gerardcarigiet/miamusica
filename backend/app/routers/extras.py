@@ -9,7 +9,7 @@ import asyncio
 import requests
 from collections import Counter
 from datetime import datetime, timedelta, timezone
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Set
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Query, Request, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -51,136 +51,315 @@ router = APIRouter(prefix="/api/extras", tags=["extras"])
 @router.get("/smart-playlists")
 def get_smart_playlists(
     refresh: Optional[str] = Query(default=None, max_length=64),
+    tz_offset_minutes: int = Query(default=0, ge=-840, le=840),
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    """Build dynamic, taste-aware rotating smart playlists from the user's library."""
+    """Build dynamic, Discovery-First rotating smart playlists & curated discover feed."""
     fid = get_family_id(current_user)
     all_tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
     profile = build_user_taste_profile(session, current_user, all_tracks)
     uid = current_user.id or 0
     now = datetime.now(timezone.utc)
+    local_now = now - timedelta(minutes=tz_offset_minutes)
+    local_hour = local_now.hour
 
+    discover_rng = make_rotation_rng(uid, "discover", slot_hours=2, refresh_token=refresh)
     recent_rng = make_rotation_rng(uid, "recent", slot_hours=4, refresh_token=refresh)
     top_rng = make_rotation_rng(uid, "top", slot_hours=4, refresh_token=refresh)
     unplayed_rng = make_rotation_rng(uid, "unplayed", slot_hours=4, refresh_token=refresh)
     other_rng = make_rotation_rng(uid, "other", slot_hours=4, refresh_token=refresh)
 
+    eligible_pool = [
+        t for t in all_tracks
+        if t.id is not None
+        and t.id not in profile.disliked_ids
+        and not bool(getattr(t, "exclude_from_shuffle", False))
+        and (t.artist or "").strip().lower() not in profile.muted_artists_norm
+    ]
+    non_fav_pool = [t for t in eligible_pool if t.id not in profile.user_fav_ids]
+    discovery_base = non_fav_pool if len(non_fav_pool) >= 6 else eligible_pool
+
+    # Identify top-5 most-played/favored artists so "Out of Bubble" truly surprises
+    top_artists_norm = {a for a, _ in profile.artist_scores.most_common(5)}
+
+    # 1. Dynamic Time-of-Day Vibe Mix (uses real BPM, Energy, Valence, Mood + Genre fallback)
+    if 5 <= local_hour < 11:
+        vibe_name, vibe_emoji, vibe_accent = "Guten-Morgen-Flow", "🌅", "amber"
+        vibe_desc = "Frischer, positiver Start in den Tag — groovig & aufbauend"
+        def _vibe_match(t: Track) -> bool:
+            mood = (t.mood_label or "").lower()
+            genre = (t.genre or "").lower()
+            if mood in ("gute laune", "groovig", "entspannt"):
+                return True
+            if t.valence is not None and t.valence >= 0.52 and (t.energy is None or 0.35 <= t.energy <= 0.82):
+                return True
+            return any(k in genre for k in ("pop", "acoustic", "folk", "country", "indie", "soul"))
+    elif 11 <= local_hour < 18:
+        vibe_name, vibe_emoji, vibe_accent = "Tages-Boost", "☀️", "cyan"
+        vibe_desc = "Treibender Groove & gute Energie für den Nachmittag"
+        def _vibe_match(t: Track) -> bool:
+            mood = (t.mood_label or "").lower()
+            genre = (t.genre or "").lower()
+            if mood in ("groovig", "gute laune", "energiegeladen"):
+                return True
+            if (t.bpm is not None and t.bpm >= 105) or (t.energy is not None and t.energy >= 0.55):
+                return True
+            return any(k in genre for k in ("rock", "pop", "electronic", "funk", "disco", "indie"))
+    elif 18 <= local_hour < 22:
+        vibe_name, vibe_emoji, vibe_accent = "Feierabend-Vibe", "🌇", "pink"
+        vibe_desc = "Warmer, stimmungsvoller Mix für den Abend"
+        def _vibe_match(t: Track) -> bool:
+            mood = (t.mood_label or "").lower()
+            genre = (t.genre or "").lower()
+            if mood in ("groovig", "entspannt", "melancholisch"):
+                return True
+            if t.energy is not None and 0.25 <= t.energy <= 0.72:
+                return True
+            return any(k in genre for k in ("jazz", "soul", "acoustic", "rock", "pop", "blues", "folk"))
+    else:
+        vibe_name, vibe_emoji, vibe_accent = "Late-Night-Lounge", "🌙", "purple"
+        vibe_desc = "Ruhige, atmosphärische Klänge für späte Stunden"
+        def _vibe_match(t: Track) -> bool:
+            mood = (t.mood_label or "").lower()
+            genre = (t.genre or "").lower()
+            if mood in ("entspannt", "melancholisch"):
+                return True
+            if (t.energy is not None and t.energy <= 0.52) or (t.bpm is not None and t.bpm <= 105):
+                return True
+            return any(k in genre for k in ("ambient", "jazz", "klassik", "classical", "acoustic", "chill", "folk"))
+
+    vibe_candidates = [t for t in discovery_base if _vibe_match(t)] or discovery_base
+    vibe_tracks = weighted_diverse_sample(
+        vibe_candidates,
+        lambda t: (1.2 + 1.1 * taste_affinity_score(t, profile)) * recency_cooldown_factor(t.id, profile, now),
+        limit=25,
+        rng=discover_rng,
+        max_per_artist=1,
+        max_per_album=2,
+    )
+
+    # 2. Deep Cuts & Forgotten Gems (unplayed or >21 days unheard, non-favorites prioritized)
+    def _days_since_played(t_id: Optional[int]) -> Optional[float]:
+        if t_id is None or t_id not in profile.last_played_at:
+            return None
+        lp = profile.last_played_at[t_id]
+        if lp.tzinfo is None:
+            lp = lp.replace(tzinfo=timezone.utc)
+        return max(0.0, (now - lp).total_seconds() / 86400.0)
+
+    forgotten_pool = [
+        t for t in discovery_base
+        if (profile.user_play_counts.get(t.id, 0) <= 1)
+        or ((_days_since_played(t.id) or 0.0) >= 21.0)
+    ]
+    unplayed = weighted_diverse_sample(
+        forgotten_pool if len(forgotten_pool) >= 4 else discovery_base,
+        lambda t: (2.0 if profile.user_play_counts.get(t.id, 0) == 0 else 1.5)
+        * (1.0 + 0.8 * taste_affinity_score(t, profile))
+        * recency_cooldown_factor(t.id, profile, now),
+        limit=30,
+        rng=unplayed_rng,
+        max_per_artist=1,
+        max_per_album=1,
+    ) if (forgotten_pool or discovery_base) else build_unplayed_gems_mix(all_tracks, profile, unplayed_rng, limit=30)
+
+    # 3. Out of Bubble (Anti-Echo-Chamber: excludes top-5 artists & favorites)
+    bubble_pool = [
+        t for t in discovery_base
+        if (t.artist or "").strip().lower() not in top_artists_norm
+    ]
+    out_of_bubble = weighted_diverse_sample(
+        bubble_pool if len(bubble_pool) >= 4 else discovery_base,
+        lambda t: (1.5 if profile.user_play_counts.get(t.id, 0) <= 1 else 1.0)
+        * recency_cooldown_factor(t.id, profile, now),
+        limit=25,
+        rng=other_rng,
+        max_per_artist=1,
+        max_per_album=1,
+    )
+
+    # 4. Decade Time-Machine (rotating decade with >= 4 tracks)
+    decade_buckets: Dict[int, List[Track]] = {}
+    for t in discovery_base:
+        if t.release_year and 1950 <= t.release_year <= 2029:
+            dec = (t.release_year // 10) * 10
+            decade_buckets.setdefault(dec, []).append(t)
+    rich_decades = sorted([d for d, items in decade_buckets.items() if len(items) >= 4])
+    chosen_decade = discover_rng.choice(rich_decades) if rich_decades else None
+    decade_tracks: List[Track] = []
+    if chosen_decade is not None:
+        decade_tracks = weighted_diverse_sample(
+            decade_buckets[chosen_decade],
+            lambda t: (1.2 + taste_affinity_score(t, profile)) * recency_cooldown_factor(t.id, profile, now),
+            limit=25,
+            rng=discover_rng,
+            max_per_artist=2,
+            max_per_album=2,
+        )
+
+    # 5. Real Audio-Feature Energy & Chill Mixes
+    energy_pool = [
+        t for t in discovery_base
+        if (t.bpm is not None and t.bpm >= 116)
+        or (t.energy is not None and t.energy >= 0.62)
+        or (t.mood_label or "").lower() in ("energiegeladen", "party & power", "groovig")
+        or any(k in (t.genre or "").lower() for k in ("rock", "pop", "electronic", "disco", "metal", "hip-hop", "dance"))
+    ]
+    energy_tracks = weighted_diverse_sample(
+        energy_pool,
+        lambda t: (1.2 + taste_affinity_score(t, profile)) * recency_cooldown_factor(t.id, profile, now),
+        limit=25,
+        rng=other_rng,
+        max_per_artist=2,
+        max_per_album=2,
+    ) if len(energy_pool) >= 2 else []
+
+    chill_pool = [
+        t for t in discovery_base
+        if (t.energy is not None and t.energy <= 0.48)
+        or (t.bpm is not None and t.bpm <= 98)
+        or (t.mood_label or "").lower() in ("entspannt", "melancholisch")
+        or any(k in (t.genre or "").lower() for k in ("acoustic", "klassik", "classical", "jazz", "folk", "ambient", "chill"))
+    ]
+    chill_tracks = weighted_diverse_sample(
+        chill_pool,
+        lambda t: (1.2 + taste_affinity_score(t, profile)) * recency_cooldown_factor(t.id, profile, now),
+        limit=25,
+        rng=other_rng,
+        max_per_artist=2,
+        max_per_album=2,
+    ) if len(chill_pool) >= 2 else []
+
     recent = build_recent_mix(all_tracks, profile, recent_rng, limit=30)
     top_played = build_top_played_mix(all_tracks, profile, top_rng, limit=30)
-    unplayed = build_unplayed_gems_mix(all_tracks, profile, unplayed_rng, limit=30)
 
-    lossless_pool = [
-        t for t in all_tracks
-        if t.id not in profile.disliked_ids
-        and (t.file_format or "").lower().lstrip(".") in LOSSLESS_FORMATS
-    ]
-    lossless = weighted_diverse_sample(
-        lossless_pool,
-        lambda t: (1.0 + 2.0 * taste_affinity_score(t, profile)) * recency_cooldown_factor(t.id, profile, now),
-        limit=50,
-        rng=other_rng,
-        max_per_artist=3,
-        max_per_album=3,
-    ) if lossless_pool else []
+    playlists: List[Dict[str, Any]] = []
+    if vibe_tracks:
+        playlists.append({
+            "id": "vibe-now",
+            "name": vibe_name,
+            "description": vibe_desc,
+            "emoji": vibe_emoji,
+            "accent": vibe_accent,
+            "tracks": vibe_tracks,
+        })
+    if unplayed:
+        playlists.append({
+            "id": "unplayed",
+            "name": "Deep Cuts & Schätze",
+            "description": "Ungespielte & lange vergessene Perlen aus eurer Sammlung",
+            "emoji": "💎",
+            "accent": "purple",
+            "tracks": unplayed,
+        })
+    if out_of_bubble:
+        playlists.append({
+            "id": "out-of-bubble",
+            "name": "Ausserhalb deiner Bubble",
+            "description": "Überraschungen abseits deiner meistgehörten Künstler",
+            "emoji": "🧭",
+            "accent": "cyan",
+            "tracks": out_of_bubble,
+        })
+    if chosen_decade is not None and decade_tracks:
+        dec_label = f"{str(chosen_decade)[2:]}er" if chosen_decade < 2000 else f"{chosen_decade}er"
+        playlists.append({
+            "id": f"decade-{chosen_decade}",
+            "name": f"{dec_label} Zeitreise",
+            "description": f"Handverlesener Rückblick in die {dec_label} aus deiner Mediathek",
+            "emoji": "🕰️",
+            "accent": "amber",
+            "tracks": decade_tracks,
+        })
+    if energy_tracks:
+        playlists.append({
+            "id": "mood-energy",
+            "name": "Energie & Groove",
+            "description": "Treibende BPM & mitreissende Energie für gute Laune",
+            "emoji": "⚡",
+            "accent": "pink",
+            "tracks": energy_tracks,
+        })
+    if chill_tracks:
+        playlists.append({
+            "id": "mood-chill",
+            "name": "Ruhig & Atmosphärisch",
+            "description": "Entspannte Akustik, Jazz & warme Melodien zum Abschalten",
+            "emoji": "🌙",
+            "accent": "purple",
+            "tracks": chill_tracks,
+        })
 
-    playlists: List[Dict[str, Any]] = [
-        {
+    # Keep classic mixes available (used in PlaylistsView & fallback)
+    if recent:
+        playlists.append({
             "id": "recent",
             "name": "Zuletzt hinzugefügt",
             "description": "Frisch rotierende Auswahl deiner neuesten Imports & CD-Rips",
             "emoji": "🆕",
             "accent": "cyan",
             "tracks": recent,
-        },
-        {
+        })
+    if top_played:
+        playlists.append({
             "id": "top",
             "name": "Dauerbrenner",
             "description": "Deine meistgespielten Hits & Comeback-Favoriten im Wechsel",
             "emoji": "🔥",
             "accent": "pink",
             "tracks": top_played,
-        },
-        {
-            "id": "unplayed",
-            "name": "Unentdeckte Schätze",
-            "description": "Ungespielte Perlen passend zu deinem Geschmack + Überraschungen",
-            "emoji": "💎",
-            "accent": "purple",
-            "tracks": unplayed,
-        },
-    ]
-
-    if lossless:
-        playlists.append({
-            "id": "lossless",
-            "name": "Hi-Fi Studio (Verlustfrei)",
-            "description": "Alle FLAC- & WAV-Titel in höchster Qualität",
-            "emoji": "💿",
-            "accent": "emerald",
-            "tracks": lossless,
         })
 
-    # Add Mood Mixes (Ruhig & Abend, Energie & Party, Sonntagsfrühstück)
-    mood_definitions = [
-        ("mood-chill", "Ruhig & Abend", "Entspannte Akustik, Jazz, Klassik & Balladen", "🌙", "purple", {"acoustic", "klassik", "classical", "jazz", "folk", "ambient", "chill"}),
-        ("mood-energy", "Energie & Party", "Mitreissende Hits für gute Laune & Party", "⚡", "pink", {"rock", "pop", "electronic", "disco", "metal", "hip-hop", "dance"}),
-        ("mood-sunday", "Sonntagsfrühstück", "Wohlfühl-Mix aus Country, Folk, Acoustic & Pop", "☀️", "amber", {"country", "bluegrass", "folk", "acoustic", "pop", "schlager"}),
-    ]
-    for m_id, m_name, m_desc, m_emoji, m_accent, keywords in mood_definitions:
-        m_tracks = [
-            t for t in all_tracks
-            if t.id not in profile.disliked_ids
-            and any(k in (t.genre or "").lower() for k in keywords)
-        ]
-        if len(m_tracks) >= 2:
-            sampled_mood = weighted_diverse_sample(
-                m_tracks,
-                lambda t: (1.0 + 2.0 * taste_affinity_score(t, profile)) * recency_cooldown_factor(t.id, profile, now),
-                limit=30,
-                rng=other_rng,
-                max_per_artist=2,
-                max_per_album=2,
-            )
-            playlists.append({
-                "id": m_id,
-                "name": m_name,
-                "description": m_desc,
-                "emoji": m_emoji,
-                "accent": m_accent,
-                "tracks": sampled_mood,
+    # Build the curated "Discovery-First" Spotlight Feed (10-12 diverse non-favorite picks with reason badges)
+    discover_feed: List[Dict[str, Any]] = []
+    used_ids: Set[int] = set()
+    used_artists: Set[str] = set()
+
+    def _add_feed_picks(source_tracks: List[Track], count: int, badge_fn) -> None:
+        added = 0
+        for tr in source_tracks:
+            if added >= count:
+                break
+            if tr.id is None or tr.id in used_ids:
+                continue
+            art_key = (tr.artist or "").strip().lower()
+            if art_key and art_key in used_artists:
+                continue
+            used_ids.add(tr.id)
+            if art_key:
+                used_artists.add(art_key)
+            discover_feed.append({
+                "track": tr,
+                "badge": badge_fn(tr),
             })
+            added += 1
 
-    # Add top 2 genres as instant mixes
-    genre_counts = Counter(
-        (t.genre or "").strip()
-        for t in all_tracks
-        if t.id not in profile.disliked_ids
-        and t.genre and t.genre.strip().lower() not in ("unbekannt", "unknown", "")
-    )
-    for genre_name, _ in genre_counts.most_common(2):
-        g_tracks = [
-            t for t in all_tracks
-            if t.id not in profile.disliked_ids and (t.genre or "").strip() == genre_name
-        ]
-        sampled_genre = weighted_diverse_sample(
-            g_tracks,
-            lambda t: (1.0 + 2.0 * taste_affinity_score(t, profile)) * recency_cooldown_factor(t.id, profile, now),
-            limit=30,
-            rng=other_rng,
-            max_per_artist=2,
-            max_per_album=2,
+    def _gem_badge(tr: Track) -> str:
+        plays = profile.user_play_counts.get(tr.id, 0)
+        days = _days_since_played(tr.id)
+        if plays == 0:
+            return "💎 Noch nie gehört"
+        if days is not None and days >= 30:
+            return f"⏳ Vor {int(days // 30)} Mon. gehört"
+        return "💎 Versteckter Schatz"
+
+    _add_feed_picks(unplayed, 4, _gem_badge)
+    _add_feed_picks(out_of_bubble, 3, lambda _tr: "🧭 Ausserhalb deiner Bubble")
+    if chosen_decade is not None and decade_tracks:
+        _add_feed_picks(
+            decade_tracks,
+            2,
+            lambda tr: f"🕰️ {tr.release_year} · Zeitreise" if tr.release_year else "🕰️ Zeitreise",
         )
-        playlists.append({
-            "id": f"genre-{genre_name.lower()}",
-            "name": f"{genre_name} Mix",
-            "description": f"Rotierender Mix aus {len(g_tracks)} {genre_name}-Titeln",
-            "emoji": "🎸",
-            "accent": "amber",
-            "tracks": sampled_genre,
-        })
+    _add_feed_picks(vibe_tracks, 3, lambda _tr: f"{vibe_emoji} {vibe_name}")
 
-    return {"playlists": playlists}
+    # Fill up to 10 if library is small
+    if len(discover_feed) < 10:
+        _add_feed_picks(discovery_base, 10 - len(discover_feed), lambda _tr: "✨ Für dich entdeckt")
+    discover_rng.shuffle(discover_feed)
+
+    return {"playlists": playlists, "discover_feed": discover_feed[:12]}
 
 
 @router.get("/similar/{track_id}")
@@ -1302,7 +1481,11 @@ def get_plan_status(
     fam = session.get(Family, fid)
     status_data = get_user_plan_status(current_user, family=fam)
     status_data["family"] = serialize_family_summary(session, fid)
-    status_data["customer_portal_url"] = (os.getenv("LEMONSQUEEZY_CUSTOMER_PORTAL_URL") or "").strip() or None
+    status_data["customer_portal_url"] = (
+        os.getenv("STRIPE_CUSTOMER_PORTAL_URL")
+        or os.getenv("LEMONSQUEEZY_CUSTOMER_PORTAL_URL")
+        or ""
+    ).strip() or None
     return status_data
 
 

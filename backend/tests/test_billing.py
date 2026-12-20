@@ -210,3 +210,119 @@ def test_storage_capacity_early_alert_infomaniak(monkeypatch):
     assert pushed[1]["priority"] == "urgent"
     assert pushed[1]["dedupe_key"] == "storage_capacity_critical"
 
+
+def test_stripe_checkout_and_webhook_lifecycle(client: TestClient, monkeypatch):
+    import time
+
+    webhook_secret = f"whsec_{secrets.token_hex(12)}"
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_dummy_123")
+    monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", webhook_secret)
+    monkeypatch.setenv("STRIPE_PRICE_ID_FAMILY_CLOUD", "price_family_cloud_test")
+    monkeypatch.setenv("BILLING_MODE", "paid")
+
+    pw = f"Stripe-{secrets.token_hex(6)}-Aa1!"
+    uname = f"stripe_user_{secrets.token_hex(4)}"
+    with Session(engine) as session:
+        user = User(
+            username=uname,
+            hashed_password=get_password_hash(pw),
+            role="family",
+        )
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+        user_id = user.id
+
+    login = client.post("/api/auth/login", json={"username": uname, "password": pw})
+    assert login.status_code == 200
+
+    # Mock Stripe Checkout Session API call
+    class _FakeResp:
+        status_code = 200
+
+        def json(self):
+            return {"id": "cs_test_123", "url": "https://checkout.stripe.com/c/pay/cs_test_123"}
+
+    called = {}
+
+    def _fake_post(url, data=None, auth=None, timeout=15):
+        called["url"] = url
+        called["data"] = data
+        return _FakeResp()
+
+    monkeypatch.setattr("app.routers.entitlements.requests.post", _fake_post)
+    checkout_res = client.post("/api/entitlements/checkout-url", json={"product": "family_cloud"})
+    assert checkout_res.status_code == 200
+    body = checkout_res.json()
+    assert body["configured"] is True
+    assert body["provider"] == "stripe"
+    assert body["checkout_url"] == "https://checkout.stripe.com/c/pay/cs_test_123"
+    assert called["data"]["line_items[0][price]"] == "price_family_cloud_test"
+    assert called["data"]["mode"] == "subscription"
+
+    def _sign_stripe(raw_bytes: bytes) -> str:
+        ts = str(int(time.time()))
+        sig = hmac.new(webhook_secret.encode("utf-8"), f"{ts}.".encode("utf-8") + raw_bytes, hashlib.sha256).hexdigest()
+        return f"t={ts},v1={sig}"
+
+    # Invalid signature -> 401
+    sub_payload = {
+        "type": "checkout.session.completed",
+        "data": {
+            "object": {
+                "id": "cs_test_123",
+                "mode": "subscription",
+                "status": "complete",
+                "payment_status": "paid",
+                "client_reference_id": str(user_id),
+                "metadata": {"user_id": str(user_id), "product": "family_cloud"},
+            }
+        },
+    }
+    raw = json.dumps(sub_payload).encode("utf-8")
+    bad = client.post(
+        "/api/entitlements/webhooks/stripe",
+        content=raw,
+        headers={"Stripe-Signature": "t=12345,v1=deadbeef"},
+    )
+    assert bad.status_code == 401
+
+    # Valid checkout.session.completed grants family_cloud
+    ok = client.post(
+        "/api/entitlements/webhooks/stripe",
+        content=raw,
+        headers={"Stripe-Signature": _sign_stripe(raw)},
+    )
+    assert ok.status_code == 200
+    assert ok.json()["updated"] is True
+    with Session(engine) as session:
+        refreshed = session.exec(select(User).where(User.id == user_id)).first()
+        assert refreshed is not None
+        assert refreshed.family_cloud is True
+
+    # Valid customer.subscription.deleted revokes family_cloud
+    del_payload = {
+        "type": "customer.subscription.deleted",
+        "data": {
+            "object": {
+                "id": "sub_test_123",
+                "status": "canceled",
+                "metadata": {"user_id": str(user_id), "product": "family_cloud"},
+                "items": {"data": [{"price": {"id": "price_family_cloud_test"}}]},
+            }
+        },
+    }
+    del_raw = json.dumps(del_payload).encode("utf-8")
+    del_res = client.post(
+        "/api/entitlements/webhooks/stripe",
+        content=del_raw,
+        headers={"Stripe-Signature": _sign_stripe(del_raw)},
+    )
+    assert del_res.status_code == 200
+    assert del_res.json()["updated"] is True
+    with Session(engine) as session:
+        refreshed = session.exec(select(User).where(User.id == user_id)).first()
+        assert refreshed is not None
+        assert refreshed.family_cloud is False
+
+

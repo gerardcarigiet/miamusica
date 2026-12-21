@@ -91,6 +91,7 @@ export default function AudioPlayer() {
     handleDeckTimeUpdate,
     handleDeckLoadedMetadata,
     handleDeckEnded,
+    handleDeckPause,
     handleDeckPlaying,
     handleDeckStalled,
     handleDeckError,
@@ -356,6 +357,7 @@ export default function AudioPlayer() {
         onTimeUpdate={() => handleDeckTimeUpdate('A')}
         onLoadedMetadata={() => handleDeckLoadedMetadata('A')}
         onEnded={() => handleDeckEnded('A')}
+        onPause={() => handleDeckPause('A')}
         onPlaying={() => handleDeckPlaying('A')}
         onStalled={() => handleDeckStalled('A')}
         onError={(e) => {
@@ -370,6 +372,7 @@ export default function AudioPlayer() {
         onTimeUpdate={() => handleDeckTimeUpdate('B')}
         onLoadedMetadata={() => handleDeckLoadedMetadata('B')}
         onEnded={() => handleDeckEnded('B')}
+        onPause={() => handleDeckPause('B')}
         onPlaying={() => handleDeckPlaying('B')}
         onStalled={() => handleDeckStalled('B')}
         onError={(e) => {

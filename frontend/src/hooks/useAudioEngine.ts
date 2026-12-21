@@ -370,10 +370,14 @@ export function useAudioEngine() {
       return;
     }
 
-    const safeStart = startOffsetSec > 0.25 ? startOffsetSec : 0;
+    const safeStart = !isIOSDevice() && startOffsetSec > 0.25 ? startOffsetSec : 0;
     const srcChanged = changed || audio.getAttribute('src') !== url;
     if (srcChanged) {
       audio.src = url;
+      if (isIOSDevice()) {
+        // iOS Safari / WKWebView requires an explicit load() before play() when reusing an ended <audio> element
+        audio.load();
+      }
       if (safeStart > 0) {
         const seekOnMeta = () => {
           audio.removeEventListener('loadedmetadata', seekOnMeta);
@@ -410,44 +414,59 @@ export function useAudioEngine() {
         audio.volume = Math.max(0, Math.min(1, baseVol * sleepFadeFactorRef.current));
       }
 
-      const attemptPlay = (allowCanPlayRetry: boolean) => {
+      const attemptPlay = (retriesLeft: number) => {
         audio.play().catch((err: any) => {
           if (loadedSourceRef.current?.trackId !== trackId || audioRef.current !== audio) return;
           if (!usePlayerStore.getState().isPlaying) return;
 
           if (err?.name === 'AbortError') {
-            if (allowCanPlayRetry && audio.paused) {
-              const onCanPlay = () => {
-                audio.removeEventListener('canplay', onCanPlay);
+            if (retriesLeft > 0 && audio.paused) {
+              // On iOS Safari, 'canplay' never fires while paused; use a short timer + loadedmetadata/canplay race
+              let retried = false;
+              const retryOnce = () => {
+                if (retried) return;
+                retried = true;
+                audio.removeEventListener('canplay', retryOnce);
+                audio.removeEventListener('loadedmetadata', retryOnce);
+                window.clearTimeout(timer);
                 if (
                   loadedSourceRef.current?.trackId === trackId &&
                   audioRef.current === audio &&
                   usePlayerStore.getState().isPlaying &&
                   audio.paused
                 ) {
-                  attemptPlay(false);
+                  attemptPlay(retriesLeft - 1);
                 }
               };
-              audio.addEventListener('canplay', onCanPlay, { once: true });
+              const timer = window.setTimeout(retryOnce, 180);
+              audio.addEventListener('canplay', retryOnce, { once: true });
+              audio.addEventListener('loadedmetadata', retryOnce, { once: true });
             }
             return;
           }
 
           console.error('Audio playback error:', err);
           if (err?.name === 'NotAllowedError') {
-            if (allowCanPlayRetry && srcChanged) {
-              const onCanPlay = () => {
-                audio.removeEventListener('canplay', onCanPlay);
+            if (retriesLeft > 0 && srcChanged) {
+              let retried = false;
+              const retryOnce = () => {
+                if (retried) return;
+                retried = true;
+                audio.removeEventListener('canplay', retryOnce);
+                audio.removeEventListener('loadedmetadata', retryOnce);
+                window.clearTimeout(timer);
                 if (
                   loadedSourceRef.current?.trackId === trackId &&
                   audioRef.current === audio &&
                   usePlayerStore.getState().isPlaying &&
                   audio.paused
                 ) {
-                  attemptPlay(false);
+                  attemptPlay(retriesLeft - 1);
                 }
               };
-              audio.addEventListener('canplay', onCanPlay, { once: true });
+              const timer = window.setTimeout(retryOnce, 220);
+              audio.addEventListener('canplay', retryOnce, { once: true });
+              audio.addEventListener('loadedmetadata', retryOnce, { once: true });
             } else {
               usePlayerStore.getState().setIsPlaying(false);
             }
@@ -457,7 +476,7 @@ export function useAudioEngine() {
         });
       };
 
-      attemptPlay(true);
+      attemptPlay(2);
     }
   };
 
@@ -1397,6 +1416,7 @@ export function useAudioEngine() {
 
     if (
       !flightMode &&
+      !isIOSDevice() &&
       isDjEnabled &&
       nextTrack &&
       nextTrack.id !== prevTrackId &&
@@ -1854,6 +1874,23 @@ export function useAudioEngine() {
     handleTrackEnded();
   };
 
+  const handleDeckPause = (deck: 'A' | 'B') => {
+    if (activeDeckRef.current !== deck) return;
+    const el = deck === 'A' ? deckARef.current : deckBRef.current;
+    if (!el) return;
+    const st = usePlayerStore.getState();
+    // iOS Safari / AVFoundation quirk: VBR MP3/M4A streams can stop ~0.1-0.8s before duration
+    // and fire 'pause' instead of 'ended'. Catch that here and advance cleanly.
+    if (
+      st.isPlaying &&
+      st.currentTrack &&
+      !isVirtualRadioTrack(st.currentTrack) &&
+      (el.ended || (Number.isFinite(el.duration) && el.duration > 5 && el.currentTime >= el.duration - 0.85))
+    ) {
+      handleTrackEnded();
+    }
+  };
+
   const handleDeckPlaying = (deck: 'A' | 'B') => {
     if (activeDeckRef.current !== deck) return;
     handleAudioPlaying();
@@ -1967,6 +2004,7 @@ export function useAudioEngine() {
     handleDeckTimeUpdate,
     handleDeckLoadedMetadata,
     handleDeckEnded,
+    handleDeckPause,
     handleDeckPlaying,
     handleDeckStalled,
     handleDeckError,

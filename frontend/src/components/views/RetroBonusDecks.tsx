@@ -169,7 +169,7 @@ export default function RetroBonusDecks({
 }: RetroBonusDecksProps) {
   const [vuLeft, vuRight] = useAnalogMeters(isFeaturedPlaying && (mode === 'reel' || mode === 'tube'));
   const fsShell =
-    'min-h-[100dvh] w-full flex flex-col px-3.5 sm:px-8 md:px-12 pt-[max(3.5rem,calc(env(safe-area-inset-top)+2.75rem))] pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))]';
+    'min-h-full w-full flex-1 flex flex-col pl-[max(0.875rem,env(safe-area-inset-left))] pr-[max(0.875rem,env(safe-area-inset-right))] pt-[max(2.75rem,calc(env(safe-area-inset-top)+2rem))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8 md:px-12 [@media(orientation:landscape)_and_(max-height:520px)]:pt-[max(0.5rem,env(safe-area-inset-top))] [@media(orientation:landscape)_and_(max-height:520px)]:pb-[max(0.5rem,env(safe-area-inset-bottom))] [@media(orientation:landscape)_and_(max-height:520px)]:pl-[max(1rem,env(safe-area-inset-left))] [@media(orientation:landscape)_and_(max-height:520px)]:pr-[max(1rem,env(safe-area-inset-right))]';
 
   const renderDeckTray = (accentBorder: string, accentActive: string, badgePrefix: string) =>
     !isFullscreen && items.length > 1 ? (

@@ -5,21 +5,29 @@ import {
   ChevronLeft,
   ChevronRight,
   Disc,
+  Disc2,
   Disc3,
+  FastForward,
   Heart,
   LayoutGrid,
+  Maximize2,
+  Minimize2,
   Music,
   Pause,
   Play,
   RefreshCw,
+  Rewind,
   SkipBack,
   SkipForward,
   Sparkles,
   Tv2,
+  X,
 } from 'lucide-react';
 import { Track } from '@/types';
+import { usePlayerStore } from '@/store/usePlayerStore';
+import { playCassetteSeekSound, playCdSeekSound, playMechanicalClick } from '@/lib/retroDeckSfx';
 
-export type DiscoverViewMode = 'spotlight' | 'coverflow' | 'bento' | 'minidisc' | 'cassette';
+export type DiscoverViewMode = 'spotlight' | 'coverflow' | 'bento' | 'minidisc' | 'cassette' | 'cd';
 
 export interface DiscoverFeedItem {
   track: Track;
@@ -56,6 +64,13 @@ function normalizeCoverUrl(coverPath?: string | null, thumb = false): string | n
   return `${base}${base.includes('?') ? '&' : '?'}thumb=1`;
 }
 
+function formatDeckTime(sec: number): string {
+  if (!Number.isFinite(sec) || sec < 0) return '00:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
 export default function DiscoverStage({
   items,
   heading,
@@ -75,7 +90,16 @@ export default function DiscoverStage({
 }: DiscoverStageProps) {
   const [viewMode, setViewMode] = useState<DiscoverViewMode>('spotlight');
   const [activeIdx, setActiveIdx] = useState<number>(0);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [tapeWindDir, setTapeWindDir] = useState<'ff' | 'rew' | null>(null);
+  const [cdLaserSeeking, setCdLaserSeeking] = useState<boolean>(false);
   const swipeStartXRef = useRef<number | null>(null);
+  const windTimerRef = useRef<number | null>(null);
+  const cdSeekTimerRef = useRef<number | null>(null);
+
+  const playerCurrentTime = usePlayerStore((s) => s.currentTime);
+  const playerDuration = usePlayerStore((s) => s.duration);
+  const requestSeek = usePlayerStore((s) => s.requestSeek);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -85,7 +109,8 @@ export default function DiscoverStage({
       saved === 'coverflow' ||
       saved === 'bento' ||
       saved === 'minidisc' ||
-      saved === 'cassette'
+      saved === 'cassette' ||
+      saved === 'cd'
     ) {
       setViewMode(saved);
     }
@@ -94,6 +119,78 @@ export default function DiscoverStage({
   useEffect(() => {
     setActiveIdx(0);
   }, [items.length, heading]);
+
+  // Keep the deck display synced with the currently playing track when songs advance automatically
+  useEffect(() => {
+    if (!currentTrackId || !items.length) return;
+    const playingIdx = items.findIndex((item) => item.track.id === currentTrackId);
+    if (playingIdx !== -1 && (isFullscreen || viewMode === 'cassette' || viewMode === 'cd' || viewMode === 'minidisc')) {
+      setActiveIdx(playingIdx);
+    }
+  }, [currentTrackId, items, isFullscreen, viewMode]);
+
+  // ESC key exits Fullscreen Deck mode + lock body scroll while fullscreen
+  useEffect(() => {
+    if (!isFullscreen || typeof window === 'undefined') return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFullscreen(false);
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isFullscreen]);
+
+  useEffect(() => {
+    return () => {
+      if (windTimerRef.current !== null) window.clearTimeout(windTimerRef.current);
+      if (cdSeekTimerRef.current !== null) window.clearTimeout(cdSeekTimerRef.current);
+    };
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (isFullscreen) {
+      setIsFullscreen(false);
+      if (typeof document !== 'undefined' && document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+      return;
+    }
+    setIsFullscreen(true);
+    if (typeof document !== 'undefined' && document.documentElement?.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {
+        // iOS Safari falls back gracefully to fixed inset-0 overlay
+      });
+    }
+  };
+
+  const triggerTapeWind = (dir: 'ff' | 'rew', durationMs = 460) => {
+    playCassetteSeekSound(dir, durationMs);
+    setTapeWindDir(dir);
+    if (windTimerRef.current !== null) window.clearTimeout(windTimerRef.current);
+    windTimerRef.current = window.setTimeout(() => {
+      setTapeWindDir(null);
+      windTimerRef.current = null;
+    }, durationMs);
+  };
+
+  const triggerCdSeek = () => {
+    playCdSeekSound();
+    setCdLaserSeeking(true);
+    if (cdSeekTimerRef.current !== null) window.clearTimeout(cdSeekTimerRef.current);
+    cdSeekTimerRef.current = window.setTimeout(() => {
+      setCdLaserSeeking(false);
+      cdSeekTimerRef.current = null;
+    }, 360);
+  };
 
   const selectViewMode = (mode: DiscoverViewMode) => {
     setViewMode(mode);
@@ -112,8 +209,16 @@ export default function DiscoverStage({
   const isFeaturedCurrent = currentTrackId === featuredTrack.id;
   const isFeaturedPlaying = isFeaturedCurrent && isPlaying;
   const isFeaturedFav = favoritesSet.has(featuredTrack.id);
+  const liveDuration = isFeaturedCurrent && playerDuration > 0 ? playerDuration : featuredTrack.duration || 0;
+  const livePosition = isFeaturedCurrent ? Math.min(liveDuration || playerCurrentTime, playerCurrentTime) : 0;
+  const liveProgressPct = liveDuration > 0 ? Math.min(100, Math.max(0, (livePosition / liveDuration) * 100)) : 0;
 
   const handlePlayItem = (track: Track) => {
+    if (viewMode === 'cassette') {
+      playMechanicalClick(true);
+    } else if (viewMode === 'cd') {
+      triggerCdSeek();
+    }
     if (currentTrackId === track.id) {
       onTogglePlay();
       return;
@@ -124,12 +229,50 @@ export default function DiscoverStage({
     onPlayTrack(track, orderedQueue);
   };
 
+  const handleCassetteScrub = (deltaSec: number) => {
+    const dir: 'ff' | 'rew' = deltaSec >= 0 ? 'ff' : 'rew';
+    triggerTapeWind(dir, 460);
+    if (!isFeaturedCurrent) {
+      handlePlayItem(featuredTrack);
+      return;
+    }
+    const maxDur = liveDuration > 0 ? liveDuration : 240;
+    const nextPos = Math.max(0, Math.min(maxDur - 1, livePosition + deltaSec));
+    requestSeek(nextPos);
+  };
+
   const stepActive = (delta: number) => {
-    setActiveIdx((prev) => (prev + delta + items.length) % items.length);
+    const nextIdx = (activeIdx + delta + items.length) % items.length;
+    setActiveIdx(nextIdx);
+    if (viewMode === 'cassette') {
+      triggerTapeWind(delta >= 0 ? 'ff' : 'rew', 420);
+    } else if (viewMode === 'cd') {
+      triggerCdSeek();
+    }
+    // In Fullscreen Deck mode, stepping immediately plays the selected track like a real Hi-Fi deck
+    if (isFullscreen && items[nextIdx]?.track) {
+      const target = items[nextIdx].track;
+      const orderedQueue =
+        nextIdx > 0 ? [target, ...allTracks.slice(nextIdx + 1), ...allTracks.slice(0, nextIdx)] : allTracks;
+      onPlayTrack(target, orderedQueue);
+    }
   };
 
   return (
-    <div className="space-y-3.5">
+    <div
+      className={
+        isFullscreen
+          ? 'fixed inset-0 z-[80] bg-[#07040e] overflow-y-auto flex flex-col justify-between p-4 sm:p-8'
+          : 'space-y-3.5'
+      }
+    >
+      {isFullscreen && featuredCover && (
+        <div
+          className="fixed inset-0 bg-cover bg-center blur-3xl opacity-25 scale-110 pointer-events-none"
+          style={{ backgroundImage: `url(${featuredCover})` }}
+        />
+      )}
+      <div className={isFullscreen ? 'relative z-10 max-w-5xl w-full mx-auto space-y-5 my-auto' : 'space-y-3.5'}>
       {/* Stage Header + View Mode Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
         <div className="min-w-0">
@@ -228,7 +371,37 @@ export default function DiscoverStage({
               </svg>
               <span className="hidden sm:inline">Kassette</span>
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'cd'}
+              onClick={() => selectViewMode('cd')}
+              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+                viewMode === 'cd'
+                  ? 'bg-gradient-to-r from-emerald-500/85 to-cyan-500/85 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title="CD-Player (Discman / Hi-Fi CD-Deck)"
+            >
+              <Disc2 className="w-3 h-3" />
+              <span className="hidden sm:inline">CD-Player</span>
+            </button>
           </div>
+
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1 transition ${
+              isFullscreen
+                ? 'bg-pink-600/80 hover:bg-pink-500 border-pink-400/70 text-white shadow-sm'
+                : 'bg-slate-900/90 hover:bg-slate-800 border-purple-400/40 text-purple-200 hover:text-white'
+            }`}
+            title={isFullscreen ? 'Vollbild beenden (ESC)' : 'Deck im Vollbild starten'}
+            aria-label={isFullscreen ? 'Vollbild beenden' : 'Vollbild starten'}
+          >
+            {isFullscreen ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
+            <span>{isFullscreen ? 'Schliessen' : 'Vollbild'}</span>
+          </button>
 
           <button
             type="button"
@@ -953,27 +1126,55 @@ export default function DiscoverStage({
                   {/* Left Reel */}
                   <div
                     className={`relative z-10 w-11 h-11 rounded-full bg-slate-100 border-4 border-amber-900/80 flex items-center justify-center shadow ${
-                      isFeaturedPlaying ? 'animate-spin' : ''
+                      tapeWindDir || isFeaturedPlaying ? 'animate-spin' : ''
                     }`}
-                    style={isFeaturedPlaying ? { animationDuration: '2.4s' } : undefined}
+                    style={
+                      tapeWindDir
+                        ? {
+                            animationDuration: '0.22s',
+                            animationDirection: tapeWindDir === 'rew' ? 'reverse' : 'normal',
+                          }
+                        : isFeaturedPlaying
+                          ? { animationDuration: '2.4s' }
+                          : undefined
+                    }
                   >
                     <div className="w-5 h-5 rounded-full bg-[#120d14] border-2 border-dashed border-slate-300" />
                   </div>
 
                   {/* Tape Window Scale */}
                   <div className="relative z-10 flex flex-col items-center text-[8px] font-mono text-amber-200/70 tracking-widest">
-                    <span>100 · 50 · 0</span>
-                    <span className="mt-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 font-bold text-[8px]">
-                      {isFeaturedPlaying ? '▶ REC/PLAY' : '❚❚ PAUSE'}
+                    <span>{isFeaturedCurrent ? `${formatDeckTime(livePosition)} / ${formatDeckTime(liveDuration)}` : '100 · 50 · 0'}</span>
+                    <span className={`mt-1 px-1.5 py-0.5 rounded font-bold text-[8px] ${
+                      tapeWindDir
+                        ? 'bg-rose-500/35 text-rose-100 animate-pulse'
+                        : 'bg-amber-500/20 text-amber-200'
+                    }`}>
+                      {tapeWindDir === 'ff'
+                        ? '⏩ FF >>'
+                        : tapeWindDir === 'rew'
+                          ? '⏪ << REW'
+                          : isFeaturedPlaying
+                            ? '▶ REC/PLAY'
+                            : '❚❚ PAUSE'}
                     </span>
                   </div>
 
                   {/* Right Reel */}
                   <div
                     className={`relative z-10 w-11 h-11 rounded-full bg-slate-100 border-4 border-amber-900/80 flex items-center justify-center shadow ${
-                      isFeaturedPlaying ? 'animate-spin' : ''
+                      tapeWindDir || isFeaturedPlaying ? 'animate-spin' : ''
                     }`}
-                    style={isFeaturedPlaying ? { animationDuration: '2.4s' } : undefined}
+                    style={
+                      tapeWindDir
+                        ? {
+                            animationDuration: '0.22s',
+                            animationDirection: tapeWindDir === 'rew' ? 'reverse' : 'normal',
+                          }
+                        : isFeaturedPlaying
+                          ? { animationDuration: '2.4s' }
+                          : undefined
+                    }
                   >
                     <div className="w-5 h-5 rounded-full bg-[#120d14] border-2 border-dashed border-slate-300" />
                   </div>
@@ -1034,15 +1235,56 @@ export default function DiscoverStage({
                   </div>
                 </div>
 
+                {/* Interactive Tape Counter & Scrub Bar */}
+                {isFeaturedCurrent && liveDuration > 0 && (
+                  <div className="space-y-1">
+                    <div
+                      role="slider"
+                      tabIndex={0}
+                      aria-label="Kassette spulen"
+                      aria-valuemin={0}
+                      aria-valuemax={Math.round(liveDuration)}
+                      aria-valuenow={Math.round(livePosition)}
+                      onClick={(e) => {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                        const target = ratio * liveDuration;
+                        triggerTapeWind(target >= livePosition ? 'ff' : 'rew', 400);
+                        requestSeek(target);
+                      }}
+                      className="h-2 rounded-full bg-amber-950/80 border border-amber-500/30 overflow-hidden cursor-pointer"
+                    >
+                      <div
+                        className="h-full bg-gradient-to-r from-amber-500 to-rose-500 transition-all duration-200"
+                        style={{ width: `${liveProgressPct}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-[10px] font-mono text-amber-300/75">
+                      <span>{formatDeckTime(livePosition)}</span>
+                      <span>-{formatDeckTime(Math.max(0, liveDuration - livePosition))}</span>
+                    </div>
+                  </div>
+                )}
+
                 {/* Mechanical Deck Keys */}
                 <div className="flex items-center justify-center lg:justify-start gap-2 flex-wrap pt-1">
                   <button
                     type="button"
                     onClick={() => stepActive(-1)}
-                    className="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border-b-2 border-stone-950 text-amber-100 text-xs font-mono font-bold flex items-center gap-1 transition active:translate-y-0.5"
+                    className="px-2.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border-b-2 border-stone-950 text-amber-100 text-xs font-mono font-bold flex items-center gap-1 transition active:translate-y-0.5"
                     aria-label="Vorherige Kassette"
+                    title="Vorheriger Titel"
                   >
                     <SkipBack className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCassetteScrub(-15)}
+                    className="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border-b-2 border-stone-950 text-amber-100 text-xs font-mono font-bold flex items-center gap-1 transition active:translate-y-0.5"
+                    aria-label="15 Sekunden zurückspulen"
+                    title="15s zurückspulen (Kassetten-Spulsound)"
+                  >
+                    <Rewind className="w-3.5 h-3.5" />
                     <span>REW</span>
                   </button>
                   <button
@@ -1055,11 +1297,21 @@ export default function DiscoverStage({
                   </button>
                   <button
                     type="button"
-                    onClick={() => stepActive(1)}
+                    onClick={() => handleCassetteScrub(15)}
                     className="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border-b-2 border-stone-950 text-amber-100 text-xs font-mono font-bold flex items-center gap-1 transition active:translate-y-0.5"
-                    aria-label="Nächste Kassette"
+                    aria-label="15 Sekunden vorspulen"
+                    title="15s vorspulen (Kassetten-Spulsound)"
                   >
-                    <span>NEXT TAPE</span>
+                    <span>FF</span>
+                    <FastForward className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stepActive(1)}
+                    className="px-2.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border-b-2 border-stone-950 text-amber-100 text-xs font-mono font-bold flex items-center gap-1 transition active:translate-y-0.5"
+                    aria-label="Nächste Kassette"
+                    title="Nächster Titel"
+                  >
                     <SkipForward className="w-3.5 h-3.5" />
                   </button>
                   <button
@@ -1125,6 +1377,230 @@ export default function DiscoverStage({
           )}
         </div>
       )}
+
+      {/* ===================================================================== */}
+      {/* VIEW 6: CD-PLAYER (90s Discman / Hi-Fi Compact Disc Deck)             */}
+      {/* ===================================================================== */}
+      {viewMode === 'cd' && (
+        <div className="space-y-4">
+          <div className="relative rounded-3xl overflow-hidden border border-emerald-400/35 bg-gradient-to-br from-[#0e1519] via-[#0b1017] to-[#08131a] p-4 sm:p-6 shadow-[0_18px_50px_rgba(0,0,0,0.65)]">
+            {featuredCover && (
+              <div
+                className="absolute inset-0 bg-cover bg-center blur-3xl opacity-20 pointer-events-none"
+                style={{ backgroundImage: `url(${featuredCover})` }}
+              />
+            )}
+
+            <div className="relative z-10 flex flex-col md:flex-row items-center gap-6 sm:gap-8">
+              {/* Circular Brushed-Aluminum CD Lid Window with Spinning Compact Disc */}
+              <button
+                type="button"
+                onClick={() => handlePlayItem(featuredTrack)}
+                aria-label={`CD ${featuredTrack.title} abspielen`}
+                className={`relative flex-shrink-0 rounded-full bg-gradient-to-br from-slate-700 via-slate-900 to-slate-950 p-3 border-2 border-slate-400/45 shadow-[0_18px_45px_rgba(16,185,129,0.22),inset_0_2px_6px_rgba(255,255,255,0.22)] group hover:scale-[1.02] transition-transform ${
+                  isFullscreen ? 'w-56 h-56 sm:w-64 sm:h-64' : 'w-48 h-48 sm:w-52 sm:h-52'
+                }`}
+              >
+                {/* Optical Laser Pickup Rail underneath Disc */}
+                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/80 border border-emerald-400/40 text-[8px] font-mono text-emerald-300">
+                  <span className={`w-1.5 h-1.5 rounded-full ${cdLaserSeeking ? 'bg-amber-400 animate-ping' : isFeaturedPlaying ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />
+                  <span>{cdLaserSeeking ? 'SEEK' : 'LASER'}</span>
+                </div>
+
+                {/* Spinning Compact Disc with Prismatic Silver Sheen + Cover Label */}
+                <div
+                  className={`relative w-full h-full rounded-full overflow-hidden border border-white/40 shadow-inner ${
+                    isFeaturedPlaying || cdLaserSeeking ? 'animate-spin' : ''
+                  }`}
+                  style={{
+                    animationDuration: cdLaserSeeking ? '0.45s' : '2.8s',
+                    background:
+                      'conic-gradient(from 0deg, #e2e8f0, #67e8f9, #c084fc, #f472b6, #fde68a, #6ee7b7, #e2e8f0)',
+                  }}
+                >
+                  {/* Printed Cover Art Label (inner 78% of disc so metallic CD rim shimmers around edge) */}
+                  <div className="absolute inset-[7%] rounded-full overflow-hidden border border-white/40 shadow-md">
+                    {featuredCover ? (
+                      <img src={featuredCover} alt={featuredTrack.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-emerald-900 via-slate-900 to-cyan-950 flex items-center justify-center">
+                        <Disc2 className="w-12 h-12 text-emerald-300/80" />
+                      </div>
+                    )}
+                    {/* Subtle prismatic sheen overlay */}
+                    <div
+                      className="absolute inset-0 opacity-25 mix-blend-screen pointer-events-none"
+                      style={{
+                        background:
+                          'conic-gradient(from 45deg, transparent, rgba(255,255,255,0.75), transparent, rgba(56,189,248,0.6), transparent, rgba(16,185,129,0.6), transparent)',
+                      }}
+                    />
+                  </div>
+
+                  {/* Clear Polycarbonate Clamping Ring + Spindle Hole */}
+                  <div className="absolute inset-[34%] rounded-full bg-slate-200/35 backdrop-blur-[2px] border-2 border-white/60 flex items-center justify-center shadow-inner">
+                    <div className="w-7 h-7 rounded-full bg-[#090d12] border-2 border-slate-400/70 shadow-inner flex items-center justify-center">
+                      <span className="w-2 h-2 rounded-full bg-slate-500/80" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Hover Play/Pause Overlay */}
+                <div className="absolute inset-3 rounded-full bg-black/35 opacity-0 group-hover:opacity-100 transition flex items-center justify-center z-10">
+                  <span className="w-12 h-12 rounded-full bg-emerald-400 text-slate-950 flex items-center justify-center shadow-xl">
+                    {isFeaturedPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
+                  </span>
+                </div>
+              </button>
+
+              {/* Right: Hi-Fi Digital CD-DA LCD + Transport Controls */}
+              <div className="flex-1 w-full min-w-0 space-y-3">
+                {/* Backlit Emerald Hi-Fi LCD */}
+                <div className="rounded-2xl bg-[#051713] border-2 border-emerald-400/45 shadow-[inset_0_0_26px_rgba(16,185,129,0.18)] p-3.5 sm:p-4 font-mono space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 text-[10px] text-emerald-400/90 uppercase tracking-widest">
+                    <span className="flex items-center gap-1.5">
+                      <span className={`w-2 h-2 rounded-full ${isFeaturedPlaying ? 'bg-emerald-400 animate-pulse' : 'bg-emerald-700'}`} />
+                      <span>TRK {String(safeIdx + 1).padStart(2, '0')}/{String(items.length).padStart(2, '0')} · {isFeaturedPlaying ? 'PLAY' : 'STOP'}</span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 font-bold truncate max-w-[55%]">
+                      {featured.badge}
+                    </span>
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="text-base sm:text-xl font-black text-emerald-50 tracking-wide truncate">
+                        {featuredTrack.title}
+                      </h3>
+                      <p className="text-xs text-emerald-300/80 truncate">
+                        {featuredTrack.artist}
+                        {featuredTrack.album ? ` — ${featuredTrack.album}` : ''}
+                      </p>
+                    </div>
+                    <span className="text-lg sm:text-2xl font-black tabular-nums text-emerald-300 flex-shrink-0">
+                      {formatDeckTime(livePosition)}
+                    </span>
+                  </div>
+
+                  {/* Interactive CD Track Progress Bar */}
+                  <div className="space-y-1">
+                    <div
+                      role="slider"
+                      tabIndex={0}
+                      aria-label="CD-Position wählen"
+                      aria-valuemin={0}
+                      aria-valuemax={Math.round(liveDuration)}
+                      aria-valuenow={Math.round(livePosition)}
+                      onClick={(e) => {
+                        if (!isFeaturedCurrent || liveDuration <= 0) return;
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                        triggerCdSeek();
+                        requestSeek(ratio * liveDuration);
+                      }}
+                      className="h-1.5 rounded-full bg-emerald-950 border border-emerald-500/35 overflow-hidden cursor-pointer"
+                    >
+                      <div
+                        className="h-full bg-gradient-to-r from-emerald-400 to-cyan-300 transition-all duration-200"
+                        style={{ width: `${liveProgressPct}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[9px] text-emerald-400/75">
+                      <span>CD-DA · 16-BIT / 44.1 kHz · ESP 45s</span>
+                      <span>{liveDuration > 0 ? `TOTAL ${formatDeckTime(liveDuration)}` : 'DIGITAL STEREO'}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Brushed CD-Player Transport Buttons */}
+                <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => stepActive(-1)}
+                    className="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-200 text-xs font-mono font-bold flex items-center gap-1 transition"
+                    aria-label="Vorherige CD"
+                  >
+                    <SkipBack className="w-3.5 h-3.5" />
+                    <span>PREV</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePlayItem(featuredTrack)}
+                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 text-xs font-mono font-black uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_20px_rgba(16,185,129,0.35)] transition active:scale-95"
+                  >
+                    {isFeaturedPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                    <span>{isFeaturedPlaying ? 'PAUSE' : 'PLAY CD'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stepActive(1)}
+                    className="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-200 text-xs font-mono font-bold flex items-center gap-1 transition"
+                    aria-label="Nächste CD"
+                  >
+                    <span>NEXT CD</span>
+                    <SkipForward className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onToggleFavorite(featuredTrack.id)}
+                    className={`p-2 rounded-xl border transition ${
+                      isFeaturedFav
+                        ? 'bg-pink-500/25 border-pink-400/70 text-pink-300'
+                        : 'bg-white/5 border-white/15 text-slate-300 hover:text-pink-300'
+                    }`}
+                    aria-label="Favorit umschalten"
+                  >
+                    <Heart className={`w-4 h-4 ${isFeaturedFav ? 'fill-current' : ''}`} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* CD Jewel-Case Shelf */}
+          {items.length > 1 && (
+            <div className="flex gap-2.5 overflow-x-auto pb-2 snap-x">
+              {items.map((item, idx) => {
+                const tr = item.track;
+                const cov = normalizeCoverUrl(tr.cover_path, true);
+                const isSelected = idx === safeIdx;
+                return (
+                  <button
+                    key={`${tr.id}-${idx}`}
+                    type="button"
+                    onClick={() => {
+                      setActiveIdx(idx);
+                      handlePlayItem(tr);
+                    }}
+                    className={`snap-start w-32 flex-shrink-0 rounded-xl p-1.5 text-left transition border ${
+                      isSelected
+                        ? 'bg-emerald-500/20 border-emerald-400 shadow-[0_0_14px_rgba(16,185,129,0.3)]'
+                        : 'bg-slate-900/70 hover:bg-slate-800/80 border-emerald-500/20'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1 mb-1.5">
+                      {/* Jewel-case spine */}
+                      <div className="w-2 self-stretch rounded-sm bg-slate-700/90 border-r border-white/20 flex-shrink-0" />
+                      <div className="w-full aspect-square rounded-md overflow-hidden bg-slate-900 relative">
+                        {cov ? (
+                          <img src={cov} alt={tr.title} loading="lazy" className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center bg-emerald-950">
+                            <Disc2 className="w-6 h-6 text-emerald-400/70" />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <p className="text-[11px] font-bold text-slate-100 truncate">{tr.title}</p>
+                    <p className="text-[9px] text-emerald-300/80 truncate">{tr.artist}</p>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+      </div>
     </div>
   );
 }

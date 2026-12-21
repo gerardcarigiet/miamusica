@@ -17,6 +17,8 @@ import {
   Clock,
 } from 'lucide-react';
 import { isSafeHttpsUrl } from '@/lib/freemiumEvents';
+import { useLangStore } from '@/store/useLangStore';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
 
 interface FamilySummary {
   id: number;
@@ -136,6 +138,7 @@ export default function BillingModal({
 
   if (!isOpen) return null;
 
+  const { lang, t } = useLangStore();
   const isOpenBeta = plan?.mode === 'open_beta';
   const currentPlan = plan?.plan || 'free';
   const isFamilyCloudActive = currentPlan === 'family_cloud';
@@ -155,7 +158,7 @@ export default function BillingModal({
     try {
       const res = await axios.post(
         '/api/entitlements/checkout-url',
-        { product },
+        { product, locale: lang },
         { withCredentials: true }
       );
       if (res.data?.configured && isSafeHttpsUrl(res.data?.checkout_url)) {
@@ -185,7 +188,7 @@ export default function BillingModal({
     setPortalLoading(true);
     setStatusMessage(null);
     try {
-      const res = await axios.post('/api/entitlements/portal-url', {}, { withCredentials: true });
+      const res = await axios.post('/api/entitlements/portal-url', { locale: lang }, { withCredentials: true });
       if (res.data?.configured && isSafeHttpsUrl(res.data?.portal_url)) {
         window.open(res.data.portal_url, '_blank', 'noopener,noreferrer');
         return;
@@ -361,9 +364,9 @@ export default function BillingModal({
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-bold text-white">Free Cloud</h3>
+                        <h3 className="text-sm font-bold text-white">{t.billingFreeTitle}</h3>
                         <p className="text-[11px] text-slate-400 mt-0.5">
-                          Für immer kostenlos · 1 Nutzer · kein Abo
+                          {t.billingFreeSub}
                         </p>
                       </div>
                       <div className="text-right">
@@ -400,7 +403,7 @@ export default function BillingModal({
                           : 'border-slate-800 bg-slate-950/60 text-slate-400'
                       }`}
                     >
-                      {isFreeActive ? 'Aktueller Plan' : 'Dauerhaft inklusive'}
+                      {isFreeActive ? t.billingFreeCurrent : t.billingFreeIncluded}
                     </div>
                   </div>
                 </div>
@@ -413,11 +416,11 @@ export default function BillingModal({
                         <div className="flex items-center gap-2">
                           <h3 className="text-sm font-bold text-white">Family Cloud</h3>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-amber-400 text-slate-950">
-                            Empfohlen
+                            {t.billingRecommended}
                           </span>
                         </div>
                         <p className="text-[11px] text-amber-200/80 mt-0.5">
-                          Schweizer Cloud &amp; alle Pro-Features für die Familie
+                          {t.billingFamilySub}
                         </p>
                       </div>
                     </div>
@@ -433,7 +436,7 @@ export default function BillingModal({
                             : 'text-slate-400 hover:text-slate-200'
                         }`}
                       >
-                        Monatlich
+                        {t.billingMonthly}
                       </button>
                       <button
                         type="button"
@@ -444,9 +447,9 @@ export default function BillingModal({
                             : 'text-slate-400 hover:text-slate-200'
                         }`}
                       >
-                        <span>Jährlich</span>
+                        <span>{t.billingYearly}</span>
                         <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">
-                          2 Monate gratis
+                          {t.billingTwoMonthsFree}
                         </span>
                       </button>
                     </div>
@@ -504,14 +507,14 @@ export default function BillingModal({
                     className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/15 transition disabled:opacity-60 disabled:cursor-default"
                   >
                     {checkoutLoading === selectedCloudProduct
-                      ? 'Wird geöffnet...'
+                      ? t.billingOpening
                       : isOpenBeta
                       ? 'Open Beta · bereits aktiv'
                       : isFamilyCloudActive
-                      ? 'Aktueller Plan · Aktiv'
+                      ? t.billingActivePlan
                       : billingInterval === 'yearly'
-                      ? `Family Cloud jährlich (CHF ${formatChf(yearlyPrice, true)}/Jahr)`
-                      : `Family Cloud monatlich (CHF ${formatChf(monthlyPrice)}/Mt.)`}
+                      ? `${t.billingCtaYearly} (CHF ${formatChf(yearlyPrice, true)})`
+                      : `${t.billingCtaMonthly} (CHF ${formatChf(monthlyPrice)})`}
                     {!isOpenBeta && !isFamilyCloudActive && checkoutLoading !== selectedCloudProduct && (
                       <ExternalLink className="w-3.5 h-3.5" />
                     )}
@@ -525,7 +528,7 @@ export default function BillingModal({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
                       <Server className="w-4 h-4 text-indigo-400" />
-                      Self-Hosting &amp; Desktop — CHF 0 für immer
+                      {t.billingSelfHostTitle}
                     </span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
                       Open Source · AGPL-3.0
@@ -537,7 +540,7 @@ export default function BillingModal({
                     )}
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Auf deinem eigenen PC, NAS oder Docker-Server läuft MiaMusica dauerhaft kostenlos mit unbegrenztem eigenem Speicher — komplett unabhängig vom Cloud-Betrieb.
+                    {t.billingSelfHostDesc}
                   </p>
                 </div>
                 <a
@@ -551,19 +554,20 @@ export default function BillingModal({
                 </a>
               </div>
 
-              {/* Trust Anchor Footer */}
-              <div className="flex items-start gap-2 text-[11px] text-slate-400 leading-relaxed">
-                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                <p>
-                  Kein Lock-in: Deine eigene Musik bleibt immer kostenlos abspielbar — und die MiaMusica-Software (Desktop &amp; Docker Self-Hosting) ist Open Source (AGPL-3.0).
-                </p>
+              {/* Trust Anchor Footer + Language Switcher */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-start gap-2 text-[11px] text-slate-400 leading-relaxed flex-1 min-w-[220px]">
+                  <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <p>{t.billingTrustNote}</p>
+                </div>
+                <LanguageSwitcher />
               </div>
 
               {/* Stripe Customer Portal */}
               {showPortalSection && (
                 <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
                   <p className="text-[11px] text-slate-400">
-                    Rechnungen, Zahlungsmittel, Planwechsel oder Kündigung jederzeit im Stripe-Kundenportal verwalten.
+                    {t.billingPortalHint}
                   </p>
                   <button
                     type="button"
@@ -572,7 +576,7 @@ export default function BillingModal({
                     className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-700 hover:border-slate-500 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 hover:text-white transition disabled:opacity-60"
                   >
                     <CreditCard className="w-3.5 h-3.5 text-amber-400" />
-                    <span>{portalLoading ? 'Öffne Portal...' : 'Abo & Rechnungen verwalten'}</span>
+                    <span>{portalLoading ? t.billingPortalBusy : t.billingPortalBtn}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </button>
                 </div>

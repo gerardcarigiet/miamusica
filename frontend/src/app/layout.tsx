@@ -24,6 +24,7 @@ import { installFreemiumInterceptor } from '@/lib/freemiumEvents';
 import { applySkinToDocument, loadSavedSkin } from '@/components/SkinSwitcher';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useNavStore } from '@/store/useNavStore';
+import { useLangStore } from '@/store/useLangStore';
 
 export default function RootLayout({
   children,
@@ -31,6 +32,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const { user, isLoading, fetchUser } = useAuthStore();
+  const initLang = useLangStore((state) => state.initLang);
   const zenMode = useNavStore((state) => state.zenMode);
   const flightMode = useNavStore((state) => state.flightMode);
   const autoOfflineRef = useRef(false);
@@ -48,6 +50,7 @@ export default function RootLayout({
   const showStealthShell = isPublicAuthPage || isLoading || !user;
 
   useEffect(() => {
+    initLang();
     installFreemiumInterceptor();
     fetchUser();
     if ('serviceWorker' in navigator) {

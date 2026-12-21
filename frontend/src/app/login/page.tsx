@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import { useAuthStore, persistTokenIfNative } from '@/store/useAuthStore';
+import { useLangStore } from '@/store/useLangStore';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
 
 export default function LoginPage() {
   const [username, setUsername] = useState('');
@@ -21,6 +23,7 @@ export default function LoginPage() {
   const [forgotIdentifier, setForgotIdentifier] = useState('');
 
   const { user, isLoading, login, fetchUser } = useAuthStore();
+  const { t } = useLangStore();
   const router = useRouter();
 
   useEffect(() => {
@@ -467,10 +470,13 @@ export default function LoginPage() {
             </a>
           </p>
         )}
+        <div className="flex justify-center pt-1">
+          <LanguageSwitcher />
+        </div>
         <p className="flex justify-center gap-3">
-          <a href="/impressum" className="hover:text-slate-300 underline">Impressum</a>
-          <a href="/agb" className="hover:text-slate-300 underline">AGB</a>
-          <a href="/datenschutz" className="hover:text-slate-300 underline">Datenschutz</a>
+          <a href="/impressum" className="hover:text-slate-300 underline">{t.imprint}</a>
+          <a href="/agb" className="hover:text-slate-300 underline">{t.terms}</a>
+          <a href="/datenschutz" className="hover:text-slate-300 underline">{t.privacy}</a>
         </p>
       </div>
     </div>

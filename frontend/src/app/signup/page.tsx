@@ -5,6 +5,8 @@ import axios from 'axios';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuthStore, persistTokenIfNative } from '@/store/useAuthStore';
+import { useLangStore } from '@/store/useLangStore';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
 
 function toSlug(raw: string): string {
   return raw
@@ -33,6 +35,7 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
 
   const { user, isLoading, fetchUser } = useAuthStore();
+  const { t } = useLangStore();
   const router = useRouter();
 
   useEffect(() => {
@@ -68,7 +71,7 @@ export default function SignupPage() {
       return;
     }
     if (!acceptTerms) {
-      setError('Bitte bestätige deinen Wohnsitz (CH/LI) sowie die AGB und Datenschutzerklärung.');
+      setError(t.legalConsentError);
       return;
     }
 
@@ -258,7 +261,7 @@ export default function SignupPage() {
 
           <div>
             <label htmlFor="signup-country" className="block text-xs text-slate-300 mb-1">
-              Wohnsitzland (Cloud-Angebot exklusiv CH &amp; LI)
+              {t.countryLabel}
             </label>
             <select
               id="signup-country"
@@ -266,8 +269,8 @@ export default function SignupPage() {
               onChange={(e) => setCountryCode(e.target.value)}
               className="w-full rounded-lg border border-white/10 bg-slate-900/80 px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400/60 transition"
             >
-              <option value="CH">Schweiz (CH)</option>
-              <option value="LI">Liechtenstein (LI)</option>
+              <option value="CH">{t.countryCh}</option>
+              <option value="LI">{t.countryLi}</option>
             </select>
           </div>
 
@@ -280,16 +283,15 @@ export default function SignupPage() {
               className="mt-0.5 rounded border-white/20 bg-slate-900 text-pink-500 focus:ring-cyan-400/60"
             />
             <span>
-              Ich bestätige meinen Wohnsitz in der Schweiz oder Liechtenstein, bin mind. 18 Jahre alt (oder habe die
-              Zustimmung der Eltern) und akzeptiere die{' '}
+              {t.legalConsentPrefix}{' '}
               <Link href="/agb" target="_blank" className="text-cyan-300 hover:text-cyan-200 underline">
-                AGB
+                {t.terms}
               </Link>{' '}
-              sowie die{' '}
+              {t.legalConsentAnd}{' '}
               <Link href="/datenschutz" target="_blank" className="text-cyan-300 hover:text-cyan-200 underline">
-                Datenschutzerklärung
+                {t.privacy}
               </Link>
-              .
+              {t.legalConsentSuffix}
             </span>
           </label>
 
@@ -298,22 +300,25 @@ export default function SignupPage() {
             disabled={loading}
             className="w-full rounded-lg bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 disabled:opacity-50 text-white text-sm font-semibold py-2.5 shadow-lg shadow-pink-950/30 transition"
           >
-            {loading ? 'Wird erstellt...' : 'Familien-Mediathek starten'}
+            {loading ? t.signupBusy : t.signupBtn}
           </button>
         </form>
       </div>
 
-      <div className="text-center space-y-2 text-xs text-slate-400">
+      <div className="text-center space-y-2.5 text-xs text-slate-400">
+        <div className="flex justify-center">
+          <LanguageSwitcher />
+        </div>
         <p>
-          Schon ein Konto?{' '}
+          {t.alreadyHaveAccount}{' '}
           <Link href="/login" className="text-cyan-300 hover:text-cyan-200 underline underline-offset-2 transition">
-            Anmelden
+            {t.loginLink}
           </Link>
         </p>
         <p className="flex justify-center gap-3 text-[11px] text-slate-500">
-          <Link href="/impressum" className="hover:text-slate-300 underline">Impressum</Link>
-          <Link href="/agb" className="hover:text-slate-300 underline">AGB</Link>
-          <Link href="/datenschutz" className="hover:text-slate-300 underline">Datenschutz</Link>
+          <Link href="/impressum" className="hover:text-slate-300 underline">{t.imprint}</Link>
+          <Link href="/agb" className="hover:text-slate-300 underline">{t.terms}</Link>
+          <Link href="/datenschutz" className="hover:text-slate-300 underline">{t.privacy}</Link>
         </p>
       </div>
     </div>

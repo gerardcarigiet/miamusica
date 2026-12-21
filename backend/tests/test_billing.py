@@ -569,3 +569,17 @@ def test_stripe_family_trial_once_per_family_and_configurable(client: TestClient
     assert res_returning.status_code == 200
     assert res_returning.json()["trial_days"] == 0
     assert "subscription_data[trial_period_days]" not in called[-1]["data"]
+
+
+def test_stripe_checkout_locale_mapping():
+    from app.routers.entitlements import _resolve_stripe_locale
+
+    assert _resolve_stripe_locale("de") == "de"
+    assert _resolve_stripe_locale("de-CH") == "de"
+    assert _resolve_stripe_locale("fr") == "fr"
+    assert _resolve_stripe_locale("fr-CH") == "fr"
+    assert _resolve_stripe_locale("it") == "it"
+    assert _resolve_stripe_locale("it-CH") == "it"
+    assert _resolve_stripe_locale("rm") == "de"
+    assert _resolve_stripe_locale("rm-CH") == "de"
+    assert _resolve_stripe_locale(None) == "de"

@@ -217,6 +217,49 @@
       color: var(--text);
     }
 
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lang-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+    }
+
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 7px;
+      border-radius: 7px;
+      cursor: pointer;
+      letter-spacing: 0.03em;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .lang-btn:hover {
+      color: var(--text);
+    }
+
+    .lang-btn.active {
+      background: rgba(34, 211, 238, 0.18);
+      color: #cffafe;
+    }
+
+    .lang-btn:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 1px;
+    }
+
     .btn {
       display: inline-flex;
       align-items: center;
@@ -1183,7 +1226,7 @@
   </style>
 </head>
 <body>
-  <a href="#main-content" class="skip-link">Zum Hauptinhalt springen</a>
+  <a href="#main-content" class="skip-link" data-i18n="skipLink">Zum Hauptinhalt springen</a>
   <header>
     <div class="container nav">
       <a href="#" class="brand">
@@ -1191,20 +1234,29 @@
         <span>Mia<span class="accent">Musica</span></span>
       </a>
       <nav class="nav-links" aria-label="Hauptnavigation">
-        <a href="#highlights">Highlights</a>
-        <a href="#vergleich">Mehrwerte</a>
-        <a href="#preise">Preise</a>
-        <a href="#starten">Starten</a>
-        <a href="#faq">FAQ</a>
+        <a href="#highlights" data-i18n="navHighlights">Highlights</a>
+        <a href="#vergleich" data-i18n="navValue">Mehrwerte</a>
+        <a href="#preise" data-i18n="navPricing">Preise</a>
+        <a href="#starten" data-i18n="navStart">Starten</a>
+        <a href="#faq" data-i18n="navFaq">FAQ</a>
       </nav>
-      <a
-        href="https://github.com/gerardcarigiet/miamusica/releases/latest"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="btn btn-primary btn-sm"
-      >
-        ⬇️ Desktop-App laden
-      </a>
+      <div class="nav-actions">
+        <div class="lang-switcher" role="group" aria-label="Sprache / Langue / Lingua / Lungatg">
+          <button type="button" class="lang-btn active" data-lang-btn="de" aria-pressed="true" title="Deutsch">DE</button>
+          <button type="button" class="lang-btn" data-lang-btn="fr" aria-pressed="false" title="Français">FR</button>
+          <button type="button" class="lang-btn" data-lang-btn="it" aria-pressed="false" title="Italiano">IT</button>
+          <button type="button" class="lang-btn" data-lang-btn="rm" aria-pressed="false" title="Rumantsch (Sursilvan)">RM</button>
+        </div>
+        <a
+          href="https://github.com/gerardcarigiet/miamusica/releases/latest"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-primary btn-sm"
+          data-i18n="navDownload"
+        >
+          ⬇️ Desktop-App laden
+        </a>
+      </div>
     </div>
   </header>
 
@@ -1215,12 +1267,12 @@
         <div>
           <div class="badge">
             <span class="badge-dot"></span>
-            30 Tage kostenlos testen · Unabhängiges Open-Source-Projekt aus der Schweiz
+            <span data-i18n="heroBadge">30 Tage kostenlos testen · Unabhängiges Open-Source-Projekt aus der Schweiz</span>
           </div>
           <h1>
-            <span class="gradient">Deine eigene Musik — für immer.</span>
+            <span class="gradient" data-i18n="heroTitle">Deine eigene Musik — für immer.</span>
           </h1>
-          <p class="hero-sub">
+          <p class="hero-sub" data-i18n="heroSub">
             Mach deine CD-, Vinyl- und MP3-Sammlung wieder lebendig — als privates Hi-Fi-Studio für die ganze Familie.
             Mit Musik-Tagebuch, 50s-Jukebox, lokaler Audio-Analyse und CarPlay: in der Schweizer Family Cloud oder
             dauerhaft kostenlos selbst gehostet.
@@ -1231,6 +1283,7 @@
               target="_blank"
               rel="noopener noreferrer"
               class="btn btn-primary"
+              data-i18n="heroCtaCloud"
             >
               🚀 30 Tage kostenlos testen
             </a>
@@ -1239,19 +1292,21 @@
               target="_blank"
               rel="noopener noreferrer"
               class="btn btn-secondary"
+              data-i18n="heroCtaDesktop"
             >
               ⬇️ Desktop-App herunterladen
             </a>
             <a
               href="#preise"
               class="btn btn-secondary"
+              data-i18n="heroCtaPricing"
             >
               Preise &amp; Pläne
             </a>
           </div>
           <div class="hero-meta">
             <span>🍏 macOS · 🪟 Windows · 🐧 Linux</span>
-            <span>🎁 30 Tage kostenlos ohne Kreditkarte testen</span>
+            <span data-i18n="heroMetaTrial">🎁 30 Tage kostenlos ohne Kreditkarte testen</span>
             <span>🚗 Apple CarPlay &amp; Android Auto</span>
           </div>
         </div>
@@ -1309,9 +1364,9 @@
     <section id="highlights">
       <div class="container">
         <div class="section-head">
-          <div class="section-kicker">Warum MiaMusica</div>
-          <h2>Retro-Charme trifft moderne Privat-Mediathek</h2>
-          <p class="section-sub">
+          <div class="section-kicker" data-i18n="highlightsKicker">Warum MiaMusica</div>
+          <h2 data-i18n="highlightsTitle">Retro-Charme trifft moderne Privat-Mediathek</h2>
+          <p class="section-sub" data-i18n="highlightsSub">
             Schluss mit teuren Streaming-Abos und trockenen Media-Servern. MiaMusica macht deine eigene Sammlung wieder zum Erlebnis.
           </p>
         </div>
@@ -1319,48 +1374,48 @@
         <div class="features-grid">
           <article class="card">
             <div class="card-icon">💿</div>
-            <h3>Audio-CD, MP3-CD &amp; Vinyl</h3>
-            <p>
+            <h3 data-i18n="f1Title">Audio-CD, MP3-CD &amp; Vinyl</h3>
+            <p data-i18n="f1Desc">
               Einlegen, erkennen, importieren: Audio-CDs inkl. MusicBrainz-Cover &amp; Stapelmodus, MP3-/Daten-CDs verlustfrei ohne Neukodierung, Watch-Folder und Analog-Aufnahme.
             </p>
           </article>
 
           <article class="card">
             <div class="card-icon">🎰</div>
-            <h3>50s-Retro-Jukebox &amp; Skins</h3>
-            <p>
+            <h3 data-i18n="f2Title">50s-Retro-Jukebox &amp; Skins</h3>
+            <p data-i18n="f2Desc">
               Vollbild-Jukebox mit mechanischem Mini-LP-Wechsler, Dual-VU-Metern, 80-Balken-Wellenform, Live-Karaoke und umschaltbarem Alltags- oder Studio-Modus.
             </p>
           </article>
 
           <article class="card">
             <div class="card-icon">🧬</div>
-            <h3>Lokale Musik-Intelligenz</h3>
-            <p>
+            <h3 data-i18n="f3Title">Lokale Musik-Intelligenz</h3>
+            <p data-i18n-html="f3Desc">
               Automatische BPM-, Camelot-Tonart-, Stimmungs- und Lautheitsanalyse (LUFS), 2D-Stimmungs-Radar, Musik-DNA &amp; harmonische <em>Sweet Fades</em> — 100 % ohne Cloud-KI.
             </p>
           </article>
 
           <article class="card">
             <div class="card-icon">👨‍👩‍👧‍👦</div>
-            <h3>Echtes Familien-Gefühl</h3>
-            <p>
+            <h3 data-i18n="f4Title">Echtes Familien-Gefühl</h3>
+            <p data-i18n-html="f4Desc">
               Musik-Tagebuch mit Erinnerungen pro Song, 1-Klick-Familien-Tipps, <em>Listen Together</em>, <em>MiaMusica Connect</em>, Party-Queue und QR-Einladungen.
             </p>
           </article>
 
           <article class="card">
             <div class="card-icon">🖥️</div>
-            <h3>Desktop-Zentrale</h3>
-            <p>
+            <h3 data-i18n="f5Title">Desktop-Zentrale</h3>
+            <p data-i18n="f5Desc">
               Native App für macOS, Windows &amp; Linux mit automatischem Watch-Folder-Sync per HTTPS, Menüleisten-Steuerung, globalen Medientasten &amp; USB-Stick-Export.
             </p>
           </article>
 
           <article class="card">
             <div class="card-icon">📱</div>
-            <h3>Mobile Web-App (PWA) &amp; CarPlay</h3>
-            <p>
+            <h3 data-i18n="f6Title">Mobile Web-App (PWA) &amp; CarPlay</h3>
+            <p data-i18n-html="f6Desc">
               Direkt als Web-App (PWA) auf dem Home-Bildschirm mit Offline-Cache, 128 kbps Daten-Sparmodus &amp; Drive Mode sowie vollständiger Subsonic-API (<code>/rest/*</code>) für Apple CarPlay &amp; Android Auto. Native iOS- &amp; Android-Apps folgen.
             </p>
           </article>
@@ -1372,9 +1427,9 @@
     <section id="vergleich">
       <div class="container">
         <div class="section-head">
-          <div class="section-kicker">Was MiaMusica besonders macht</div>
-          <h2>Mehr als ein Player — ein Zuhause für eure Musik</h2>
-          <p class="section-sub">
+          <div class="section-kicker" data-i18n="valueKicker">Was MiaMusica besonders macht</div>
+          <h2 data-i18n="valueTitle">Mehr als ein Player — ein Zuhause für eure Musik</h2>
+          <p class="section-sub" data-i18n="valueSub">
             Volle Kontrolle über die eigene Sammlung, kombiniert mit warmem Hi-Fi-Design, smarter lokaler Analyse und echten Familien-Funktionen.
           </p>
         </div>
@@ -1383,51 +1438,51 @@
           <table>
             <thead>
               <tr>
-                <th>Mehrwert</th>
-                <th class="center">Klassische Streaming-Abos</th>
-                <th class="center">Einfache Musik-Server</th>
+                <th data-i18n="thValue">Mehrwert</th>
+                <th class="center" data-i18n="thStreaming">Klassische Streaming-Abos</th>
+                <th class="center" data-i18n="thMediaServer">Einfache Musik-Server</th>
                 <th class="center highlight">MiaMusica</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Musik bleibt zu 100 % dein Eigentum — kein Verlust bei Kündigung</td>
+                <td data-i18n="row1">Musik bleibt zu 100 % dein Eigentum — kein Verlust bei Kündigung</td>
                 <td class="center">❌</td>
                 <td class="center">✅</td>
                 <td class="center highlight">✅</td>
               </tr>
               <tr>
-                <td>0 Werbung, 0 Tracking, privater Stealth-Login</td>
+                <td data-i18n="row2">0 Werbung, 0 Tracking, privater Stealth-Login</td>
                 <td class="center">❌</td>
                 <td class="center">✅</td>
                 <td class="center highlight">✅</td>
               </tr>
               <tr>
-                <td>50s-Retro-Jukebox, Mini-LP-Wechsler &amp; 25+ visuelle Welten</td>
+                <td data-i18n="row3">50s-Retro-Jukebox, Mini-LP-Wechsler &amp; 25+ visuelle Welten</td>
                 <td class="center">❌</td>
                 <td class="center">❌</td>
                 <td class="center highlight">✅</td>
               </tr>
               <tr>
-                <td>Lokale BPM-/Tonart-/Stimmungs-Analyse &amp; Sweet Fades ohne Cloud-KI</td>
+                <td data-i18n="row4">Lokale BPM-/Tonart-/Stimmungs-Analyse &amp; Sweet Fades ohne Cloud-KI</td>
                 <td class="center">❌ (Cloud)</td>
                 <td class="center">❌</td>
                 <td class="center highlight">✅</td>
               </tr>
               <tr>
-                <td>Familien-Musik-Tagebuch, Listen Together &amp; 1-Klick-Tipps</td>
+                <td data-i18n="row5">Familien-Musik-Tagebuch, Listen Together &amp; 1-Klick-Tipps</td>
                 <td class="center">❌</td>
                 <td class="center">❌</td>
                 <td class="center highlight">✅</td>
               </tr>
               <tr>
-                <td>Direkter Audio-CD-, MP3-CD- &amp; Vinyl-Import in der Desktop-App</td>
+                <td data-i18n="row6">Direkter Audio-CD-, MP3-CD- &amp; Vinyl-Import in der Desktop-App</td>
                 <td class="center">❌</td>
                 <td class="center">❌</td>
                 <td class="center highlight">✅</td>
               </tr>
               <tr>
-                <td>Apple CarPlay, Android Auto &amp; Offline-Speicher für unterwegs</td>
+                <td data-i18n="row7">Apple CarPlay, Android Auto &amp; Offline-Speicher für unterwegs</td>
                 <td class="center">✅</td>
                 <td class="center">✅</td>
                 <td class="center highlight">✅</td>
@@ -1442,66 +1497,68 @@
     <section id="preise">
       <div class="container">
         <div class="section-head">
-          <div class="section-kicker">Preise &amp; Pläne</div>
-          <h2>Zwei klare Wege — ehrlich und ohne Abo-Zwang</h2>
-          <p class="section-sub">
+          <div class="section-kicker" data-i18n="pricingKicker">Preise &amp; Pläne</div>
+          <h2 data-i18n="pricingTitle">Zwei klare Wege — ehrlich und ohne Abo-Zwang</h2>
+          <p class="section-sub" data-i18n="pricingSub">
             Nutze MiaMusica dauerhaft kostenlos auf deinem eigenen PC oder Server — oder wähle unsere schlüsselfertige Schweizer Family Cloud (30 Tage gratis testen).
           </p>
         </div>
 
         <div class="pricing-grid">
           <article class="price-card">
-            <span class="price-badge">Open Source · AGPL-3.0</span>
-            <h3>Self-Hosting &amp; Desktop</h3>
+            <span class="price-badge" data-i18n="p1Badge">Open Source · AGPL-3.0</span>
+            <h3 data-i18n="p1Title">Self-Hosting &amp; Desktop</h3>
             <div class="price-amount">
               <span class="price-value">CHF 0</span>
-              <span class="price-period">/ für immer</span>
+              <span class="price-period" data-i18n="p1Period">/ für immer</span>
             </div>
-            <p class="price-desc">
+            <p class="price-desc" data-i18n="p1Desc">
               Auf deinem eigenen PC, NAS oder Server — komplett unabhängig, ohne Konto und ohne laufende Kosten.
             </p>
             <ul class="price-features">
-              <li><strong>Unbegrenzter eigener Speicher</strong> auf deinem PC, NAS oder Docker-Server</li>
-              <li><strong>100 % unabhängig:</strong> Funktioniert für immer — selbst wenn <code>miamusica.io</code> irgendwann pausiert</li>
-              <li><strong>Kein Lock-in:</strong> Deine Musikdateien bleiben lokal, offen und immer frei abspielbar</li>
-              <li><strong>Volle Desktop- &amp; Server-Power:</strong> Audio-CD-, MP3-CD- &amp; Vinyl-Import, lokale Audio-Analyse, 50s-Jukebox &amp; CarPlay/Subsonic</li>
-              <li>Freiwillige Unterstützung jederzeit möglich über unsere <a href="#unterstuetzen" style="color:var(--cyan);text-decoration:underline;">Goldene Jukebox-Münze (70/30 Studiozeit-Topf)</a></li>
+              <li data-i18n-html="p1L1"><strong>Unbegrenzter eigener Speicher</strong> auf deinem PC, NAS oder Docker-Server</li>
+              <li data-i18n-html="p1L2"><strong>100 % unabhängig:</strong> Funktioniert für immer — selbst wenn <code>miamusica.io</code> irgendwann pausiert</li>
+              <li data-i18n-html="p1L3"><strong>Kein Lock-in:</strong> Deine Musikdateien bleiben lokal, offen und immer frei abspielbar</li>
+              <li data-i18n-html="p1L4"><strong>Volle Desktop- &amp; Server-Power:</strong> Audio-CD-, MP3-CD- &amp; Vinyl-Import, lokale Audio-Analyse, 50s-Jukebox &amp; CarPlay/Subsonic</li>
+              <li data-i18n-html="p1L5">Freiwillige Unterstützung jederzeit möglich über unsere <a href="#unterstuetzen" style="color:var(--cyan);text-decoration:underline;">Goldene Jukebox-Münze (70/30 Studiozeit-Topf)</a></li>
             </ul>
             <a
               href="#starten"
               class="btn btn-secondary"
+              data-i18n="p1Btn"
             >
               Lokal &amp; Docker ansehen
             </a>
           </article>
 
           <article class="price-card recommended">
-            <span class="price-badge">Empfohlen · 30 Tage gratis</span>
-            <h3>Family Cloud</h3>
+            <span class="price-badge" data-i18n="p2Badge">Empfohlen · 30 Tage gratis</span>
+            <h3 data-i18n="p2Title">Family Cloud</h3>
             <div class="price-amount">
               <span class="price-value">CHF 6.90</span>
-              <span class="price-period">/ Monat</span>
+              <span class="price-period" data-i18n="p2Period">/ Monat</span>
             </div>
-            <div class="price-alt">oder CHF 69.– / Jahr (2 Monate gratis)</div>
-            <p class="price-desc">
+            <div class="price-alt" data-i18n="p2Alt">oder CHF 69.– / Jahr (2 Monate gratis)</div>
+            <p class="price-desc" data-i18n="p2Desc">
               Die schlüsselfertige Schweizer Familien-Mediathek ohne eigenen Server und ohne Technik-Wartung.
             </p>
-            <div class="price-trial-note">
+            <div class="price-trial-note" data-i18n="p2Trial">
               30 Tage kostenlos ohne Kreditkarte testen · danach automatisch 3-GB-Rückfall-Konto · Upgrade jederzeit optional.
             </div>
             <ul class="price-features">
-              <li><strong>100 GB Schweizer Speicher</strong> inkl. automatischer Backups (Infomaniak CH)</li>
-              <li><strong>Bis zu 6 Familienmitglieder</strong> mit QR-Einladung &amp; Musik-Tagebuch</li>
-              <li><strong>Alle Pro-Features &amp; alle 25+ Welten</strong> (Retro-Hi-Fi-Decks, Vinyl, Tonband &amp; 50s-Jukebox)</li>
-              <li><strong>DJ Allegra</strong>, <em>Listen Together</em>, 2D-Mood-Radar &amp; lokale Musik-DNA</li>
-              <li><strong>Apple CarPlay &amp; Android Auto</strong> via Subsonic-API</li>
-              <li>Jederzeit monatlich kündbar im Stripe-Kundenportal</li>
+              <li data-i18n-html="p2L1"><strong>100 GB Schweizer Speicher</strong> inkl. automatischer Backups (Infomaniak CH)</li>
+              <li data-i18n-html="p2L2"><strong>Bis zu 6 Familienmitglieder</strong> mit QR-Einladung &amp; Musik-Tagebuch</li>
+              <li data-i18n-html="p2L3"><strong>Alle Pro-Features &amp; alle 25+ Welten</strong> (Retro-Hi-Fi-Decks, Vinyl, Tonband &amp; 50s-Jukebox)</li>
+              <li data-i18n-html="p2L4"><strong>DJ Allegra</strong>, <em>Listen Together</em>, 2D-Mood-Radar &amp; lokale Musik-DNA</li>
+              <li data-i18n-html="p2L5"><strong>Apple CarPlay &amp; Android Auto</strong> via Subsonic-API</li>
+              <li data-i18n="p2L6">Jederzeit monatlich kündbar im Stripe-Kundenportal</li>
             </ul>
             <a
               href="https://app.miamusica.io/signup"
               target="_blank"
               rel="noopener noreferrer"
               class="btn btn-primary"
+              data-i18n="p2Btn"
             >
               🚀 30 Tage kostenlos testen
             </a>
@@ -1510,20 +1567,20 @@
 
         <div class="pricing-compare" aria-label="Deine Vorteile auf einen Blick">
           <div class="compare-item ours">
-            <strong>~CHF 1.15 pro Familienmitglied</strong>
-            <span>CHF 6.90 / Mt. für bis zu 6 Personen inkl. 100 GB Schweizer Cloud, automatischen Backups und 0 % Werbung.</span>
+            <strong data-i18n="c1Title">~CHF 1.15 pro Familienmitglied</strong>
+            <span data-i18n="c1Desc">CHF 6.90 / Mt. für bis zu 6 Personen inkl. 100 GB Schweizer Cloud, automatischen Backups und 0 % Werbung.</span>
           </div>
           <div class="compare-item">
-            <strong>100 % dein Eigentum — kein Lock-in</strong>
-            <span>Deine Audiodateien gehören immer dir und bleiben jederzeit lokal oder per Self-Hosting frei abspielbar.</span>
+            <strong data-i18n="c2Title">100 % dein Eigentum — kein Lock-in</strong>
+            <span data-i18n="c2Desc">Deine Audiodateien gehören immer dir und bleiben jederzeit lokal oder per Self-Hosting frei abspielbar.</span>
           </div>
           <div class="compare-item">
-            <strong>0 Werbung · 0 Tracking · 0 Cloud-KI</strong>
-            <span>Reine Schweizer Privatsphäre ohne Datenverkauf, ohne fremde Algorithmen und ohne versteckte Folgekosten.</span>
+            <strong data-i18n="c3Title">0 Werbung · 0 Tracking · 0 Cloud-KI</strong>
+            <span data-i18n="c3Desc">Reine Schweizer Privatsphäre ohne Datenverkauf, ohne fremde Algorithmen und ohne versteckte Folgekosten.</span>
           </div>
         </div>
 
-        <p class="pricing-footnote">
+        <p class="pricing-footnote" data-i18n-html="pricingFootnote">
           Sichere Abrechnung über Stripe · Kein Risiko: Nach den 30 kostenlosen Testtagen ohne Kreditkarte wechselt dein Konto automatisch auf den kostenlosen Free-Plan (3 GB), falls du kein Abo wählst. Das gehostete Cloud-Angebot richtet sich aktuell exklusiv an Privatkunden in der <strong>Schweiz &amp; Liechtenstein</strong> (Self-Hosting &amp; Desktop-App sind weltweit frei nutzbar).
         </p>
       </div>
@@ -1533,18 +1590,18 @@
     <section id="starten">
       <div class="container">
         <div class="section-head">
-          <div class="section-kicker">In 3 Minuten startklar</div>
-          <h2>Du entscheidest, wie MiaMusica läuft</h2>
-          <p class="section-sub">
+          <div class="section-kicker" data-i18n="startKicker">In 3 Minuten startklar</div>
+          <h2 data-i18n="startTitle">Du entscheidest, wie MiaMusica läuft</h2>
+          <p class="section-sub" data-i18n="startSub">
             Software dauerhaft kostenlos &amp; Open Source — optional mit fertigem Hosting ohne Technik-Wartung.
           </p>
         </div>
 
         <div class="ways-grid">
           <div class="way-card">
-            <span class="way-tag">1 · Desktop · Kostenlos</span>
-            <h3>🏠 Lokal starten</h3>
-            <p>
+            <span class="way-tag" data-i18n="w1Tag">1 · Desktop · Kostenlos</span>
+            <h3 data-i18n="w1Title">🏠 Lokal starten</h3>
+            <p data-i18n="w1Desc">
               Desktop-App installieren, Ordner oder CD einlegen und sofort hören — ohne Konto, ohne Cloud, komplett lokal auf deinem Rechner.
             </p>
             <a
@@ -1552,15 +1609,16 @@
               target="_blank"
               rel="noopener noreferrer"
               class="btn btn-secondary btn-sm"
+              data-i18n="w1Btn"
             >
               Download (macOS / Win / Linux)
             </a>
           </div>
 
           <div class="way-card featured">
-            <span class="way-tag">2 · Self-Hosting · Kostenlos (AGPL-3.0)</span>
-            <h3>🔧 Eigener Server / NAS</h3>
-            <p>
+            <span class="way-tag" data-i18n="w2Tag">2 · Self-Hosting · Kostenlos (AGPL-3.0)</span>
+            <h3 data-i18n="w2Title">🔧 Eigener Server / NAS</h3>
+            <p data-i18n="w2Desc">
               In 3 Befehlen per Docker auf deinem eigenen VPS, Homeserver oder NAS starten und mit der ganzen Familie &amp; CarPlay teilen.
             </p>
             <a
@@ -1568,15 +1626,16 @@
               target="_blank"
               rel="noopener noreferrer"
               class="btn btn-primary btn-sm"
+              data-i18n="w2Btn"
             >
               GitHub &amp; Docker-Anleitung
             </a>
           </div>
 
           <div class="way-card featured">
-            <span class="way-tag">3 · Family Cloud · 30 Tage gratis</span>
-            <h3>☁️ Family Cloud (Schweiz &amp; LI)</h3>
-            <p>
+            <span class="way-tag" data-i18n="w3Tag">3 · Family Cloud · 30 Tage gratis</span>
+            <h3 data-i18n="w3Title">☁️ Family Cloud (Schweiz &amp; LI)</h3>
+            <p data-i18n="w3Desc">
               Eigene, komplett isolierte Familien-Mediathek auf Schweizer Infrastruktur in 30 Sekunden starten — inkl. 100 GB Speicher, Backups, QR-Einladung &amp; CarPlay. 30 Tage kostenlos ohne Kreditkarte testen, danach automatisch im 3-GB-Free-Plan oder optional als Family-Cloud-Abo (CHF 6.90/Mt.).
             </p>
             <a
@@ -1584,6 +1643,7 @@
               target="_blank"
               rel="noopener noreferrer"
               class="btn btn-primary btn-sm"
+              data-i18n="w3Btn"
             >
               🚀 30 Tage kostenlos testen
             </a>
@@ -1591,11 +1651,11 @@
         </div>
 
         <div class="quickstart">
-          <div class="quickstart-label">Schnellstart für Self-Hosting (Option 2):</div>
+          <div class="quickstart-label" data-i18n="quickstartLabel">Schnellstart für Self-Hosting (Option 2):</div>
           <pre id="dockerCmd">git clone https://github.com/gerardcarigiet/miamusica.git
 cd miamusica &amp;&amp; cp .env.example .env
 docker compose up -d --build</pre>
-          <button type="button" class="btn btn-secondary btn-sm" id="copyBtn">
+          <button type="button" class="btn btn-secondary btn-sm" id="copyBtn" data-i18n="copyBtn">
             📋 Befehle kopieren
           </button>
         </div>
@@ -1606,9 +1666,9 @@ docker compose up -d --build</pre>
     <section id="faq">
       <div class="container">
         <div class="section-head">
-          <div class="section-kicker">Häufige Fragen</div>
-          <h2>Alles Wichtige auf einen Blick</h2>
-          <p class="section-sub">
+          <div class="section-kicker" data-i18n="faqKicker">Häufige Fragen</div>
+          <h2 data-i18n="faqTitle">Alles Wichtige auf einen Blick</h2>
+          <p class="section-sub" data-i18n="faqSub">
             Klare Antworten zu Self-Hosting, CD-/Vinyl-Import, CarPlay, Datenschutz und unserer Schweizer Family Cloud.
           </p>
         </div>
@@ -1659,9 +1719,9 @@ docker compose up -d --build</pre>
 
         <div class="dj-faq-cta">
           <div>
-            <strong>Deine Frage war nicht dabei?</strong> Frag DJ Allegra — 100 % lokal im Browser, ohne Cloud-KI.
+            <strong data-i18n="faqCtaStrong">Deine Frage war nicht dabei?</strong><span data-i18n="faqCtaRest"> Frag DJ Allegra — 100 % lokal im Browser, ohne Cloud-KI.</span>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" data-open-dj>
+          <button type="button" class="btn btn-secondary btn-sm" data-open-dj data-i18n="faqCtaBtn">
             DJ Allegra öffnen
           </button>
         </div>
@@ -1671,20 +1731,20 @@ docker compose up -d --build</pre>
     <section id="unterstuetzen" class="support-section" aria-labelledby="support-heading">
       <div class="container">
         <div class="support-card">
-          <div class="section-kicker" style="text-align:left;margin-bottom:0;">Herkunft &amp; Unterstützung</div>
-          <h2 id="support-heading">Aus Graubünden — für lebendige Musik</h2>
-          <p>
+          <div class="section-kicker" style="text-align:left;margin-bottom:0;" data-i18n="supportKicker">Herkunft &amp; Unterstützung</div>
+          <h2 id="support-heading" data-i18n="supportTitle">Aus Graubünden — für lebendige Musik</h2>
+          <p data-i18n-html="supportP1">
             MiaMusica entsteht unabhängig in Graubünden und bleibt frei und lokal nutzbar. Freiwillige
             Unterstützungsbeiträge fliessen nach allfälligen Zahlungsgebühren zu <strong>70&nbsp;% in Betrieb &amp; Entwicklung</strong>
             und zu <strong>30&nbsp;% in unseren Studiozeit-Topf</strong> für junge rätoromanische Musik.
           </p>
           <div class="support-pills">
-            <span class="support-pill">🪙 Goldene Jukebox-Münze ab CHF&nbsp;2.–</span>
-            <span class="support-pill">70&nbsp;% Betrieb &amp; Entwicklung</span>
-            <span class="support-pill">30&nbsp;% Studiozeit-Topf</span>
-            <span class="support-pill">Ziel: CHF&nbsp;1’000 = 1&nbsp;Studiotag</span>
+            <span class="support-pill" data-i18n-html="supportPill1">🪙 Goldene Jukebox-Münze ab CHF&nbsp;2.–</span>
+            <span class="support-pill" data-i18n-html="supportPill2">70&nbsp;% Betrieb &amp; Entwicklung</span>
+            <span class="support-pill" data-i18n-html="supportPill3">30&nbsp;% Studiozeit-Topf</span>
+            <span class="support-pill" data-i18n-html="supportPill4">Ziel: CHF&nbsp;1’000 = 1&nbsp;Studiotag</span>
           </div>
-          <p style="margin-bottom:0;">
+          <p style="margin-bottom:0;" data-i18n-html="supportP2">
             Sobald CHF&nbsp;1’000 erreicht sind, finanzieren wir damit einen Studiotag inkl. Tontechnik in Graubünden —
             direkt ans Partner-Studio, vergeben gemeinsam mit einer unabhängigen rätoromanischen Kultur- oder Musikstelle
             und dokumentiert in einem kurzen Rückblick. Alle Rechte bleiben zu 100&nbsp;% bei den Musikerinnen und Musikern.
@@ -1692,8 +1752,8 @@ docker compose up -d --build</pre>
             Musik- oder Kulturförderung.
           </p>
           <div class="support-meta">
-            <span>Hinweis: Kein gemeinnütziger Verein — Beiträge sind nicht als Spende steuerlich absetzbar.</span>
-            <a href="mailto:allegra@miamusica.io?subject=MiaMusica%20unterst%C3%BCtzen">Bei Interesse schreiben →</a>
+            <span data-i18n="supportMeta">Hinweis: Kein gemeinnütziger Verein — Beiträge sind nicht als Spende steuerlich absetzbar.</span>
+            <a href="mailto:allegra@miamusica.io?subject=MiaMusica%20unterst%C3%BCtzen" data-i18n="supportMail">Bei Interesse schreiben →</a>
           </div>
         </div>
       </div>
@@ -1704,7 +1764,7 @@ docker compose up -d --build</pre>
     <div class="container footer-row">
       <div>
         <strong>MiaMusica</strong> · Private Family Hi-Fi Studio · © 2026 · Open Source (AGPL-3.0)
-        <div style="margin-top:4px;font-size:0.78rem;opacity:0.75;">
+        <div style="margin-top:4px;font-size:0.78rem;opacity:0.75;" data-i18n="footerSub">
           Unabhängiges Open-Source-Projekt aus der Schweiz · Ohne Gewähr, Nutzung auf eigene Verantwortung.
         </div>
       </div>
@@ -1715,10 +1775,10 @@ docker compose up -d --build</pre>
         <a href="mailto:allegra@miamusica.io">allegra@miamusica.io</a>
         <a href="https://github.com/gerardcarigiet/miamusica/issues" target="_blank" rel="noopener noreferrer">Feedback (GitHub)</a>
         <a href="#unterstuetzen">Unterstützen</a>
-        <a href="/impressum.html">Impressum</a>
-        <a href="/agb.html">AGB</a>
-        <a href="/datenschutz.html">Datenschutz</a>
-        <a href="/barrierefreiheit.html">Barrierefreiheit</a>
+        <a href="/impressum.html" data-i18n="footerImprint">Impressum</a>
+        <a href="/agb.html" data-i18n="footerTerms">AGB</a>
+        <a href="/datenschutz.html" data-i18n="footerPrivacy">Datenschutz</a>
+        <a href="/barrierefreiheit.html" data-i18n="footerA11y">Barrierefreiheit</a>
         <a href="/llms.txt">llms.txt</a>
       </div>
     </div>
@@ -1854,6 +1914,7 @@ docker compose up -d --build</pre>
       setInterval(tick, 220);
     })();
   </script>
+  <script defer src="/i18n.js?v=1"></script>
   <script defer src="/dj-avatar.js?v=1"></script>
   <script defer src="/dj.js?v=3"></script>
 </body>

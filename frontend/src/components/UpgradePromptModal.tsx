@@ -20,6 +20,7 @@ import {
   subscribePaywallPrompt,
   type PaywallEventDetail,
 } from '@/lib/freemiumEvents';
+import { useLangStore } from '@/store/useLangStore';
 
 interface FeatureCopy {
   title: string;
@@ -153,6 +154,7 @@ function resolveCopy(detail: PaywallEventDetail): FeatureCopy {
 }
 
 export default function UpgradePromptModal() {
+  const { lang, t } = useLangStore();
   const [detail, setDetail] = useState<PaywallEventDetail | null>(null);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [inlineNotice, setInlineNotice] = useState<string | null>(null);
@@ -197,7 +199,7 @@ export default function UpgradePromptModal() {
     try {
       const res = await axios.post(
         '/api/entitlements/checkout-url',
-        { product: 'family_cloud' },
+        { product: 'family_cloud', locale: lang },
         { withCredentials: true }
       );
       if (res.data?.configured && isSafeHttpsUrl(res.data?.checkout_url)) {
@@ -304,7 +306,7 @@ export default function UpgradePromptModal() {
               className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/15 transition disabled:opacity-60"
             >
               <Crown className="w-4 h-4" />
-              <span>{checkoutBusy ? 'Wird geöffnet...' : 'Family Cloud freischalten (CHF 6.90/Mt.)'}</span>
+              <span>{checkoutBusy ? t.billingOpening : t.upgradeCta}</span>
               {!checkoutBusy && <ExternalLink className="w-3.5 h-3.5" />}
             </button>
             <button

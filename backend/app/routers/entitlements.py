@@ -195,11 +195,21 @@ def _get_allowed_billing_countries() -> List[str]:
     return [c.strip() for c in raw.split(",") if len(c.strip()) == 2 and c.strip().isalpha()]
 
 
+def _resolve_stripe_locale(raw_locale: Optional[str]) -> str:
+    """Map MiaMusica UI language (de, fr, it, rm) to a supported Stripe Checkout/Portal locale."""
+    code = (raw_locale or "").strip().lower().split("-")[0].split("_")[0]
+    if code in ("de", "fr", "it"):
+        return code
+    # Rumantsch (Sursilvan) is not supported natively by Stripe -> use German (CH)
+    return "de"
+
+
 def _create_stripe_checkout_session(
     request: Request,
     user: User,
     product_key: str,
     session: Optional[Session] = None,
+    locale: Optional[str] = None,
 ) -> tuple[str, int]:
     secret_key = (os.getenv("STRIPE_SECRET_KEY") or "").strip()
     price_id = _get_stripe_price_id(product_key)
@@ -213,6 +223,7 @@ def _create_stripe_checkout_session(
 
     form_data = {
         "mode": "subscription" if is_sub else "payment",
+        "locale": _resolve_stripe_locale(locale),
         "line_items[0][price]": price_id,
         "line_items[0][quantity]": "1",
         "client_reference_id": str(user.id),
@@ -367,6 +378,11 @@ class UnlockAllWorldsRequest(BaseModel):
 class CheckoutUrlRequest(BaseModel):
     product: str
     skin_id: Optional[str] = None
+    locale: Optional[str] = None
+
+
+class PortalUrlRequest(BaseModel):
+    locale: Optional[str] = None
 
 
 @router.get("/me")
@@ -408,7 +424,7 @@ def get_checkout_url(
 
     if _is_stripe_configured(product_key):
         checkout_url, trial_days = _create_stripe_checkout_session(
-            request, current_user, product_key, session=session
+            request, current_user, product_key, session=session, locale=payload.locale
         )
         return {
             "configured": True,
@@ -430,6 +446,7 @@ def get_checkout_url(
 @router.post("/portal-url")
 def create_billing_portal_url(
     request: Request,
+    payload: Optional[PortalUrlRequest] = None,
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
@@ -476,6 +493,7 @@ def create_billing_portal_url(
             data={
                 "customer": customer_id,
                 "return_url": f"{origin}/",
+                "locale": _resolve_stripe_locale(payload.locale if payload else None),
             },
             auth=(secret_key, ""),
             timeout=15,
@@ -529,11 +547,11 @@ def unlock_single_skin(
             status_code=402,
             detail={
                 "code": "PAYMENT_REQUIRED",
-                "product_id": IAP_CATALOG["pro_studio"]["product_id"],
+                "product_id": IAP_CATALOG["family_cloud"]["product_id"],
                 "skin_id": skin_id,
-                "price_chf": IAP_CATALOG["pro_studio"]["price_chf"],
-                "upgrade_product": "pro_studio",
-                "message": "Alle 25+ Themenwelten sind in MiaMusica Pro Studio oder Family Cloud enthalten.",
+                "price_chf": IAP_CATALOG["family_cloud"]["price_chf"],
+                "upgrade_product": "family_cloud",
+                "message": "Alle 25+ Themenwelten sind in MiaMusica Family Cloud (30 Tage gratis testen) oder beim kostenlosen Self-Hosting enthalten.",
             },
         )
 
@@ -572,10 +590,10 @@ def unlock_all_worlds(
             status_code=402,
             detail={
                 "code": "PAYMENT_REQUIRED",
-                "product_id": IAP_CATALOG["pro_studio"]["product_id"],
-                "price_chf": IAP_CATALOG["pro_studio"]["price_chf"],
-                "upgrade_product": "pro_studio",
-                "message": "Alle 25+ Themenwelten sind in MiaMusica Pro Studio oder Family Cloud enthalten.",
+                "product_id": IAP_CATALOG["family_cloud"]["product_id"],
+                "price_chf": IAP_CATALOG["family_cloud"]["price_chf"],
+                "upgrade_product": "family_cloud",
+                "message": "Alle 25+ Themenwelten sind in MiaMusica Family Cloud (30 Tage gratis testen) oder beim kostenlosen Self-Hosting enthalten.",
             },
         )
 

@@ -362,9 +362,9 @@ export default function BillingModal({
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-bold text-white">MiaMusica Free</h3>
+                        <h3 className="text-sm font-bold text-white">Free Cloud</h3>
                         <p className="text-[11px] text-slate-400 mt-0.5">
-                          Für immer kostenlos · kein Abo
+                          Für immer kostenlos · 1 Nutzer · kein Abo
                         </p>
                       </div>
                       <div className="text-right">
@@ -388,7 +388,7 @@ export default function BillingModal({
                       </li>
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                        <span>Unbegrenzter Speicher beim eigenen Self-Hosting (Docker / Desktop)</span>
+                        <span>Mobile Web-App (PWA) &amp; Auto-/Drive-Modus</span>
                       </li>
                     </ul>
                   </div>

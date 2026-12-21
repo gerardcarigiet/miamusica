@@ -508,15 +508,13 @@ export default function Dashboard() {
     setVisibleTrackCount(80);
   }, [selectedGenreFilter, selectedDecade, selectedMoodFilter, sortBy, sortOrder, searchQuery]);
 
-  const {
-    currentTrack,
-    isPlaying,
-    playTrack,
-    togglePlay,
-    addToQueue,
-    libraryPlayMode,
-    setLibraryPlayMode,
-  } = usePlayerStore();
+  const currentTrack = usePlayerStore((s) => s.currentTrack);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const playTrack = usePlayerStore((s) => s.playTrack);
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
+  const addToQueue = usePlayerStore((s) => s.addToQueue);
+  const libraryPlayMode = usePlayerStore((s) => s.libraryPlayMode);
+  const setLibraryPlayMode = usePlayerStore((s) => s.setLibraryPlayMode);
   const { user } = useAuthStore();
 
   // Deep-link support (e.g. from Handy-Push notification: /?hub=kpis)

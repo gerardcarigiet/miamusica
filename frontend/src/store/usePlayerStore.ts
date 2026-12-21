@@ -827,7 +827,27 @@ export const usePlayerStore = create<PlayerState>()(
     }),
     {
       name: 'miamusica_player_state',
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => {
+        let lastKey = '';
+        let lastValue = '';
+        return {
+          getItem: (name: string) => localStorage.getItem(name),
+          setItem: (name: string, value: string) => {
+            // Skip redundant synchronous localStorage writes (e.g. when non-persisted currentTime ticks)
+            if (name === lastKey && value === lastValue) return;
+            lastKey = name;
+            lastValue = value;
+            localStorage.setItem(name, value);
+          },
+          removeItem: (name: string) => {
+            if (name === lastKey) {
+              lastKey = '';
+              lastValue = '';
+            }
+            localStorage.removeItem(name);
+          },
+        };
+      }),
       partialize: (state) => {
         // Cap persisted queue around queueIndex (max 150 items) to avoid localStorage quota bloat
         const maxPersisted = 150;

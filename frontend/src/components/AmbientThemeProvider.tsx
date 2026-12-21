@@ -43,19 +43,19 @@ export default function AmbientThemeProvider({ children }: { children: React.Rea
   return (
     <>
       {isWideScreen ? (
-        /* Desktop/Tablet: Full Dynamic Ambient Glowing Orbs */
+        /* Desktop/Tablet: Dynamic Cover-Colored Glowing Orbs (pure radial-gradient, 0px blur-filter GPU cost) */
         <div className="fixed inset-0 pointer-events-none z-[-1] overflow-hidden" aria-hidden="true">
           <div
-            className="absolute -top-40 -left-40 w-[600px] h-[600px] rounded-full blur-[120px] opacity-40 transition-all duration-1000 ease-in-out animate-fluid-1"
-            style={{ backgroundColor: colors.primary }}
+            className="absolute -top-48 -left-48 w-[760px] h-[760px] rounded-full opacity-40 transition-all duration-1000 ease-in-out animate-fluid-1 will-change-transform"
+            style={{ background: `radial-gradient(circle, ${colors.primary} 0%, transparent 68%)` }}
           />
           <div
-            className="absolute top-1/3 -right-40 w-[650px] h-[650px] rounded-full blur-[130px] opacity-35 transition-all duration-1000 ease-in-out animate-fluid-2"
-            style={{ backgroundColor: colors.secondary }}
+            className="absolute top-1/4 -right-48 w-[800px] h-[800px] rounded-full opacity-35 transition-all duration-1000 ease-in-out animate-fluid-2 will-change-transform"
+            style={{ background: `radial-gradient(circle, ${colors.secondary} 0%, transparent 68%)` }}
           />
           <div
-            className="absolute -bottom-40 left-1/4 w-[700px] h-[700px] rounded-full blur-[140px] opacity-30 transition-all duration-1000 ease-in-out animate-fluid-3"
-            style={{ backgroundColor: colors.primary }}
+            className="absolute -bottom-48 left-1/4 w-[820px] h-[820px] rounded-full opacity-30 transition-all duration-1000 ease-in-out animate-fluid-3 will-change-transform"
+            style={{ background: `radial-gradient(circle, ${colors.primary} 0%, transparent 68%)` }}
           />
         </div>
       ) : (

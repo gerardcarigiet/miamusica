@@ -53,7 +53,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuthStore();
-  const { isPlaying } = usePlayerStore();
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
   const {
     section,
     librarySubTab,

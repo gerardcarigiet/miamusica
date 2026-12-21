@@ -125,7 +125,9 @@ export function ensureAudioGraph(
 export function useAudioAnalyzer(audioRef: React.RefObject<HTMLAudioElement | null>, isPlaying: boolean) {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const dataArrayRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
-  const { eqEnabled, eqBands, normalizeVolume } = usePlayerStore();
+  const eqEnabled = usePlayerStore((s) => s.eqEnabled);
+  const eqBands = usePlayerStore((s) => s.eqBands);
+  const normalizeVolume = usePlayerStore((s) => s.normalizeVolume);
 
   useEffect(() => {
     const audio = audioRef.current;

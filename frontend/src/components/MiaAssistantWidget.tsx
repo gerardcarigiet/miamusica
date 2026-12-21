@@ -85,20 +85,18 @@ function getCoverSrc(coverPath?: string | null): string | null {
 
 export default function MiaAssistantWidget() {
   const router = useRouter();
-  const {
-    currentTrack,
-    playTrack,
-    addToQueue,
-    isPlaying,
-    togglePlay,
-    playNext,
-    playPrevious,
-    volume,
-    setVolume,
-    toggleShuffle,
-    toggleRepeat,
-    setEqPreset,
-  } = usePlayerStore();
+  const currentTrack = usePlayerStore((s) => s.currentTrack);
+  const playTrack = usePlayerStore((s) => s.playTrack);
+  const addToQueue = usePlayerStore((s) => s.addToQueue);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
+  const playNext = usePlayerStore((s) => s.playNext);
+  const playPrevious = usePlayerStore((s) => s.playPrevious);
+  const volume = usePlayerStore((s) => s.volume);
+  const setVolume = usePlayerStore((s) => s.setVolume);
+  const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
+  const toggleRepeat = usePlayerStore((s) => s.toggleRepeat);
+  const setEqPreset = usePlayerStore((s) => s.setEqPreset);
   const {
     setSection,
     navigateToLibrary,

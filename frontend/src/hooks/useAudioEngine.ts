@@ -1621,7 +1621,8 @@ export function useAudioEngine() {
     if (!flightMode && (typeof document === 'undefined' || !document.hidden)) {
       const now = Date.now();
       const { isMobile } = detectPlatform();
-      if (!isMobile || now - lastTimeSyncRef.current >= 1000) {
+      const syncIntervalMs = isMobile ? 1000 : 500;
+      if (now - lastTimeSyncRef.current >= syncIntervalMs) {
         lastTimeSyncRef.current = now;
         setCurrentTime(cur);
       }

@@ -31,6 +31,17 @@ html.app-backgrounded *::after {
   transition: none !important;
 }
 
+/* Respect OS Low Power / Reduced Motion accessibility preference */
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  .animate-fluid-1,
+  .animate-fluid-2,
+  .animate-fluid-3,
+  .animate-spin-vinyl {
+    animation: none !important;
+  }
+}
+
 /* Accessible keyboard focus indicator across all interactive elements */
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid #22d3ee;

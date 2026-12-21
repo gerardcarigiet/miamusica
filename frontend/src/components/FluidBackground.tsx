@@ -10,14 +10,15 @@ export default function FluidBackground() {
 
   return (
     <div className="fixed inset-0 pointer-events-none overflow-hidden z-[-2]" aria-hidden="true">
-      {/* 3D Liquid Morphing Blob 1 (Neon Pink & Cyan) */}
-      <div className="absolute top-[-10%] left-[-10%] w-[65vw] h-[65vw] rounded-full bg-gradient-to-r from-[#ff007f] via-[#a200ff] to-[#00f0ff] blur-[110px] opacity-35 animate-fluid-1" />
-
-      {/* 3D Liquid Morphing Blob 2 (Cyber Cyan & Magenta) */}
-      <div className="absolute bottom-[-15%] right-[-10%] w-[60vw] h-[60vw] rounded-full bg-gradient-to-r from-[#00f0ff] via-[#3b82f6] to-[#ff007f] blur-[100px] opacity-30 animate-fluid-2" />
-
-      {/* 3D Liquid Morphing Blob 3 (Laser Purple & Sun Gold) */}
-      <div className="absolute top-[35%] left-[25%] w-[45vw] h-[45vw] rounded-full bg-gradient-to-r from-[#a200ff] via-[#facc15] to-[#ff007f] blur-[120px] opacity-25 animate-fluid-3" />
+      {/* GPU-friendly radial-gradient morphing orbs (zero blur-filter rasterization cost) */}
+      <div
+        className="absolute top-[-15%] left-[-15%] w-[75vw] h-[75vw] rounded-full opacity-35 animate-fluid-1 will-change-transform"
+        style={{ background: 'radial-gradient(circle, rgba(255,0,127,0.55) 0%, rgba(162,0,255,0.28) 42%, transparent 70%)' }}
+      />
+      <div
+        className="absolute bottom-[-20%] right-[-15%] w-[70vw] h-[70vw] rounded-full opacity-30 animate-fluid-2 will-change-transform"
+        style={{ background: 'radial-gradient(circle, rgba(0,240,255,0.5) 0%, rgba(59,130,246,0.25) 44%, transparent 70%)' }}
+      />
     </div>
   );
 }

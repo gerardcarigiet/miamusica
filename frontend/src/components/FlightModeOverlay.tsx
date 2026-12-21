@@ -45,18 +45,16 @@ function toPlayerTrack(t: OfflineTrack): Track {
 export default function FlightModeOverlay() {
   const flightMode = useNavStore((s) => s.flightMode);
   const setFlightMode = useNavStore((s) => s.setFlightMode);
-  const {
-    currentTrack,
-    isPlaying,
-    isShuffle,
-    repeatMode,
-    playTrack,
-    togglePlay,
-    playNext,
-    playPrevious,
-    toggleShuffle,
-    toggleRepeat,
-  } = usePlayerStore();
+  const currentTrack = usePlayerStore((s) => s.currentTrack);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const isShuffle = usePlayerStore((s) => s.isShuffle);
+  const repeatMode = usePlayerStore((s) => s.repeatMode);
+  const playTrack = usePlayerStore((s) => s.playTrack);
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
+  const playNext = usePlayerStore((s) => s.playNext);
+  const playPrevious = usePlayerStore((s) => s.playPrevious);
+  const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
+  const toggleRepeat = usePlayerStore((s) => s.toggleRepeat);
 
   const [offlineTracks, setOfflineTracks] = useState<OfflineTrack[]>([]);
   const [stats, setStats] = useState<{ count: number; totalMB: number }>({ count: 0, totalMB: 0 });

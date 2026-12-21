@@ -4,15 +4,36 @@
 @import './skins.css';
 
 :root {
-  --background: #0a0512;
-  --foreground: #f1f5f9;
+  /* Swiss Hi-Fi Monolith — Obsidian Anodized (Default Semantic Tokens) */
+  --bg-canvas: #0B0B0C;
+  --bg-surface-1: #131315;
+  --bg-surface-2: #1B1B1E;
+  --bg-surface-3: #252529;
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-default: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.20);
+  --text-primary: #F4F3EF;
+  --text-secondary: #A3A19C;
+  --text-tertiary: #6E6D68;
+  --accent-signal: #E84A27;
+  --accent-signal-hi: #FF5B36;
+  --accent-signal-bg: rgba(232, 74, 39, 0.12);
+  --status-ok: #3FB97A;
+  --status-warn: #D99B26;
+  --status-danger: #E04848;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+
+  /* Legacy Synthwave / Ambient Fallbacks */
+  --background: #0B0B0C;
+  --foreground: #F4F3EF;
   --neon-pink: #ff007f;
   --neon-cyan: #00f0ff;
   --neon-purple: #a200ff;
   --neon-yellow: #facc15;
-  --cover-primary: #ff007f;
-  --cover-secondary: #00f0ff;
-  --cover-glow-bg: rgba(255, 0, 127, 0.35);
+  --cover-primary: #E84A27;
+  --cover-secondary: #F4F3EF;
+  --cover-glow-bg: rgba(232, 74, 39, 0.14);
 }
 
 html,
@@ -37,14 +58,22 @@ html.app-backgrounded *::after {
   .animate-fluid-1,
   .animate-fluid-2,
   .animate-fluid-3,
-  .animate-spin-vinyl {
+  .vinyl-disk-spin,
+  [class*="animate-"] {
     animation: none !important;
+    transition-duration: 0.01ms !important;
   }
+}
+
+/* Precision tabular figures for all technical readouts & timecodes */
+.font-mono,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Accessible keyboard focus indicator across all interactive elements */
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid #22d3ee;
+  outline: 2px solid var(--accent-signal, #E84A27);
   outline-offset: 2px;
 }
 

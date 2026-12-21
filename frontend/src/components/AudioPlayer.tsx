@@ -352,6 +352,7 @@ export default function AudioPlayer() {
     >
       <audio
         ref={setDeckARef}
+        crossOrigin="anonymous"
         preload="auto"
         playsInline
         onTimeUpdate={() => handleDeckTimeUpdate('A')}
@@ -367,6 +368,7 @@ export default function AudioPlayer() {
       />
       <audio
         ref={setDeckBRef}
+        crossOrigin="anonymous"
         preload="auto"
         playsInline
         onTimeUpdate={() => handleDeckTimeUpdate('B')}
@@ -542,44 +544,50 @@ export default function AudioPlayer() {
 
       {/* Desktop & Tablet Full Studio Player Bar */}
       <div className="hidden md:flex max-w-7xl mx-auto flex-row items-center justify-between gap-2 px-1">
-        {/* Track Info with Spinning Vinyl Disc */}
-        <div className="flex items-center gap-2 sm:gap-2.5 w-full md:w-1/4 min-w-0 overflow-hidden">
-          <div
-            onClick={() => setShowVisualizer3D(true)}
-            className="relative flex items-center flex-shrink-0 cursor-pointer group"
-            title="Klick für 3D Cyberpunk Visualizer"
+        {/* Track Info with Museum-Grade Square Album Cover + Signal LED */}
+        <div className="flex items-center gap-3 w-full md:w-1/4 min-w-0 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setShowNowPlaying(true)}
+            className="relative flex items-center flex-shrink-0 cursor-pointer group rounded-[4px] focus-visible:outline-none"
+            title="Jetzt läuft öffnen (Hi-Fi Studio)"
+            aria-label="Jetzt läuft öffnen"
           >
-            <div
-              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full vinyl-grooves border border-cyan-400/60 flex items-center justify-center shadow-[0_0_12px_rgba(0,240,255,0.6)] group-hover:scale-105 transition-transform ${
-                isPlaying ? 'animate-[spin_3s_linear_infinite]' : ''
-              }`}
-            >
-              <div className="w-3.5 h-3.5 rounded-full bg-pink-500 border border-zinc-950 flex items-center justify-center shadow-[0_0_8px_#ff007f]">
-                <div className="w-1 h-1 rounded-full bg-cyan-300"></div>
-              </div>
-            </div>
-
-            {currentTrack.cover_path && (
+            {currentTrack.cover_path ? (
               <img
                 key={`desktop-cover-${currentTrack.id}`}
-                src={currentTrack.cover_path}
+                src={currentTrack.cover_path.includes('?') ? currentTrack.cover_path : `${currentTrack.cover_path}?thumb=1`}
                 alt={currentTrack.title}
-                className="w-6 h-6 sm:w-7 sm:h-7 rounded-full object-cover shadow-md absolute top-1.5 left-1.5 border border-purple-500/50 group-hover:scale-105 transition-transform track-cross-dissolve"
+                width={40}
+                height={40}
+                decoding="async"
+                className="w-10 h-10 rounded-[4px] object-cover border border-white/10 shadow-[0_4px_14px_rgba(0,0,0,0.45)] group-hover:scale-[1.03] transition-transform track-cross-dissolve"
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-[4px] bg-[#1B1B1E] border border-white/10 flex items-center justify-center">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#E84A27]" />
+              </div>
+            )}
+            {isPlaying && (
+              <span
+                className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#E84A27] ring-2 ring-[#0B0B0C]"
+                aria-hidden="true"
               />
             )}
-          </div>
+          </button>
 
-          <div
+          <button
+            type="button"
             key={`desktop-meta-${currentTrack.id}`}
-            onClick={() => setShowVisualizer3D(true)}
-            className="truncate min-w-0 flex-1 cursor-pointer hover:opacity-90 transition track-cross-dissolve"
-            title="Klick für 3D Cyberpunk Visualizer"
+            onClick={() => setShowNowPlaying(true)}
+            className="text-left truncate min-w-0 flex-1 cursor-pointer hover:opacity-90 transition track-cross-dissolve"
+            title="Jetzt läuft öffnen (Hi-Fi Studio)"
           >
-            <p className="font-bold text-xs text-cyan-300 truncate tracking-wide">
+            <p className="font-semibold text-[13px] text-cyan-300 truncate leading-tight">
               {currentTrack.title}
             </p>
-            <p className="text-[10px] font-mono text-pink-400 truncate">{currentTrack.artist}</p>
-          </div>
+            <p className="text-[11px] text-pink-400 truncate mt-0.5">{currentTrack.artist}</p>
+          </button>
         </div>
 
         {/* Player Controls & Scrubber */}
@@ -587,25 +595,27 @@ export default function AudioPlayer() {
           <div className="flex items-center gap-3">
             <button
               onClick={toggleShuffle}
-              className={`p-1.5 transition ${isShuffle ? 'text-cyan-400 font-bold shadow-[0_0_8px_rgba(0,240,255,0.5)]' : 'text-slate-500 hover:text-slate-200'}`}
+              className={`p-1.5 transition ${isShuffle ? 'text-[#E84A27] font-bold' : 'text-slate-400 hover:text-slate-200'}`}
               title={isShuffle ? 'Zufallswiedergabe deaktivieren' : 'Zufallswiedergabe aktivieren'}
               aria-label={isShuffle ? 'Zufallswiedergabe deaktivieren' : 'Zufallswiedergabe aktivieren'}
             >
-              <Shuffle className="w-3.5 h-3.5" />
+              <Shuffle className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
 
             <button
               onClick={playPrevious}
-              className="p-1.5 text-slate-300 hover:text-cyan-400 transition"
+              data-player-action="prev"
+              className="p-1.5 text-slate-300 hover:text-white transition"
               title="Vorheriger Titel"
               aria-label="Vorheriger Titel"
             >
-              <SkipBack className="w-4 h-4" />
+              <SkipBack className="w-4 h-4" strokeWidth={1.75} />
             </button>
 
             <button
               onClick={togglePlay}
-              className="p-2.5 bg-gradient-to-r from-pink-600 via-purple-600 to-cyan-500 hover:from-pink-500 hover:to-cyan-400 rounded-full text-slate-950 transition shadow-[0_0_15px_rgba(255,0,127,0.5)] font-bold"
+              data-player-action="toggle"
+              className="p-2.5 bg-gradient-to-r from-pink-600 via-purple-600 to-cyan-500 hover:from-pink-500 hover:to-cyan-400 rounded-full text-white transition shadow-md font-bold"
               title={isPlaying ? 'Pausieren' : 'Abspielen'}
               aria-label={isPlaying ? 'Pausieren' : 'Abspielen'}
             >
@@ -614,25 +624,26 @@ export default function AudioPlayer() {
 
             <button
               onClick={handleTrackEnded}
-              className="p-1.5 text-slate-300 hover:text-cyan-400 transition"
+              data-player-action="next"
+              className="p-1.5 text-slate-300 hover:text-white transition"
               title="Nächster Titel"
               aria-label="Nächster Titel"
             >
-              <SkipForward className="w-4 h-4" />
+              <SkipForward className="w-4 h-4" strokeWidth={1.75} />
             </button>
 
             <button
               onClick={toggleRepeat}
-              className={`p-1.5 transition ${repeatMode !== 'off' ? 'text-cyan-400 font-bold shadow-[0_0_8px_rgba(0,240,255,0.5)]' : 'text-slate-500 hover:text-slate-200'}`}
+              className={`p-1.5 transition ${repeatMode !== 'off' ? 'text-[#E84A27] font-bold' : 'text-slate-400 hover:text-slate-200'}`}
               title={repeatMode === 'off' ? 'Wiederholen: Aus' : repeatMode === 'all' ? 'Wiederholen: Alle' : 'Wiederholen: Titel'}
               aria-label={repeatMode === 'off' ? 'Wiederholen: Aus' : repeatMode === 'all' ? 'Wiederholen: Alle' : 'Wiederholen: Titel'}
             >
-              {repeatMode === 'one' ? <Repeat1 className="w-3.5 h-3.5" /> : <Repeat className="w-3.5 h-3.5" />}
+              {repeatMode === 'one' ? <Repeat1 className="w-3.5 h-3.5" strokeWidth={1.75} /> : <Repeat className="w-3.5 h-3.5" strokeWidth={1.75} />}
             </button>
           </div>
 
-          <div className="flex items-center gap-2 w-full text-[10px] font-mono text-slate-400">
-            <span className="shrink-0">{formatTime(currentTime)}</span>
+          <div className="flex items-center gap-2 w-full text-[11px] font-mono tabular-nums text-slate-400">
+            <span className="shrink-0 tabular-nums">{formatTime(currentTime)}</span>
             {(() => {
               let bars: number[] | null = null;
               if (currentTrack.waveform_json) {
@@ -645,29 +656,44 @@ export default function AudioPlayer() {
               }
               if (bars) {
                 const progressRatio = duration > 0 ? currentTime / duration : 0;
+                const playheadIdx = Math.min(bars.length - 1, Math.floor(progressRatio * bars.length));
                 return (
                   <div
+                    role="slider"
+                    tabIndex={0}
+                    aria-label="Wiedergabeposition"
+                    aria-valuemin={0}
+                    aria-valuemax={Math.round(duration || 0)}
+                    aria-valuenow={Math.round(currentTime)}
                     onClick={(e) => {
                       const rect = e.currentTarget.getBoundingClientRect();
                       const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                      const targetSec = ratio * (duration || 0);
-                      if (audioRef.current) {
-                        audioRef.current.currentTime = targetSec;
+                      seekTo(ratio * (duration || 0));
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        seekTo(Math.min(duration || 0, currentTime + 5));
+                      } else if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        seekTo(Math.max(0, currentTime - 5));
                       }
-                      setCurrentTime(targetSec);
                     }}
                     className="flex items-end gap-[1.5px] h-5 w-full cursor-pointer min-w-0 group"
-                    title="In die Wellenform klicken zum Springen"
+                    title="In die Wellenform klicken oder Pfeiltasten nutzen"
                   >
                     {bars.map((val, idx) => {
+                      const isPlayhead = idx === playheadIdx && duration > 0;
                       const played = idx / bars!.length <= progressRatio;
                       return (
                         <span
                           key={idx}
                           className={`flex-1 rounded-full transition-colors ${
-                            played
-                              ? 'bg-gradient-to-t from-pink-500 to-cyan-300'
-                              : 'bg-slate-700/80 group-hover:bg-slate-500/80'
+                            isPlayhead
+                              ? 'bg-[#E84A27]'
+                              : played
+                              ? 'bg-[#F4F3EF]/90'
+                              : 'bg-white/15 group-hover:bg-white/30'
                           }`}
                           style={{ height: `${Math.max(18, Math.min(100, val))}%` }}
                         />
@@ -679,15 +705,16 @@ export default function AudioPlayer() {
               return (
                 <input
                   type="range"
+                  aria-label="Wiedergabeposition"
                   min="0"
                   max={duration || 100}
                   value={currentTime}
                   onChange={handleSeek}
-                  className="w-full accent-cyan-400 h-1 bg-slate-800 rounded-lg cursor-pointer min-w-0"
+                  className="w-full accent-[#E84A27] h-1 bg-white/15 rounded-lg cursor-pointer min-w-0"
                 />
               );
             })()}
-            <span className="shrink-0">{formatTime(duration)}</span>
+            <span className="shrink-0 tabular-nums">{formatTime(duration)}</span>
           </div>
         </div>
 

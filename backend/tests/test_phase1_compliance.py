@@ -202,3 +202,154 @@ def test_external_lookup_disable_flags(client: TestClient, monkeypatch):
     lyr_res = client.get(f"/api/tracks/{track_id}/lyrics", headers=headers)
     assert lyr_res.status_code == 200
     assert lyr_res.json() == {"lyrics": None, "source": "disabled"}
+
+
+def test_export_my_data_and_stripe_cancel_on_family_delete(client: TestClient, monkeypatch):
+    from app.database import COVERS_DIR
+
+    monkeypatch.setenv("REQUIRE_SIGNUP_LEGAL_CONSENT", "false")
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_dummy")
+    res, pwd = _signup(client)
+    assert res.status_code == 200
+    data = res.json()
+    fid = data["family_id"]
+    uid = data["id"]
+    headers = {"Authorization": f"Bearer {data['token']}"}
+
+    COVERS_DIR.mkdir(parents=True, exist_ok=True)
+    cover_name = f"del_cov_{secrets.token_hex(4)}.jpg"
+    cover_file = COVERS_DIR / cover_name
+    cover_file.write_bytes(b"\xff\xd8\xff\xd9")
+
+    with Session(engine) as s:
+        fam = s.get(Family, fid)
+        fam.stripe_customer_id = "cus_test_cancel_me"
+        s.add(fam)
+        tr = Track(
+            family_id=fid,
+            title="Export Track",
+            artist="Export Artist",
+            album="Export Album",
+            duration=123.0,
+            file_path="/tmp/nonexistent_export.mp3",
+            cover_path=f"/api/covers/{cover_name}",
+            file_size_bytes=42,
+            uploader_id=uid,
+        )
+        s.add(tr)
+        s.commit()
+
+    # 1. Data portability export (revDSG Art. 28)
+    exp = client.get("/api/auth/export-my-data", headers=headers)
+    assert exp.status_code == 200, exp.text
+    exp_body = exp.json()
+    assert exp_body["user"]["id"] == uid
+    assert exp_body["family"]["id"] == fid
+    assert any(t["title"] == "Export Track" for t in exp_body["tracks"])
+
+    # 2. Family deletion cancels active Stripe subscriptions AND removes local cover file
+    cancelled_urls = []
+
+    class _FakeResp:
+        def __init__(self, status_code=200, payload=None):
+            self.status_code = status_code
+            self._payload = payload or {}
+
+        def json(self):
+            return self._payload
+
+    def _fake_get(url, **kwargs):
+        return _FakeResp(200, {"data": [{"id": "sub_active_123", "status": "trialing"}]})
+
+    def _fake_delete(url, **kwargs):
+        cancelled_urls.append(url)
+        return _FakeResp(200, {"id": "sub_active_123", "status": "canceled"})
+
+    import app.routers.entitlements as ent_mod
+    monkeypatch.setattr(ent_mod.requests, "get", _fake_get)
+    monkeypatch.setattr(ent_mod.requests, "delete", _fake_delete)
+
+    del_res = client.request("DELETE", "/api/auth/family", json={"password": pwd}, headers=headers)
+    assert del_res.status_code == 200, del_res.text
+    assert del_res.json()["cancelled_stripe_subscriptions"] == 1
+    assert any("sub_active_123" in u for u in cancelled_urls)
+    assert not cover_file.exists()
+
+
+def test_stripe_revocation_and_origin_allowlist(client: TestClient, monkeypatch):
+    import hashlib
+    import hmac
+    import json
+    import time
+    from app.routers.entitlements import _is_trusted_redirect_origin, _get_allowed_billing_countries
+
+    monkeypatch.setenv("APP_DOMAIN", "app.miamusica.io")
+    assert _is_trusted_redirect_origin("https://app.miamusica.io") is True
+    assert _is_trusted_redirect_origin("https://evil.phishing.example") is False
+
+    monkeypatch.setenv("STRIPE_ALLOWED_COUNTRIES", "CH,LI")
+    assert _get_allowed_billing_countries() == ["CH", "LI"]
+
+    # Unpaid checkout.session.completed must NOT grant family_cloud; subscription.deleted must revoke all_worlds_pass
+    monkeypatch.setenv("REQUIRE_SIGNUP_LEGAL_CONSENT", "false")
+    monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", "whsec_phase1_test")
+    res, _ = _signup(client)
+    uid = res.json()["id"]
+
+    def _send_webhook(event_payload: dict):
+        raw = json.dumps(event_payload).encode("utf-8")
+        ts = str(int(time.time()))
+        sig = hmac.new(b"whsec_phase1_test", f"{ts}.".encode("utf-8") + raw, hashlib.sha256).hexdigest()
+        return client.post(
+            "/api/entitlements/webhooks/stripe",
+            content=raw,
+            headers={"stripe-signature": f"t={ts},v1={sig}", "content-type": "application/json"},
+        )
+
+    # Unpaid session (e.g. async SEPA) stays free
+    r_unpaid = _send_webhook({
+        "id": f"evt_unpaid_{secrets.token_hex(4)}",
+        "type": "checkout.session.completed",
+        "data": {"object": {
+            "mode": "subscription",
+            "status": "complete",
+            "payment_status": "unpaid",
+            "client_reference_id": str(uid),
+            "metadata": {"user_id": str(uid), "product": "family_cloud"},
+        }},
+    })
+    assert r_unpaid.status_code == 200
+    with Session(engine) as s:
+        u = s.get(User, uid)
+        assert not u.family_cloud
+
+    # Active subscription grants family_cloud + all_worlds_pass, then deletion revokes BOTH
+    r_active = _send_webhook({
+        "id": f"evt_act_{secrets.token_hex(4)}",
+        "type": "customer.subscription.created",
+        "data": {"object": {
+            "status": "trialing",
+            "customer": "cus_rev_test",
+            "metadata": {"user_id": str(uid), "product": "family_cloud"},
+        }},
+    })
+    assert r_active.status_code == 200
+    with Session(engine) as s:
+        u = s.get(User, uid)
+        assert u.family_cloud is True
+        assert u.all_worlds_pass is True
+
+    r_del = _send_webhook({
+        "id": f"evt_del_{secrets.token_hex(4)}",
+        "type": "customer.subscription.deleted",
+        "data": {"object": {
+            "status": "canceled",
+            "customer": "cus_rev_test",
+            "metadata": {"user_id": str(uid), "product": "family_cloud"},
+        }},
+    })
+    assert r_del.status_code == 200
+    with Session(engine) as s:
+        u = s.get(User, uid)
+        assert u.family_cloud is False
+        assert u.all_worlds_pass is False

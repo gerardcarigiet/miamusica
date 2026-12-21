@@ -17,6 +17,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { isSafeHttpsUrl } from '@/lib/freemiumEvents';
+import { isNativeIosApp } from '@/lib/platform';
 import { useLangStore } from '@/store/useLangStore';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 
@@ -139,6 +140,7 @@ export default function BillingModal({
   if (!isOpen) return null;
 
   const { lang, t } = useLangStore();
+  const isNativeIos = typeof window !== 'undefined' && isNativeIosApp();
   const isOpenBeta = plan?.mode === 'open_beta';
   const currentPlan = plan?.plan || 'free';
   const isFamilyCloudActive = currentPlan === 'family_cloud';
@@ -500,25 +502,49 @@ export default function BillingModal({
                     </ul>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleCheckout(selectedCloudProduct)}
-                    disabled={checkoutLoading !== null || isOpenBeta || isFamilyCloudActive}
-                    className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/15 transition disabled:opacity-60 disabled:cursor-default"
-                  >
-                    {checkoutLoading === selectedCloudProduct
-                      ? t.billingOpening
-                      : isOpenBeta
-                      ? 'Open Beta · bereits aktiv'
-                      : isFamilyCloudActive
-                      ? t.billingActivePlan
-                      : billingInterval === 'yearly'
-                      ? `${t.billingCtaYearly} (CHF ${formatChf(yearlyPrice, true)})`
-                      : `${t.billingCtaMonthly} (CHF ${formatChf(monthlyPrice)})`}
-                    {!isOpenBeta && !isFamilyCloudActive && checkoutLoading !== selectedCloudProduct && (
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    )}
-                  </button>
+                  {isNativeIos ? (
+                    <div className="rounded-xl border border-slate-700/80 bg-slate-900/80 p-3 text-[11px] text-slate-300 leading-relaxed">
+                      Die Kontoverwaltung für MiaMusica Family Cloud erfolgt direkt über deinen Webbrowser.
+                      Deine bestehende Mediathek und Self-Hosting-Funktionen bleiben jederzeit voll nutzbar.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {!isOpenBeta && !isFamilyCloudActive && (
+                        <p className="text-[10px] leading-relaxed text-slate-400">
+                          Erstbuchung: 30 Tage kostenlos (heute CHF 0.–), danach automatische Verlängerung zum
+                          gewählten Tarif (CHF {billingInterval === 'yearly' ? `${formatChf(yearlyPrice, true)}/Jahr` : `${formatChf(monthlyPrice)}/Mt.`},
+                          nicht MwSt.-pflichtig gemäss Art. 10 MWSTG), jederzeit im Stripe-Portal kündbar. Es gelten{' '}
+                          <a href="/agb" target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-200">
+                            AGB
+                          </a>{' '}
+                          &amp;{' '}
+                          <a href="/datenschutz" target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-200">
+                            Datenschutz
+                          </a>
+                          .
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleCheckout(selectedCloudProduct)}
+                        disabled={checkoutLoading !== null || isOpenBeta || isFamilyCloudActive}
+                        className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/15 transition disabled:opacity-60 disabled:cursor-default"
+                      >
+                        {checkoutLoading === selectedCloudProduct
+                          ? t.billingOpening
+                          : isOpenBeta
+                          ? 'Open Beta · bereits aktiv'
+                          : isFamilyCloudActive
+                          ? t.billingActivePlan
+                          : billingInterval === 'yearly'
+                          ? `${t.billingCtaYearly} (CHF ${formatChf(yearlyPrice, true)})`
+                          : `${t.billingCtaMonthly} (CHF ${formatChf(monthlyPrice)})`}
+                        {!isOpenBeta && !isFamilyCloudActive && checkoutLoading !== selectedCloudProduct && (
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 

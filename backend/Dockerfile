@@ -21,8 +21,10 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy application source code & entrypoint
+# Copy application source code, Alembic migrations & entrypoint
 COPY app ./app
+COPY alembic.ini .
+COPY alembic ./alembic
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh && \
     chown -R appuser:appuser /app

@@ -1,9 +1,30 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import axios from 'axios';
+
+interface LegalInfo {
+  name: string;
+  address: string;
+  email: string;
+  country: string;
+}
 
 export default function AgbPage() {
+  const [legal, setLegal] = useState<LegalInfo | null>(null);
+
+  useEffect(() => {
+    axios
+      .get('/api/extras/legal')
+      .then((res) => setLegal(res.data))
+      .catch(() => {});
+  }, []);
+
+  const providerLabel = legal?.name
+    ? `${legal.name}${legal.address ? `, ${legal.address}` : ''}${legal.country ? `, ${legal.country}` : ''}`
+    : 'der jeweilige Betreiber dieser MiaMusica-Instanz (siehe Impressum)';
+
   return (
     <div className="w-full max-w-2xl mx-auto bg-white text-neutral-900 border border-neutral-200 rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm font-sans">
       <div className="flex items-center justify-between border-b border-neutral-200 pb-4">
@@ -22,7 +43,7 @@ export default function AgbPage() {
         <h2 className="text-base font-semibold text-neutral-900">1. Anbieter &amp; Geltungsbereich (CH &amp; LI)</h2>
         <p>
           Anbieter des gehosteten Cloud-Angebots («MiaMusica Free Cloud» und «MiaMusica Family Cloud») ist{' '}
-          <strong>miamusica.io (Einzelunternehmen), Inhaber: Gérard Carigiet, Via Tgariel 22, 7165 Broil, Schweiz</strong>.
+          <strong>{providerLabel}</strong>.
         </p>
         <p>
           Das gehostete Cloud-Angebot richtet sich aktuell ausschliesslich an Privatkundinnen und Privatkunden mit

@@ -98,22 +98,41 @@ export default function NowPlayingShowcaseModal({
   onAddToPlaylist,
 }: NowPlayingShowcaseModalProps) {
   const [mounted, setMounted] = useState(false);
-  const [visualStyle, setVisualStyle] = useState<'vinyl' | 'cover'>('vinyl');
+  const [visualStyle, setVisualStyle] = useState<'vinyl' | 'cover'>('cover');
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !mounted || !track) return null;
 
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+  const specParts: string[] = [];
+  if (track.file_format) specParts.push(track.file_format.toUpperCase());
+  if (track.bpm) specParts.push(`${Math.round(track.bpm)} BPM`);
+  if (track.musical_key) specParts.push(track.musical_key);
+  if (typeof track.loudness_lufs === 'number' && isFinite(track.loudness_lufs)) {
+    specParts.push(`${track.loudness_lufs.toFixed(1)} LUFS`);
+  }
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[210] flex flex-col justify-between text-white font-sans overflow-hidden select-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Jetzt läuft"
+      className="fixed inset-0 z-[210] flex flex-col justify-between text-[#F4F3EF] font-sans overflow-hidden select-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       style={{
         background:
-          'radial-gradient(ellipse 110% 60% at 50% 12%, var(--cover-glow-bg, rgba(255,0,127,0.42)), #06030c 68%, #000000 100%)',
+          'radial-gradient(ellipse 95% 50% at 50% 8%, rgba(232, 74, 39, 0.12), #0B0B0C 62%, #070708 100%)',
       }}
     >
       {/* Subtle Cover Color Aura Backdrop */}
@@ -229,21 +248,19 @@ export default function NowPlayingShowcaseModal({
           </div>
         )}
 
-        {/* Live Animated Neon Spectrum Visualizer */}
-        <div className="w-full max-w-xs h-10 flex items-end justify-center gap-[4px] px-2" aria-hidden="true">
-          {SPECTRUM_BARS.map((bar, idx) => (
-            <span
-              key={idx}
-              className={`flex-1 rounded-full ${isPlaying ? 'eq-bar' : 'eq-bar-paused'}`}
-              style={{
-                height: `${bar.h}%`,
-                animationDuration: `${bar.dur}s`,
-                animationDelay: `${bar.delay}s`,
-                background:
-                  'linear-gradient(to top, var(--cover-primary, #ff007f), var(--cover-secondary, #00f0ff))',
-              }}
-            />
-          ))}
+        {/* Authentic Swiss Hi-Fi Signal-Path Spec Strip (no fake animated bars) */}
+        <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] font-mono tabular-nums text-[11px] tracking-[0.08em] text-[#A3A19C]">
+          <span
+            className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-[#E84A27]' : 'bg-white/25'}`}
+            aria-hidden="true"
+          />
+          <span>{isPlaying ? 'SIGNAL LIVE' : 'PAUSIERT'}</span>
+          {specParts.length > 0 && (
+            <>
+              <span className="text-white/20">·</span>
+              <span className="text-[#F4F3EF]/90">{specParts.join(' · ')}</span>
+            </>
+          )}
         </div>
       </div>
 

@@ -233,6 +233,13 @@ def init_db():
             except Exception:
                 conn.rollback()
 
+        # Backfill NULL created_at on legacy users so reverse-trial does not reset endlessly
+        try:
+            conn.execute(text('UPDATE "user" SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL'))
+            conn.commit()
+        except Exception:
+            conn.rollback()
+
         # Invariant backfill: every existing Favorite must also be liked in the background
         try:
             conn.execute(

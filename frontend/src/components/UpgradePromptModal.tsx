@@ -20,6 +20,7 @@ import {
   subscribePaywallPrompt,
   type PaywallEventDetail,
 } from '@/lib/freemiumEvents';
+import { isNativeIosApp } from '@/lib/platform';
 import { useLangStore } from '@/store/useLangStore';
 
 interface FeatureCopy {
@@ -177,6 +178,8 @@ export default function UpgradePromptModal() {
   }, [detail]);
 
   if (!detail) return null;
+  // Apple App Store Guideline 3.1.1: never show external Stripe upgrade prompts inside native iOS app
+  if (typeof window !== 'undefined' && isNativeIosApp()) return null;
 
   const copy = resolveCopy(detail);
   const isStorage = detail.code === 'STORAGE_QUOTA_EXCEEDED';

@@ -56,7 +56,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Scan working tree for secrets
-        continue-on-error: true
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/repo:ro" \

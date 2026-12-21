@@ -354,6 +354,13 @@ class PasswordResetToken(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utcnow)
 
 
+class StripeWebhookEvent(SQLModel, table=True):
+    """Durable idempotency log for processed Stripe webhook events (survives restarts/deploys)."""
+    event_id: str = Field(primary_key=True)
+    event_type: str = Field(default="")
+    processed_at: datetime = Field(default_factory=utcnow, index=True)
+
+
 
 
 

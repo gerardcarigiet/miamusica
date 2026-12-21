@@ -12,6 +12,193 @@ html[data-skin] .animate-fluid-3 {
 }
 
 /* ============================================================================
+   FLAGSHIP SKIN: STUDIO OBSIDIAN ("Swiss Hi-Fi Monolith" — Default)
+   Warm Anodized Carbon (#0B0B0C) + Alabaster (#F4F3EF) + Signal-Vermilion (#E84A27)
+   ============================================================================ */
+html[data-skin="studio"] body:not(.stealth-shell) {
+  background-color: #0B0B0C !important;
+  background-image: radial-gradient(
+    ellipse 85% 42% at 50% -10%,
+    rgba(232, 74, 39, 0.08),
+    transparent 62%
+  ) !important;
+  color: #F4F3EF !important;
+  font-family: var(--font-sans) !important;
+}
+
+html[data-skin="studio"] aside {
+  background: #131315 !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow: none !important;
+}
+
+html[data-skin="studio"] header,
+html[data-skin="studio"] nav {
+  background: rgba(19, 19, 21, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: blur(20px) !important;
+}
+
+html[data-skin="studio"] .scratchy-glass-card {
+  background: #131315 !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+  color: #F4F3EF !important;
+}
+
+html[data-skin="studio"] .scratchy-glass-card:hover {
+  background: #1B1B1E !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+}
+
+html[data-skin="studio"] [class*="bg-slate-9"],
+html[data-skin="studio"] [class*="bg-[#0"],
+html[data-skin="studio"] [class*="bg-[#1"] {
+  background-color: #131315 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Preserve clean 3-tier typographic hierarchy instead of neon rainbow */
+html[data-skin="studio"] [class*="text-cyan-"] {
+  color: #F4F3EF !important;
+}
+
+html[data-skin="studio"] [class*="text-pink-"],
+html[data-skin="studio"] [class*="text-purple-"] {
+  color: #A3A19C !important;
+}
+
+html[data-skin="studio"] [class*="border-cyan-"],
+html[data-skin="studio"] [class*="border-pink-"],
+html[data-skin="studio"] [class*="border-purple-"] {
+  border-color: rgba(255, 255, 255, 0.11) !important;
+}
+
+html[data-skin="studio"] .bg-pink-600,
+html[data-skin="studio"] .bg-cyan-600,
+html[data-skin="studio"] button[class*="from-pink-600"] {
+  background: #E84A27 !important;
+  color: #FFFFFF !important;
+  border-color: #E84A27 !important;
+  box-shadow: 0 6px 20px rgba(232, 74, 39, 0.25) !important;
+}
+
+html[data-skin="studio"] .bg-pink-600:hover,
+html[data-skin="studio"] .bg-cyan-600:hover,
+html[data-skin="studio"] button[class*="from-pink-600"]:hover {
+  background: #FF5B36 !important;
+}
+
+html[data-skin="studio"] .bg-pink-600 *,
+html[data-skin="studio"] .bg-cyan-600 *,
+html[data-skin="studio"] button[class*="from-pink-600"] * {
+  color: #FFFFFF !important;
+}
+
+html[data-skin="studio"] h1 {
+  background: none !important;
+  -webkit-text-fill-color: #F4F3EF !important;
+  color: #F4F3EF !important;
+  letter-spacing: -0.025em !important;
+}
+
+/* ============================================================================
+   FLAGSHIP LIGHT SKIN: SWISS PAPER ("Braun SK 4 / Editorial Archive")
+   Warm Archive Paper (#F4F2ED) + Ink (#141413) + Deep Vermilion (#D93D1A)
+   ============================================================================ */
+html[data-skin="studio_light"] {
+  --bg-canvas: #F4F2ED;
+  --bg-surface-1: #ECEAE3;
+  --bg-surface-2: #FFFFFF;
+  --bg-surface-3: #E2DFD7;
+  --border-subtle: rgba(18, 18, 20, 0.07);
+  --border-default: rgba(18, 18, 20, 0.13);
+  --text-primary: #141413;
+  --text-secondary: #575550;
+  --text-tertiary: #78756E;
+  --accent-signal: #D93D1A;
+}
+
+html[data-skin="studio_light"] body:not(.stealth-shell) {
+  background-color: #F4F2ED !important;
+  background-image: none !important;
+  color: #141413 !important;
+  font-family: var(--font-sans) !important;
+}
+
+html[data-skin="studio_light"] aside {
+  background: #ECEAE3 !important;
+  border-right: 1px solid rgba(18, 18, 20, 0.10) !important;
+}
+
+html[data-skin="studio_light"] header,
+html[data-skin="studio_light"] nav {
+  background: rgba(244, 242, 237, 0.92) !important;
+  border-color: rgba(18, 18, 20, 0.10) !important;
+  backdrop-filter: blur(20px) !important;
+}
+
+html[data-skin="studio_light"] .scratchy-glass-card {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(18, 18, 20, 0.09) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 2px 10px rgba(18, 18, 20, 0.04) !important;
+  color: #141413 !important;
+}
+
+html[data-skin="studio_light"] .scratchy-glass-card:hover {
+  border-color: rgba(217, 61, 26, 0.35) !important;
+  box-shadow: 0 8px 24px rgba(18, 18, 20, 0.08) !important;
+}
+
+html[data-skin="studio_light"] [class*="bg-slate-9"],
+html[data-skin="studio_light"] [class*="bg-[#0"],
+html[data-skin="studio_light"] [class*="bg-[#1"] {
+  background-color: #FFFFFF !important;
+  border-color: rgba(18, 18, 20, 0.11) !important;
+  color: #141413 !important;
+}
+
+html[data-skin="studio_light"] [class*="text-slate-1"],
+html[data-skin="studio_light"] [class*="text-slate-2"],
+html[data-skin="studio_light"] [class*="text-white"],
+html[data-skin="studio_light"] [class*="text-cyan-"] {
+  color: #141413 !important;
+}
+
+html[data-skin="studio_light"] [class*="text-slate-3"],
+html[data-skin="studio_light"] [class*="text-slate-4"],
+html[data-skin="studio_light"] [class*="text-slate-5"],
+html[data-skin="studio_light"] [class*="text-pink-"],
+html[data-skin="studio_light"] [class*="text-purple-"] {
+  color: #575550 !important;
+}
+
+html[data-skin="studio_light"] .bg-pink-600,
+html[data-skin="studio_light"] .bg-cyan-600,
+html[data-skin="studio_light"] button[class*="from-pink-600"] {
+  background: #D93D1A !important;
+  color: #FFFFFF !important;
+  border-color: #D93D1A !important;
+  box-shadow: 0 4px 14px rgba(217, 61, 26, 0.22) !important;
+}
+
+html[data-skin="studio_light"] .bg-pink-600 *,
+html[data-skin="studio_light"] .bg-cyan-600 *,
+html[data-skin="studio_light"] button[class*="from-pink-600"] * {
+  color: #FFFFFF !important;
+}
+
+html[data-skin="studio_light"] h1 {
+  background: none !important;
+  -webkit-text-fill-color: #141413 !important;
+  color: #141413 !important;
+  letter-spacing: -0.025em !important;
+}
+
+/* ============================================================================
    SKIN 2: CUPERTINO GLASS (iOS / Apple Music Light Frosted Aesthetic)
    ============================================================================ */
 html[data-skin="cupertino"] body:not(.stealth-shell) {

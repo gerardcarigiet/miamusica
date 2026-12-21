@@ -40,15 +40,19 @@ export default function ImpressumPage() {
         ) : (
           <>
             <p className="font-medium text-neutral-900">
-              {legal?.name || 'miamusica.io (Einzelunternehmen), Inhaber: Gérard Carigiet'}
+              {legal?.name || 'Betreiber dieser MiaMusica-Instanz (siehe Umgebungsvariablen IMPRINT_*)'}
             </p>
-            <p>{legal?.address || 'Via Tgariel 22, 7165 Broil'}</p>
+            <p>{legal?.address || 'Adresse nicht konfiguriert'}</p>
             <p>{legal?.country || 'Schweiz'}</p>
             <p>
               E-Mail:{' '}
-              <a href={`mailto:${legal?.email || 'allegra@miamusica.io'}`} className="text-blue-700 underline">
-                {legal?.email || 'allegra@miamusica.io'}
-              </a>
+              {legal?.email ? (
+                <a href={`mailto:${legal.email}`} className="text-blue-700 underline">
+                  {legal.email}
+                </a>
+              ) : (
+                <span>nicht konfiguriert</span>
+              )}
             </p>
           </>
         )}
@@ -73,9 +77,13 @@ export default function ImpressumPage() {
         </p>
         <p>
           Hinweise zu möglichen Rechtsverletzungen richten Sie bitte direkt an{' '}
-          <a href={`mailto:${legal?.email || 'allegra@miamusica.io'}`} className="text-blue-700 underline">
-            {legal?.email || 'allegra@miamusica.io'}
-          </a>
+          {legal?.email ? (
+            <a href={`mailto:${legal.email}`} className="text-blue-700 underline">
+              {legal.email}
+            </a>
+          ) : (
+            <span>die oben genannte Kontaktadresse</span>
+          )}
           .
         </p>
       </section>

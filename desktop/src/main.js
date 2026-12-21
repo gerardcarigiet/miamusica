@@ -648,10 +648,10 @@ function registerMediaKeys() {
     if (!mainWindow) return;
     const selector =
       action === 'playpause'
-        ? 'button[title="Play"], button[title="Pause"]'
+        ? 'button[data-player-action="toggle"], button[title="Abspielen"], button[title="Pausieren"], button[title="Play"], button[title="Pause"]'
         : action === 'next'
-        ? 'button[title="Next"]'
-        : 'button[title="Prev"]';
+        ? 'button[data-player-action="next"], button[title="Nächster Titel"], button[title="Next"]'
+        : 'button[data-player-action="prev"], button[title="Vorheriger Titel"], button[title="Prev"]';
     mainWindow.webContents.executeJavaScript(`document.querySelector('${selector}')?.click()`).catch(() => {});
   };
   globalShortcut.register('MediaPlayPause', () => sendKey('playpause'));
@@ -1359,9 +1359,9 @@ ipcMain.on('mini-player-cmd', (_e, action) => {
   }
   const selector =
     action === 'toggle'
-      ? 'button[title="Play"], button[title="Pause"]'
+      ? 'button[data-player-action="toggle"], button[title="Abspielen"], button[title="Pausieren"], button[title="Play"], button[title="Pause"]'
       : action === 'next'
-      ? 'button[title="Next"]'
-      : 'button[title="Prev"]';
+      ? 'button[data-player-action="next"], button[title="Nächster Titel"], button[title="Next"]'
+      : 'button[data-player-action="prev"], button[title="Vorheriger Titel"], button[title="Prev"]';
   mainWindow.webContents.executeJavaScript(`document.querySelector('${selector}')?.click()`).catch(() => {});
 });

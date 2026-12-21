@@ -19,7 +19,13 @@
   />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://miamusica.io/" />
-  <meta property="og:image" content="https://miamusica.io/icon.png" />
+  <meta property="og:image" content="https://miamusica.io/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="MiaMusica — Deine eigene Musik. Für immer." />
+  <meta name="twitter:description" content="Deine eigene CD-, Vinyl- &amp; MP3-Sammlung in der privaten Schweizer Family Cloud oder dauerhaft kostenlos als Self-Hosting." />
+  <meta name="twitter:image" content="https://miamusica.io/og-card.png" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -111,18 +117,18 @@
   </script>
   <style>
     :root {
-      --bg: #080411;
-      --bg-elev: #120b21;
-      --bg-card: rgba(20, 13, 36, 0.78);
-      --border: rgba(148, 163, 184, 0.16);
-      --border-strong: rgba(34, 211, 238, 0.38);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --cyan: #22d3ee;
-      --pink: #ec4899;
-      --amber: #f59e0b;
-      --emerald: #10b981;
-      --radius: 18px;
+      --bg: #0B0B0C;
+      --bg-elev: #131315;
+      --bg-card: rgba(19, 19, 21, 0.92);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(232, 74, 39, 0.45);
+      --text: #F4F3EF;
+      --muted: #A3A19C;
+      --cyan: #E84A27;
+      --pink: #FF5B36;
+      --amber: #D99B26;
+      --emerald: #3FB97A;
+      --radius: 12px;
       --max-w: 1120px;
     }
 
@@ -143,12 +149,11 @@
     body {
       min-height: 100vh;
       background:
-        radial-gradient(ellipse 70% 45% at 15% 0%, rgba(236, 72, 153, 0.16), transparent 65%),
-        radial-gradient(ellipse 60% 40% at 88% 8%, rgba(34, 211, 238, 0.15), transparent 60%),
-        radial-gradient(ellipse 50% 35% at 50% 100%, rgba(245, 158, 11, 0.08), transparent 70%),
+        radial-gradient(ellipse 80% 42% at 50% -10%, rgba(232, 74, 39, 0.10), transparent 62%),
         var(--bg);
       line-height: 1.6;
       overflow-x: hidden;
+      font-variant-numeric: tabular-nums;
     }
 
     a {
@@ -279,14 +284,15 @@
     }
 
     .btn-primary {
-      background: linear-gradient(135deg, var(--cyan), #0ea5e9 55%, var(--pink));
-      color: #06030d;
+      background: #E84A27;
+      color: #FFFFFF;
       font-weight: 700;
-      box-shadow: 0 8px 28px rgba(34, 211, 238, 0.28);
+      box-shadow: 0 8px 24px rgba(232, 74, 39, 0.26);
     }
 
     .btn-primary:hover {
-      box-shadow: 0 10px 34px rgba(34, 211, 238, 0.42);
+      background: #FF5B36;
+      box-shadow: 0 10px 30px rgba(232, 74, 39, 0.38);
       transform: translateY(-1px);
     }
 
@@ -1205,6 +1211,10 @@
       }
     }
 
+    .mobile-subnav {
+      display: none;
+    }
+
     /* Responsive */
     @media (max-width: 920px) {
       .hero-grid,
@@ -1216,11 +1226,43 @@
       }
 
       .hero {
-        padding-top: 44px;
+        padding-top: 36px;
       }
 
       .nav-links {
         display: none;
+      }
+
+      .mobile-subnav {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 6px 16px 10px;
+        border-top: 1px solid var(--border);
+        scrollbar-width: none;
+      }
+
+      .mobile-subnav::-webkit-scrollbar {
+        display: none;
+      }
+
+      .mobile-subnav a {
+        flex: 0 0 auto;
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border);
+        white-space: nowrap;
+      }
+
+      .mobile-subnav a:hover,
+      .mobile-subnav a:focus-visible {
+        color: var(--text);
+        border-color: var(--border-strong);
       }
     }
 
@@ -1264,6 +1306,13 @@
         </a>
       </div>
     </div>
+    <nav class="mobile-subnav" aria-label="Mobile Navigation">
+      <a href="#highlights" data-i18n="navHighlights">Highlights</a>
+      <a href="#vergleich" data-i18n="navValue">Mehrwerte</a>
+      <a href="#preise" data-i18n="navPricing">Preise</a>
+      <a href="#starten" data-i18n="navStart">Starten</a>
+      <a href="#faq" data-i18n="navFaq">FAQ</a>
+    </nav>
   </header>
 
   <main id="main-content">
@@ -1642,7 +1691,7 @@
             <span class="way-tag" data-i18n="w3Tag">3 · Family Cloud · 30 Tage gratis</span>
             <h3 data-i18n="w3Title">☁️ Family Cloud (Schweiz &amp; LI)</h3>
             <p data-i18n="w3Desc">
-              Eigene, komplett isolierte Familien-Mediathek auf Schweizer Infrastruktur in 30 Sekunden starten — inkl. 100 GB Speicher, Backups, QR-Einladung &amp; CarPlay. 30 Tage kostenlos ohne Kreditkarte testen, danach automatisch im 3-GB-Free-Plan oder optional als Family-Cloud-Abo (CHF 6.90/Mt.).
+              Eigene, komplett isolierte Familien-Mediathek auf Schweizer Infrastruktur in 30 Sekunden starten — 30 Tage alle Pro-Funktionen kostenlos ohne Kreditkarte testen (3 GB Speicher), danach automatisch im 3-GB-Free-Plan oder optional als Family Cloud mit 100 GB &amp; Backups (CHF 6.90/Mt., erste 30 Tage via Stripe gratis).
             </p>
             <a
               href="https://app.miamusica.io/signup"

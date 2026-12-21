@@ -8,15 +8,28 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: '#f0f9ff',
-          100: '#e0f2fe',
-          500: '#0284c7',
-          600: '#0284c7',
-          700: '#0369a1',
-          900: '#0c4a6e',
-        }
-      }
+        obsidian: {
+          canvas: '#0B0B0C',
+          surface1: '#131315',
+          surface2: '#1B1B1E',
+          surface3: '#252529',
+        },
+        paper: {
+          canvas: '#F4F2ED',
+          surface1: '#ECEAE3',
+          surface2: '#FFFFFF',
+          surface3: '#E2DFD7',
+        },
+        signal: {
+          DEFAULT: '#E84A27',
+          hover: '#FF5B36',
+          light: '#D93D1A',
+        },
+      },
+      fontFamily: {
+        sans: ['var(--font-sans)', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Helvetica Neue', 'sans-serif'],
+        mono: ['var(--font-mono)', 'JetBrains Mono', 'SF Mono', 'ui-monospace', 'Menlo', 'monospace'],
+      },
     },
   },
   plugins: [],

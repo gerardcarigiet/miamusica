@@ -44,16 +44,20 @@ export default function DatenschutzPage() {
         ) : (
           <>
             <p className="font-medium text-neutral-900">
-              {legal?.name || 'miamusica.io (Einzelunternehmen), Inhaber: Gérard Carigiet'}
+              {legal?.name || 'Betreiber dieser MiaMusica-Instanz (siehe Umgebungsvariablen IMPRINT_*)'}
             </p>
             <p>
-              {legal?.address || 'Via Tgariel 22, 7165 Broil'} · {legal?.country || 'Schweiz'}
+              {legal?.address || 'Adresse nicht konfiguriert'} · {legal?.country || 'Schweiz'}
             </p>
             <p>
               E-Mail:{' '}
-              <a href={`mailto:${legal?.email || 'allegra@miamusica.io'}`} className="text-blue-700 underline">
-                {legal?.email || 'allegra@miamusica.io'}
-              </a>
+              {legal?.email ? (
+                <a href={`mailto:${legal.email}`} className="text-blue-700 underline">
+                  {legal.email}
+                </a>
+              ) : (
+                <span>nicht konfiguriert</span>
+              )}
             </p>
           </>
         )}
@@ -83,18 +87,20 @@ export default function DatenschutzPage() {
           <li><strong>Server &amp; Cloud-Speicher (im SaaS-Betrieb):</strong> Betrieb auf verwaltetem VPS sowie Object Storage über Infomaniak Network SA (Schweiz, Region <code>ch-dk-2</code>).</li>
           <li><strong>Zahlungsabwicklung (Stripe — Irland / USA):</strong> Bei kostenpflichtigem Upgrade werden E-Mail, Rechnungsadresse und interne Benutzer-/Familien-ID an Stripe Payments Europe, Ltd. (Irland) bzw. Stripe, Inc. (USA) übermittelt (Garantien nach Art. 16 f. revDSG: Swiss-U.S. Data Privacy Framework / EU-Standardvertragsklauseln).</li>
           <li><strong>E-Mail-Versand (SMTP):</strong> Versand von Passwort-Reset-Links über den konfigurierten Mailserver.</li>
-          <li><strong>Optionale Metadaten- &amp; Komfortdienste (nur bei aktiver Nutzung):</strong> MusicBrainz (CD-Erkennung), AcoustID (Audio-Fingerprinting), Deezer/iTunes Search (Cover), Wikipedia (Künstlerfotos), <code>radio-browser.info</code> (Webradio), LRCLIB (Songtexte, sofern aktiviert), YouTube (<code>youtube-nocookie.com</code> bei eingebetteten Videos) sowie optional <code>ntfy.sh</code> für Betreiber-Systemwarnungen.</li>
+          <li><strong>Optionale Metadaten- &amp; Komfortdienste (nur bei aktiver Nutzung):</strong> MusicBrainz (CD-Erkennung), Cover Art Archive (Internet Archive, USA — CD-Cover), AcoustID (Audio-Fingerprinting), Deezer/iTunes Search (Cover), Wikipedia (Künstlerfotos), <code>radio-browser.info</code> (Webradio), LRCLIB (Songtexte, sofern aktiviert), YouTube (<code>youtube-nocookie.com</code> bei eingebetteten Videos) sowie optional <code>ntfy.sh</code> für Betreiber-Systemwarnungen.</li>
         </ul>
       </section>
 
       <section className="space-y-1.5 text-sm leading-relaxed text-neutral-700">
         <h2 className="text-base font-semibold text-neutral-900">5. Speicherdauer, Löschung &amp; Ihre Rechte</h2>
         <p>
-          Sie haben gemäss Schweizer revDSG jederzeit das Recht auf Auskunft, Berichtigung sowie Löschung Ihrer
-          gespeicherten Daten. Familien-Administratoren können ihre gesamte Familien-Mediathek inkl. aller
-          Audiodateien jederzeit selbstständig löschen oder per E-Mail an die oben genannte Kontaktadresse löschen
-          lassen. Zuständige Aufsichtsbehörde ist der Eidgenössische Datenschutz- und Öffentlichkeitsbeauftragte
-          (EDÖB, Bern).
+          Sie haben gemäss Schweizer revDSG jederzeit das Recht auf Auskunft, Berichtigung, Herausgabe (Datenexport)
+          sowie Löschung Ihrer gespeicherten Daten. Familien-Administratoren können ihre gesamte Familien-Mediathek
+          inkl. aller Audiodateien jederzeit selbstständig löschen (laufende Stripe-Abos werden dabei automatisch
+          beendet) oder per E-Mail an die oben genannte Kontaktadresse löschen lassen. Aus technischen Gründen können
+          gelöschte Daten noch bis zu 14 Tage in verschlüsselten Sicherheitskopien (Backups) verbleiben, bevor sie
+          automatisch überschrieben werden. Zuständige Aufsichtsbehörde ist der Eidgenössische Datenschutz- und
+          Öffentlichkeitsbeauftragte (EDÖB, Bern).
         </p>
       </section>
 

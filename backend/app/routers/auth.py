@@ -140,14 +140,16 @@ def login(
 
     _set_auth_cookie(response, request, token)
 
-    from app.services.notify_service import send_admin_push
-    send_admin_push(
-        title="MiaMusica Login",
-        message=f"{user.username} nutzt gerade MiaMusica.",
-        tags="headphones",
-        dedupe_key=f"login:{user.username}",
-        cooldown_sec=7200,
-    )
+    # Only send login username push to external ntfy.sh when explicitly opted in (privacy / revDSG)
+    if (os.getenv("NTFY_LOGIN_PUSH", "false") or "").strip().lower() in ("1", "true", "yes", "on"):
+        from app.services.notify_service import send_admin_push
+        send_admin_push(
+            title="MiaMusica Login",
+            message=f"{user.username} nutzt gerade MiaMusica.",
+            tags="headphones",
+            dedupe_key=f"login:{user.username}",
+            cooldown_sec=7200,
+        )
 
     return {
         "id": user.id,
@@ -159,13 +161,17 @@ def login(
         "token": token,
     }
 
-@router.post("/logout")
-def logout(response: Response, request: Request):
+def _clear_auth_cookie(response: Response, request: Request) -> None:
     response.delete_cookie(key="access_token", path="/")
     base_domain = get_app_base_domain()
     req_host = get_trusted_forwarded_host(request).split(":")[0].strip().lower()
     if base_domain and (req_host == base_domain or req_host.endswith(f".{base_domain}")):
         response.delete_cookie(key="access_token", path="/", domain=f".{base_domain}")
+
+
+@router.post("/logout")
+def logout(response: Response, request: Request):
+    _clear_auth_cookie(response, request)
     return {"message": "Logged out successfully"}
 
 @router.get("/me", response_model=UserResponse)
@@ -488,14 +494,128 @@ class DeleteFamilyRequest(BaseModel):
     password: str
 
 
+@router.get("/export-my-data")
+def export_my_data(
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Self-service JSON data export (Swiss revDSG Art. 28 / AGB §6 data portability)."""
+    from app.models import (
+        Track, Playlist, PlaylistItem, Favorite, RadioBookmark,
+        PlayEvent, TrackMemory, FamilyTip, TrackLike, TrackDislike,
+    )
+
+    fid = get_family_id(current_user)
+    fam = session.get(Family, fid)
+    tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
+    playlists = session.exec(select(Playlist).where(Playlist.family_id == fid)).all()
+    pl_ids = [p.id for p in playlists if p.id is not None]
+    pl_items = (
+        session.exec(select(PlaylistItem).where(PlaylistItem.playlist_id.in_(pl_ids))).all()
+        if pl_ids
+        else []
+    )
+    favorites = session.exec(select(Favorite).where(Favorite.user_id == current_user.id)).all()
+    likes = session.exec(select(TrackLike).where(TrackLike.user_id == current_user.id)).all()
+    dislikes = session.exec(select(TrackDislike).where(TrackDislike.user_id == current_user.id)).all()
+    memories = session.exec(select(TrackMemory).where(TrackMemory.family_id == fid)).all()
+    tips = session.exec(select(FamilyTip).where(FamilyTip.family_id == fid)).all()
+    bookmarks = session.exec(select(RadioBookmark).where(RadioBookmark.user_id == current_user.id)).all()
+    play_events = session.exec(
+        select(PlayEvent).where(PlayEvent.user_id == current_user.id).order_by(PlayEvent.played_at.desc()).limit(5000)
+    ).all()
+
+    return {
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "user": {
+            "id": current_user.id,
+            "username": current_user.username,
+            "email": current_user.email,
+            "role": current_user.role,
+            "family_id": fid,
+            "created_at": current_user.created_at.isoformat() if current_user.created_at else None,
+        },
+        "family": {
+            "id": fam.id,
+            "name": fam.name,
+            "slug": fam.slug,
+            "plan": fam.plan,
+            "created_at": fam.created_at.isoformat() if fam.created_at else None,
+        } if fam else None,
+        "tracks": [
+            {
+                "id": t.id,
+                "title": t.title,
+                "artist": t.artist,
+                "album": t.album,
+                "genre": t.genre,
+                "release_year": getattr(t, "release_year", None),
+                "duration": t.duration,
+                "file_format": getattr(t, "file_format", None),
+                "file_size_bytes": getattr(t, "file_size_bytes", None),
+                "bpm": getattr(t, "bpm", None),
+                "musical_key": getattr(t, "musical_key", None),
+                "play_count": getattr(t, "play_count", 0),
+                "created_at": t.created_at.isoformat() if getattr(t, "created_at", None) else None,
+            }
+            for t in tracks
+        ],
+        "playlists": [
+            {
+                "id": p.id,
+                "name": p.name,
+                "description": p.description,
+                "track_ids": [pi.track_id for pi in sorted(
+                    [x for x in pl_items if x.playlist_id == p.id],
+                    key=lambda x: x.position,
+                )],
+            }
+            for p in playlists
+        ],
+        "favorite_track_ids": [f.track_id for f in favorites],
+        "liked_track_ids": [l.track_id for l in likes],
+        "disliked_track_ids": [d.track_id for d in dislikes],
+        "memories": [
+            {
+                "track_id": m.track_id,
+                "author_name": m.author_name,
+                "note": m.note,
+                "created_at": m.created_at.isoformat() if m.created_at else None,
+            }
+            for m in memories
+        ],
+        "family_tips": [
+            {
+                "track_id": tip.track_id,
+                "from_username": tip.from_username,
+                "message": tip.message,
+                "created_at": tip.created_at.isoformat() if tip.created_at else None,
+            }
+            for tip in tips
+        ],
+        "radio_bookmarks": [
+            {"name": b.name, "stream_url": b.stream_url, "country": b.country}
+            for b in bookmarks
+        ],
+        "recent_play_events": [
+            {
+                "track_id": pe.track_id,
+                "played_at": pe.played_at.isoformat() if pe.played_at else None,
+            }
+            for pe in play_events
+        ],
+    }
+
+
 @router.delete("/family")
 def delete_own_family(
     payload: DeleteFamilyRequest,
     response: Response,
+    request: Request,
     session: Session = Depends(get_session),
     admin: User = Depends(require_admin),
 ):
-    """Self-service full deletion of a SaaS family workspace, all member accounts, and stored media files."""
+    """Self-service full deletion of a SaaS family workspace, all member accounts, active Stripe subs, and stored media files."""
     if not verify_password(payload.password or "", admin.hashed_password):
         raise HTTPException(status_code=403, detail="Passwort ist nicht korrekt.")
 
@@ -506,6 +626,7 @@ def delete_own_family(
             detail="Die Haupt-Instanz (Family #1) kann nicht per Self-Service gelöscht werden.",
         )
 
+    from app.database import COVERS_DIR
     from app.models import (
         Track, Playlist, PlaylistItem, Favorite, RadioBookmark, ImportJob,
         PlayEvent, PartyQueueItem, TrackMemory, FamilyTip, FeatureEvent,
@@ -513,9 +634,22 @@ def delete_own_family(
         RecommendationFeedback, RecommendationImpression,
         FeatureSuggestion, FeatureSuggestionVote, CustomRadioStation,
     )
+    from app.routers.entitlements import cancel_stripe_subscriptions_for_customers
     from app.services.storage_service import storage_backend
 
-    member_ids = [u.id for u in session.exec(select(User).where(User.family_id == fid)).all() if u.id is not None]
+    fam_obj = session.get(Family, fid)
+    family_members = session.exec(select(User).where(User.family_id == fid)).all()
+    member_ids = [u.id for u in family_members if u.id is not None]
+
+    # Cancel any active/trialing Stripe subscriptions before deleting the workspace
+    stripe_customer_ids = [
+        getattr(u, "stripe_customer_id", None) for u in family_members
+    ]
+    if fam_obj and getattr(fam_obj, "stripe_customer_id", None):
+        stripe_customer_ids.append(fam_obj.stripe_customer_id)
+    cancelled_subs = cancel_stripe_subscriptions_for_customers(
+        [cid for cid in stripe_customer_ids if cid]
+    )
 
     # Delete all stored audio & cover files belonging to this family
     tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
@@ -525,6 +659,18 @@ def delete_own_family(
             storage_backend.delete_stored_file(tr.file_path)
         if tr.cover_path:
             storage_backend.delete_stored_file(tr.cover_path)
+            if tr.cover_path.startswith("/api/covers/"):
+                cover_name = tr.cover_path.split("/api/covers/", 1)[1].split("?", 1)[0].strip()
+                if cover_name and "/" not in cover_name and "\\" not in cover_name and ".." not in cover_name:
+                    try:
+                        cfile = (COVERS_DIR / cover_name).resolve()
+                        if cfile.parent == COVERS_DIR.resolve() and cfile.is_file():
+                            cfile.unlink(missing_ok=True)
+                        tfile = (COVERS_DIR / "thumbs" / f"{cfile.stem}.webp").resolve()
+                        if tfile.parent == (COVERS_DIR / "thumbs").resolve() and tfile.is_file():
+                            tfile.unlink(missing_ok=True)
+                    except Exception:
+                        pass
 
     # Delete playlists & playlist items
     playlists = session.exec(select(Playlist).where(Playlist.family_id == fid)).all()
@@ -605,8 +751,14 @@ def delete_own_family(
         session.delete(fam)
     session.commit()
 
-    response.delete_cookie("access_token", path="/")
-    return {"status": "deleted", "family_id": fid, "deleted_tracks": len(tracks), "deleted_users": len(member_ids)}
+    _clear_auth_cookie(response, request)
+    return {
+        "status": "deleted",
+        "family_id": fid,
+        "deleted_tracks": len(tracks),
+        "deleted_users": len(member_ids),
+        "cancelled_stripe_subscriptions": cancelled_subs,
+    }
 
 
 @router.delete("/users/{user_id}")

@@ -6,6 +6,8 @@ import threading
 import time
 from typing import Dict, List, Optional
 
+from urllib.parse import urlparse
+
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
@@ -14,13 +16,16 @@ from sqlmodel import Session, select
 
 from app.auth import get_current_user, is_superadmin
 from app.database import get_session
-from app.models import Family, PlayEvent, User
+from app.models import Family, PlayEvent, StripeWebhookEvent, User
+from app.security import get_trusted_forwarded_host
 from app.services.plan_service import get_user_plan_status
-from app.services.tenant_service import apply_family_cloud_entitlement, get_family_id
+from app.services.tenant_service import apply_family_cloud_entitlement, get_app_base_domain, get_family_id
 
 router = APIRouter(prefix="/api/entitlements", tags=["entitlements"])
 
 VALID_SKIN_IDS = {
+    "studio",
+    "studio_light",
     "synthwave",
     "cupertino",
     "starbridge",
@@ -86,31 +91,59 @@ IAP_CATALOG = {
 
 _FAMILY_CLOUD_PRODUCTS = {"family_cloud", "family_cloud_yearly"}
 
-# In-memory Stripe webhook idempotency cache (event_id -> processed_timestamp)
-_PROCESSED_STRIPE_EVENTS: Dict[str, float] = {}
-_STRIPE_EVENT_LOCK = threading.Lock()
-_STRIPE_EVENT_TTL_SEC = 86400 * 3
-_STRIPE_EVENT_MAX_ENTRIES = 5000
-
-
-def _is_duplicate_stripe_event(event_id: str) -> bool:
+def _is_duplicate_stripe_event(session: Session, event_id: str) -> bool:
+    """Durable DB-backed idempotency check for Stripe webhook events (survives restarts/deploys)."""
     if not event_id:
         return False
-    now = time.time()
-    with _STRIPE_EVENT_LOCK:
-        if len(_PROCESSED_STRIPE_EVENTS) > _STRIPE_EVENT_MAX_ENTRIES:
-            cutoff = now - _STRIPE_EVENT_TTL_SEC
-            expired = [k for k, ts in _PROCESSED_STRIPE_EVENTS.items() if ts < cutoff]
-            for k in expired:
-                _PROCESSED_STRIPE_EVENTS.pop(k, None)
-        return event_id in _PROCESSED_STRIPE_EVENTS
+    return session.get(StripeWebhookEvent, event_id) is not None
 
 
-def _mark_stripe_event_processed(event_id: str) -> None:
+def _mark_stripe_event_processed(session: Session, event_id: str, event_type: str = "") -> None:
     if not event_id:
         return
-    with _STRIPE_EVENT_LOCK:
-        _PROCESSED_STRIPE_EVENTS[event_id] = time.time()
+    try:
+        if session.get(StripeWebhookEvent, event_id) is None:
+            session.add(StripeWebhookEvent(event_id=event_id, event_type=(event_type or "")[:80]))
+            session.commit()
+    except Exception:
+        session.rollback()
+
+
+def cancel_stripe_subscriptions_for_customers(customer_ids: List[str]) -> int:
+    """Cancel all active/trialing/past_due Stripe subscriptions for the given customer IDs.
+    Called before self-service family deletion so deleted customers are never billed again.
+    """
+    secret_key = (os.getenv("STRIPE_SECRET_KEY") or "").strip()
+    clean_ids = [cid.strip() for cid in customer_ids if cid and cid.strip()]
+    if not secret_key or not clean_ids:
+        return 0
+    cancelled = 0
+    for cid in dict.fromkeys(clean_ids):
+        try:
+            resp = requests.get(
+                "https://api.stripe.com/v1/subscriptions",
+                params={"customer": cid, "status": "all", "limit": "20"},
+                auth=(secret_key, ""),
+                timeout=15,
+            )
+            if resp.status_code >= 400:
+                continue
+            subs = (resp.json() or {}).get("data") or []
+            for sub in subs:
+                sub_id = str((sub or {}).get("id") or "").strip()
+                sub_status = str((sub or {}).get("status") or "").strip().lower()
+                if not sub_id or sub_status in ("canceled", "incomplete_expired"):
+                    continue
+                del_resp = requests.delete(
+                    f"https://api.stripe.com/v1/subscriptions/{sub_id}",
+                    auth=(secret_key, ""),
+                    timeout=15,
+                )
+                if del_resp.status_code < 400:
+                    cancelled += 1
+        except Exception:
+            continue
+    return cancelled
 
 
 def _get_billing_mode() -> str:
@@ -176,20 +209,61 @@ def _resolve_checkout_trial_days(user: User, product_key: str, session: Optional
     return trial_days
 
 
+def _is_trusted_redirect_origin(candidate: str) -> bool:
+    """Validate candidate origin against configured domains/CORS allowlist to prevent open redirects."""
+    if not candidate:
+        return False
+    try:
+        parsed = urlparse(candidate)
+    except Exception:
+        return False
+    if parsed.scheme not in ("https", "http") or not parsed.hostname:
+        return False
+    host = parsed.hostname.lower()
+    if host in ("localhost", "127.0.0.1", "testserver"):
+        return True
+    app_domain = (os.getenv("APP_DOMAIN") or "").strip().lower().split(":")[0]
+    if app_domain and host == app_domain:
+        return True
+    base_domain = (get_app_base_domain() or "").strip().lower()
+    if base_domain and (host == base_domain or host.endswith(f".{base_domain}")):
+        return True
+    for raw in (os.getenv("CORS_ORIGINS") or "").split(","):
+        raw = raw.strip().rstrip("/")
+        if not raw:
+            continue
+        try:
+            allowed_host = (urlparse(raw).hostname or "").lower()
+            if allowed_host and host == allowed_host:
+                return True
+        except Exception:
+            continue
+    return False
+
+
 def _resolve_request_origin(request: Request) -> str:
     origin = (request.headers.get("origin") or "").strip().rstrip("/")
-    if origin.startswith("https://") or origin.startswith("http://"):
+    if _is_trusted_redirect_origin(origin):
         return origin
     proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "https").split(",")[0].strip()
-    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].strip()
+    if proto not in ("https", "http"):
+        proto = "https"
+    host = (get_trusted_forwarded_host(request) or "").split(",")[0].strip()
     if host:
-        return f"{proto}://{host}"
+        candidate = f"{proto}://{host}"
+        if _is_trusted_redirect_origin(candidate):
+            return candidate
     app_domain = (os.getenv("APP_DOMAIN") or "").strip()
     return f"https://{app_domain}" if app_domain else "http://localhost:3000"
 
 
 def _get_allowed_billing_countries() -> List[str]:
-    raw = (os.getenv("ALLOWED_BILLING_COUNTRIES") or os.getenv("ALLOWED_SIGNUP_COUNTRIES") or "CH,LI").strip().upper()
+    raw = (
+        os.getenv("STRIPE_ALLOWED_COUNTRIES")
+        or os.getenv("ALLOWED_BILLING_COUNTRIES")
+        or os.getenv("ALLOWED_SIGNUP_COUNTRIES")
+        or "CH,LI"
+    ).strip().upper()
     if not raw or raw in ("*", "ALL"):
         return []
     return [c.strip() for c in raw.split(",") if len(c.strip()) == 2 and c.strip().isalpha()]
@@ -673,7 +747,7 @@ async def stripe_webhook(
         raise HTTPException(status_code=400, detail="Invalid JSON payload.")
 
     event_id = str(event.get("id") or "").strip()
-    if event_id and _is_duplicate_stripe_event(event_id):
+    if event_id and _is_duplicate_stripe_event(session, event_id):
         return {
             "ok": True,
             "provider": "stripe",
@@ -713,7 +787,7 @@ async def stripe_webhook(
 
     if user is None:
         if event_id:
-            _mark_stripe_event_processed(event_id)
+            _mark_stripe_event_processed(session, event_id, event_type)
         return {"ok": True, "ignored": True, "reason": "user_not_found"}
 
     product = ""
@@ -735,7 +809,7 @@ async def stripe_webhook(
 
     if not product:
         if event_id:
-            _mark_stripe_event_processed(event_id)
+            _mark_stripe_event_processed(session, event_id, event_type)
         return {"ok": True, "ignored": True, "reason": "unknown_product"}
 
     changed = False
@@ -750,10 +824,9 @@ async def stripe_webhook(
             fam.stripe_customer_id = customer_id
             session.add(fam)
 
-    if event_type == "checkout.session.completed":
+    if event_type in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
         payment_status = (obj.get("payment_status") or "").strip().lower()
-        session_status = (obj.get("status") or "").strip().lower()
-        if payment_status in ("paid", "no_payment_required") or session_status == "complete":
+        if event_type == "checkout.session.async_payment_succeeded" or payment_status in ("paid", "no_payment_required"):
             if product == "pro_studio":
                 user.pro_studio = True
                 user.all_worlds_pass = True
@@ -775,10 +848,12 @@ async def stripe_webhook(
             changed = True
         elif sub_status in ("canceled", "unpaid", "incomplete_expired"):
             user.family_cloud = False
+            user.all_worlds_pass = bool(user.pro_studio)
             apply_family_cloud_entitlement(session, user, False)
             changed = True
     elif event_type == "customer.subscription.deleted" and product in _FAMILY_CLOUD_PRODUCTS:
         user.family_cloud = False
+        user.all_worlds_pass = bool(user.pro_studio)
         apply_family_cloud_entitlement(session, user, False)
         changed = True
 
@@ -787,7 +862,7 @@ async def stripe_webhook(
         session.commit()
 
     if event_id:
-        _mark_stripe_event_processed(event_id)
+        _mark_stripe_event_processed(session, event_id, event_type)
 
     return {
         "ok": True,

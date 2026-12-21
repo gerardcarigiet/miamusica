@@ -13,47 +13,16 @@ import { detectPlatform } from '@/hooks/usePlatform';
 import { ensureAudioGraph, applyAudioProcessing } from '@/hooks/useAudioAnalyzer';
 import { getOfflineAudioSource, isTrackDownloadedOffline } from '@/utils/offlineStorage';
 import { Track } from '@/types';
+import {
+  isIOSDevice,
+  isSafariBrowser,
+  isConsecutiveAlbumPair,
+  resolveMediaSessionArtworkUrl,
+} from '@/lib/audioEngineHelpers';
 import { speakDjAnnouncement, generateDjIntro } from '@/components/DjSettingsModal';
 import { ActiveTogetherState, readDeviceLatencyMs } from '@/components/ListenTogetherModal';
 
 export type SleepTimerMode = 'off' | 'minutes' | 'track' | 'album';
-
-function isIOSDevice(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  const ua = navigator.userAgent || '';
-  return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-}
-
-function isSafariBrowser(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  const ua = navigator.userAgent || '';
-  return /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox|FxiOS/i.test(ua);
-}
-
-function isConsecutiveAlbumPair(a: Track | null | undefined, b: Track | null | undefined): boolean {
-  if (!a || !b || a.id === b.id) return false;
-  const albA = (a.album || '').trim().toLowerCase();
-  const albB = (b.album || '').trim().toLowerCase();
-  if (!albA || albA !== albB || albA === 'unknown album' || albA === 'singles' || albA === 'web radio') {
-    return false;
-  }
-  const discA = a.disc_number ?? 1;
-  const discB = b.disc_number ?? 1;
-  if (discA !== discB) return false;
-  return typeof a.track_number === 'number' && typeof b.track_number === 'number' && b.track_number === a.track_number + 1;
-}
-
-function resolveMediaSessionArtworkUrl(coverPath?: string | null): string {
-  if (!coverPath) return '/icon-512.png';
-  const normalized =
-    coverPath.startsWith('/api/covers/') || coverPath.startsWith('http') || coverPath.startsWith('/')
-      ? coverPath
-      : `/api/covers/${coverPath}`;
-  if (typeof window !== 'undefined' && normalized.startsWith('/')) {
-    return `${window.location.origin}${normalized}`;
-  }
-  return normalized;
-}
 
 /**
  * Process Layer: Pure audio playback engine decoupled from presentation UI.

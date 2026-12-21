@@ -252,6 +252,42 @@ def init_db():
         except Exception:
             conn.rollback()
 
+    _sync_alembic_revision()
+
+
+def _sync_alembic_revision() -> None:
+    """Ensure Alembic version tracking is initialized and upgraded to head.
+
+    - Fresh databases or already-tracked databases run `alembic upgrade head`.
+    - Pre-Alembic databases (tables exist, no `alembic_version` table yet) are
+      stamped at `head` after `init_db()` has ensured schema parity.
+    """
+    alembic_ini = Path(__file__).resolve().parent.parent / "alembic.ini"
+    if not alembic_ini.exists():
+        return
+    try:
+        from alembic import command
+        from alembic.config import Config
+        from sqlalchemy import inspect
+
+        cfg = Config(str(alembic_ini))
+        cfg.set_main_option("script_location", str(alembic_ini.parent / "alembic"))
+        cfg.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))
+
+        inspector = inspect(engine)
+        has_version_table = inspector.has_table("alembic_version")
+        has_existing_tables = inspector.has_table("user") or inspector.has_table("track")
+
+        with engine.connect() as conn:
+            cfg.attributes["connection"] = conn
+            if not has_version_table and has_existing_tables:
+                command.stamp(cfg, "head")
+            else:
+                command.upgrade(cfg, "head")
+    except Exception:
+        # Never block startup if Alembic is unavailable in a minimal runtime
+        pass
+
 def get_session():
     session = Session(engine)
     try:

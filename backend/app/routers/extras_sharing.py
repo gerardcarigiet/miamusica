@@ -105,7 +105,7 @@ def create_share_link(
         if pl.user_id != current_user.id and not bool(getattr(pl, "is_shared", False)) and current_user.role != "admin":
             raise HTTPException(status_code=403, detail="Keine Berechtigung zum Teilen dieser Playlist.")
     token = secrets.token_urlsafe(18)
-    days = max(1, min(int(payload.days or 7), 30))
+    days = max(1, min(int(payload.days or 3), 7))
     expires_at = datetime.now(timezone.utc) + timedelta(days=days)
     link = ShareLink(
         family_id=fid,
@@ -123,6 +123,54 @@ def create_share_link(
         "kind": kind,
         "expires_at": expires_at.isoformat(),
     }
+
+
+@router.get("/share-links")
+def list_share_links(
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """List active share links for the current family (admins see all, members see own)."""
+    fid = get_family_id(current_user)
+    now = datetime.now(timezone.utc)
+    stmt = select(ShareLink).where(ShareLink.family_id == fid)
+    if current_user.role != "admin":
+        stmt = stmt.where(ShareLink.created_by_user_id == current_user.id)
+    rows = session.exec(stmt.order_by(ShareLink.created_at.desc())).all()
+    active = []
+    for row in rows:
+        exp = row.expires_at
+        if exp.tzinfo is None:
+            exp = exp.replace(tzinfo=timezone.utc)
+        if exp > now:
+            active.append({
+                "token": row.token,
+                "kind": row.kind,
+                "target_id": row.target_id,
+                "created_by_username": row.created_by_username,
+                "expires_at": exp.isoformat(),
+            })
+    return active
+
+
+@router.delete("/share-links/{token}")
+def revoke_share_link(
+    token: str,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Immediately revoke a previously created share link."""
+    fid = get_family_id(current_user)
+    link = session.exec(
+        select(ShareLink).where(ShareLink.token == token, ShareLink.family_id == fid)
+    ).first()
+    if not link:
+        raise HTTPException(status_code=404, detail="Hörlink nicht gefunden.")
+    if link.created_by_user_id != current_user.id and current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Keine Berechtigung zum Widerrufen dieses Hörlinks.")
+    session.delete(link)
+    session.commit()
+    return {"status": "revoked", "token": token}
 
 
 @router.get("/share/{token}")

@@ -349,6 +349,11 @@ def get_track_lyrics(
     if not force and track.lyrics and "[" in track.lyrics:
         return {"lyrics": track.lyrics, "source": "database"}
 
+    if (os.getenv("ENABLE_EXTERNAL_LYRICS", "true") or "true").strip().lower() in ("0", "false", "no", "off"):
+        if track.lyrics:
+            return {"lyrics": track.lyrics, "source": "database_unsynced"}
+        return {"lyrics": None, "source": "disabled"}
+
     # Fetch from LRCLIB API for syncedLyrics
     import requests
     try:

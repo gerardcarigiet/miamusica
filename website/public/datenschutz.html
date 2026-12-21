@@ -10,25 +10,65 @@
     main { max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid #e7e5e4; border-radius: 16px; padding: 32px; }
     h1 { margin-top: 0; font-size: 26px; }
     h2 { font-size: 16px; margin-top: 24px; }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 6px; }
     a { color: #1d4ed8; }
-    .nav { margin-top: 28px; padding-top: 16px; border-top: 1px solid #e7e5e4; font-size: 13px; display: flex; gap: 16px; }
+    .nav { margin-top: 28px; padding-top: 16px; border-top: 1px solid #e7e5e4; font-size: 13px; display: flex; flex-wrap: wrap; gap: 16px; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Datenschutzerklärung (revDSG / DSGVO)</h1>
-    <p>MiaMusica folgt dem Grundsatz <strong>Privacy-First</strong>: Auf dieser Website werden weder Google Analytics noch Werbe-Tracker oder Cookies eingesetzt. Es werden keine personenbezogenen Daten an Dritte weitergegeben.</p>
-    <h2>1. Server-Logfiles &amp; anonymisierte Auswertung</h2>
-    <p>Beim Aufruf dieser Website speichert der Webserver technisch notwendige Verbindungsdaten (Zeitstempel, abgerufene Datei, Referrer, Browser-Typ sowie IP-Adresse) zur Sicherstellung von Stabilität und Sicherheit. Logs werden automatisch rotiert und nach spätestens 30 Tagen gelöscht. Eine rein interne, anonymisierte Reichweiten-Auswertung der Server-Logs erfolgt lokal auf unserem eigenen Server (GoAccess mit IP-Anonymisierung).</p>
-    <h2>2. Datenschutzfreundliche, cookiefreie Webanalyse (Umami)</h2>
-    <p>Zur rein anonymen Reichweitenmessung (z. B. Seitenaufrufe, Referrer, Gerätetyp) setzen wir eine selbst gehostete Instanz von <strong>Umami</strong> auf unserem eigenen Server ein. Umami arbeitet vollständig ohne Cookies, ohne Cross-Site-Tracking und ohne Speicherung personenbezogener Daten. Die Browser-Einstellung «Do Not Track» (DNT) wird respektiert. Da keine Cookies gesetzt und keine Daten an Dritte übermittelt werden, ist kein Cookie-Banner erforderlich.</p>
-    <h2>3. Downloads über GitHub Releases</h2>
-    <p>Beim Klick auf Download-Links werden Sie an GitHub Releases (GitHub, Inc.) weitergeleitet. Dort gilt die Datenschutzerklärung von GitHub.</p>
-    <h2>4. Ihre Rechte &amp; Kontakt</h2>
-    <p>Sie haben gemäss Schweizer revDSG und EU-DSGVO jederzeit das Recht auf Auskunft, Berichtigung und Löschung Ihrer Daten. Kontakt: <a href="mailto:allegra@miamusica.io">allegra@miamusica.io</a> (MiaMusica, Via Tgariel 22, 7165 Broil, Svizra).</p>
+    <h1>Datenschutzerklärung (Schweizer revDSG)</h1>
+    <p>
+      Diese Datenschutzerklärung informiert gemäss dem Schweizer Bundesgesetz über den Datenschutz (<strong>revDSG</strong>) über die Bearbeitung von Personendaten auf <strong>miamusica.io</strong> sowie im gehosteten Cloud-Angebot <strong>app.miamusica.io</strong>. MiaMusica folgt dem Grundsatz <strong>Privacy-First</strong>: Wir setzen weder Google Analytics noch Werbe-Tracker oder Marketing-Cookies ein und verkaufen keinerlei Daten.
+    </p>
+
+    <h2>1. Verantwortliche Stelle</h2>
+    <p>
+      <strong>miamusica.io</strong> (Einzelunternehmen), Inhaber: <strong>Gérard Carigiet</strong><br />
+      Via Tgariel 22, 7165 Broil, Schweiz<br />
+      E-Mail: <a href="mailto:allegra@miamusica.io">allegra@miamusica.io</a>
+    </p>
+
+    <h2>2. Website-Betrieb, Server-Logs &amp; anonyme Reichweitenmessung</h2>
+    <ul>
+      <li><strong>Server-Logfiles:</strong> Beim Aufruf unserer Website speichert der Webserver technisch notwendige Verbindungsdaten (Zeitstempel, abgerufene Datei, Referrer, Browser-Typ, IP-Adresse) zur Sicherstellung von Stabilität und Missbrauchsschutz. Logs werden automatisch rotiert und nach spätestens 30 Tagen gelöscht.</li>
+      <li><strong>Selbstgehostetes Umami (cookiefrei):</strong> Zur rein anonymen Reichweitenmessung nutzen wir eine selbst gehostete Instanz von Umami auf unserem eigenen Server ohne Cookies, ohne Cross-Site-Tracking und ohne Weitergabe an Dritte.</li>
+    </ul>
+
+    <h2>3. Gehostetes Cloud-Angebot («Family Cloud» auf app.miamusica.io)</h2>
+    <ul>
+      <li><strong>Kontodaten:</strong> Familienname, Benutzername, sicher gehashtes Passwort (bcrypt), optionale E-Mail-Adresse (für Passwort-Reset und Abrechnung), Wohnsitzland (CH/LI) sowie Zeitpunkt der AGB-Zustimmung.</li>
+      <li><strong>Mediathek- &amp; Nutzungsdaten:</strong> Hochgeladene Audiodateien, Metadaten, Cover-Bilder, Playlists, Favoriten, Musik-Tagebuch und Hörverlauf — strikt pro Familie (Tenant) isoliert.</li>
+      <li><strong>Technisch notwendiges Cookie:</strong> Für die Anmeldung in der Web-App wird ausschliesslich ein technisch notwendiges Session-Cookie gesetzt.</li>
+      <li><strong>Lokale Audio-Analyse:</strong> BPM, Tonart, Stimmung, Lautheit und Wellenformen werden lokal auf unserem Server bzw. Ihrem Gerät berechnet — ohne Weitergabe an KI-Clouds.</li>
+    </ul>
+
+    <h2>4. Eingesetzte Dienstleister &amp; optionale Drittanbieter</h2>
+    <p>Daten werden nur soweit an Dienstleister übermittelt, wie dies für Hosting, Zahlung oder ausdrücklich genutzte Funktionen erforderlich ist:</p>
+    <ul>
+      <li><strong>Cloud-Speicher (Schweiz):</strong> Infomaniak Network SA (Schweizer Object Storage, Region <code>ch-dk-2</code>) für die Speicherung von Audiodateien und Backups im gehosteten Cloud-Angebot.</li>
+      <li><strong>Zahlungsabwicklung (Stripe):</strong> Bei Abschluss eines kostenpflichtigen Abos oder Einmalkaufs werden Zahlungs- und Rechnungsdaten (inkl. E-Mail-Adresse und interne Benutzer-/Familien-ID) an <strong>Stripe Payments Europe, Ltd. / Stripe, Inc.</strong> übermittelt. Wir speichern keine vollständigen Kreditkartendaten.</li>
+      <li><strong>Transaktions-E-Mails (SMTP):</strong> Für Passwort-Zurücksetzungen werden E-Mails über den konfigurierten Mailserver (SMTP) versendet.</li>
+      <li><strong>Downloads über GitHub Releases:</strong> Beim Herunterladen der Desktop-App werden Sie an GitHub, Inc. weitergeleitet.</li>
+      <li><strong>Optionale Metadaten- &amp; Komfortdienste (nur bei aktiver Nutzung):</strong> Bei aktiver Nutzung von Metadaten-, Cover-, Lyrics-, Radio- oder Video-Funktionen können reine Titel-/Künstler-Anfragen oder Audio-Fingerprints an externe Dienste gesendet werden: <em>MusicBrainz</em>, <em>AcoustID</em> (Fingerprinting), <em>Deezer / iTunes Search</em> (Cover), <em>Wikipedia</em> (Künstlerfotos), <em>radio-browser.info</em> (Webradio), <em>LRCLIB</em> (Songtexte, sofern serverseitig aktiviert) sowie <em>YouTube (youtube-nocookie.com)</em> beim bewussten Öffnen eines eingebetteten Videos. Bei optionalem «Bring Your Own Key» (BYOK) für den KI-Assistenten erfolgt die Anfrage direkt über den vom Nutzer hinterlegten Schlüssel.</li>
+      <li><strong>Admin-Systembenachrichtigungen:</strong> Für interne Betriebs- und Kapazitätswarnungen kann der Betreiber optional <code>ntfy.sh</code> nutzen.</li>
+    </ul>
+
+    <h2>5. Speicherdauer &amp; Kontolöschung</h2>
+    <p>
+      Wir speichern Ihre Daten nur solange Ihr Konto besteht oder gesetzliche Aufbewahrungspflichten (z. B. kaufmännische Belege nach Schweizer OR, 10 Jahre) dies erfordern. Familien-Administratoren können ihre gesamte Familien-Mediathek inklusive aller hochgeladenen Audiodateien jederzeit selbstständig in der App oder per E-Mail an <a href="mailto:allegra@miamusica.io">allegra@miamusica.io</a> vollständig löschen lassen.
+    </p>
+
+    <h2>6. Ihre Rechte</h2>
+    <p>
+      Sie haben gemäss Schweizer revDSG jederzeit das Recht auf Auskunft, Berichtigung, Herausgabe sowie Löschung Ihrer Personendaten. Kontakt: <a href="mailto:allegra@miamusica.io">allegra@miamusica.io</a>.
+    </p>
+
     <div class="nav">
       <a href="/">Zur Startseite</a>
       <a href="/impressum.html">Impressum</a>
+      <a href="/agb.html">AGB</a>
     </div>
   </main>
 </body>

@@ -152,7 +152,7 @@ def _is_stripe_configured(product_key: str) -> bool:
 
 
 def _get_stripe_family_trial_days() -> int:
-    raw = (os.getenv("STRIPE_FAMILY_TRIAL_DAYS") or "30").strip()
+    raw = (os.getenv("STRIPE_FAMILY_TRIAL_DAYS") or "0").strip()
     try:
         days = int(raw)
     except ValueError:
@@ -212,6 +212,7 @@ def _create_stripe_checkout_session(
         "success_url": f"{origin}/?billing=success",
         "cancel_url": f"{origin}/?billing=cancelled",
         "allow_promotion_codes": "true",
+        "billing_address_collection": "required",
         "metadata[user_id]": str(user.id),
         "metadata[username]": user.username,
         "metadata[family_id]": fid,

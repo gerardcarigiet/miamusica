@@ -27,6 +27,8 @@ export default function SignupPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [countryCode, setCountryCode] = useState('CH');
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -65,6 +67,10 @@ export default function SignupPage() {
       setError('Passwörter stimmen nicht überein.');
       return;
     }
+    if (!acceptTerms) {
+      setError('Bitte bestätige deinen Wohnsitz (CH/LI) sowie die AGB und Datenschutzerklärung.');
+      return;
+    }
 
     setLoading(true);
     try {
@@ -76,6 +82,8 @@ export default function SignupPage() {
           username: username.trim(),
           email: email.trim() || undefined,
           password,
+          country_code: countryCode,
+          accept_terms: acceptTerms,
         },
         { withCredentials: true }
       );
@@ -248,6 +256,43 @@ export default function SignupPage() {
             />
           </div>
 
+          <div>
+            <label htmlFor="signup-country" className="block text-xs text-slate-300 mb-1">
+              Wohnsitzland (Cloud-Angebot exklusiv CH &amp; LI)
+            </label>
+            <select
+              id="signup-country"
+              value={countryCode}
+              onChange={(e) => setCountryCode(e.target.value)}
+              className="w-full rounded-lg border border-white/10 bg-slate-900/80 px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400/60 transition"
+            >
+              <option value="CH">Schweiz (CH)</option>
+              <option value="LI">Liechtenstein (LI)</option>
+            </select>
+          </div>
+
+          <label className="flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed cursor-pointer">
+            <input
+              type="checkbox"
+              checked={acceptTerms}
+              onChange={(e) => setAcceptTerms(e.target.checked)}
+              required
+              className="mt-0.5 rounded border-white/20 bg-slate-900 text-pink-500 focus:ring-cyan-400/60"
+            />
+            <span>
+              Ich bestätige meinen Wohnsitz in der Schweiz oder Liechtenstein, bin mind. 18 Jahre alt (oder habe die
+              Zustimmung der Eltern) und akzeptiere die{' '}
+              <Link href="/agb" target="_blank" className="text-cyan-300 hover:text-cyan-200 underline">
+                AGB
+              </Link>{' '}
+              sowie die{' '}
+              <Link href="/datenschutz" target="_blank" className="text-cyan-300 hover:text-cyan-200 underline">
+                Datenschutzerklärung
+              </Link>
+              .
+            </span>
+          </label>
+
           <button
             type="submit"
             disabled={loading}
@@ -258,12 +303,19 @@ export default function SignupPage() {
         </form>
       </div>
 
-      <p className="text-center text-xs text-slate-400">
-        Schon ein Konto?{' '}
-        <Link href="/login" className="text-cyan-300 hover:text-cyan-200 underline underline-offset-2 transition">
-          Anmelden
-        </Link>
-      </p>
+      <div className="text-center space-y-2 text-xs text-slate-400">
+        <p>
+          Schon ein Konto?{' '}
+          <Link href="/login" className="text-cyan-300 hover:text-cyan-200 underline underline-offset-2 transition">
+            Anmelden
+          </Link>
+        </p>
+        <p className="flex justify-center gap-3 text-[11px] text-slate-500">
+          <Link href="/impressum" className="hover:text-slate-300 underline">Impressum</Link>
+          <Link href="/agb" className="hover:text-slate-300 underline">AGB</Link>
+          <Link href="/datenschutz" className="hover:text-slate-300 underline">Datenschutz</Link>
+        </p>
+      </div>
     </div>
   );
 }

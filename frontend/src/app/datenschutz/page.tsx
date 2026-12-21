@@ -34,8 +34,7 @@ export default function DatenschutzPage() {
 
       <p className="text-sm text-neutral-700 leading-relaxed">
         Diese Datenschutzerklärung informiert gemäss dem Schweizer Bundesgesetz über den Datenschutz
-        (<strong>revDSG</strong>) sowie der Europäischen Datenschutz-Grundverordnung (<strong>DSGVO</strong>)
-        über die Bearbeitung von Personendaten beim Betrieb dieser MiaMusica-Instanz.
+        (<strong>revDSG</strong>) über die Bearbeitung von Personendaten beim Betrieb dieser MiaMusica-Instanz.
       </p>
 
       <section className="space-y-1.5 text-sm leading-relaxed text-neutral-700">
@@ -44,18 +43,18 @@ export default function DatenschutzPage() {
           <p className="text-neutral-400 text-xs">Lade Betreiberangaben...</p>
         ) : (
           <>
-            <p className="font-medium text-neutral-900">{legal?.name || 'MiaMusica Betreiber'}</p>
-            <p>
-              {legal?.address ? `${legal.address} · ` : ''}{legal?.country || 'Schweiz'}
+            <p className="font-medium text-neutral-900">
+              {legal?.name || 'miamusica.io (Einzelunternehmen), Inhaber: Gérard Carigiet'}
             </p>
-            {legal?.email && (
-              <p>
-                E-Mail:{' '}
-                <a href={`mailto:${legal.email}`} className="text-blue-700 underline">
-                  {legal.email}
-                </a>
-              </p>
-            )}
+            <p>
+              {legal?.address || 'Via Tgariel 22, 7165 Broil'} · {legal?.country || 'Schweiz'}
+            </p>
+            <p>
+              E-Mail:{' '}
+              <a href={`mailto:${legal?.email || 'allegra@miamusica.io'}`} className="text-blue-700 underline">
+                {legal?.email || 'allegra@miamusica.io'}
+              </a>
+            </p>
           </>
         )}
       </section>
@@ -65,40 +64,45 @@ export default function DatenschutzPage() {
         <ul className="list-disc pl-5 space-y-1">
           <li><strong>Kein Google Analytics</strong>, keine Werbe-Netzwerke, keine Social-Media-Tracker.</li>
           <li><strong>Keine Werbe-Cookies:</strong> Es wird ausschliesslich ein technisch notwendiges Session-Cookie für die Anmeldung verwendet.</li>
-          <li><strong>100 % lokale Audio-Analyse:</strong> BPM, Tonart, Stimmung, Lautheit und Wellenformen werden vollständig lokal auf diesem Server berechnet — es werden keine Audiodateien an KI-Clouds gesendet.</li>
+          <li><strong>Lokale Audio-Analyse:</strong> BPM, Tonart, Stimmung, Lautheit und Wellenformen werden lokal auf diesem Server berechnet — es werden keine Audiodateien an KI-Clouds gesendet.</li>
         </ul>
       </section>
 
       <section className="space-y-1.5 text-sm leading-relaxed text-neutral-700">
         <h2 className="text-base font-semibold text-neutral-900">3. Welche Daten gespeichert werden</h2>
         <ul className="list-disc pl-5 space-y-1">
-          <li><strong>Kontodaten:</strong> Benutzername, sicher gehashtes Passwort (bcrypt) und Rolle (Admin/Familie).</li>
-          <li><strong>Nutzungsdaten (lokal):</strong> Playlists, Favoriten, Dislikes, Hörverlauf (für Wrapped &amp; Familien-Trends) sowie optional hochgeladene Audiodateien.</li>
+          <li><strong>Kontodaten:</strong> Familienname, Benutzername, sicher gehashtes Passwort (bcrypt), optionale E-Mail-Adresse (Passwort-Reset / Abrechnung), Rolle (Admin/Familie) sowie Wohnsitzland (CH/LI) bei Cloud-Registrierung.</li>
+          <li><strong>Nutzungsdaten:</strong> Playlists, Favoriten, Dislikes, Musik-Tagebuch, Hörverlauf sowie hochgeladene Audiodateien (strikt pro Familie isoliert).</li>
           <li><strong>Technische Server-Logs:</strong> IP-Adresse, Zeitstempel und aufgerufene Pfade zur Sicherstellung von Betrieb und Missbrauchsschutz.</li>
         </ul>
       </section>
 
       <section className="space-y-1.5 text-sm leading-relaxed text-neutral-700">
-        <h2 className="text-base font-semibold text-neutral-900">4. Optionale externe Schnittstellen</h2>
-        <p>
-          Nur bei aktiver Nutzung der jeweiligen Funktion werden reine Metadaten-Anfragen (Künstler-/Albumname,
-          niemals Benutzerkonten) an öffentliche Dienste gestellt: MusicBrainz (CD-Erkennung), Deezer/iTunes
-          Search (Cover &amp; Erscheinungsjahr), Wikipedia (Künstlerfotos) sowie <code>radio-browser.info</code>{' '}
-          (Webradio-Verzeichnis). Anonyme Globale Trends sind standardmässig <strong>deaktiviert (Opt-In)</strong>.
-        </p>
+        <h2 className="text-base font-semibold text-neutral-900">4. Dienstleister &amp; optionale externe Schnittstellen</h2>
+        <ul className="list-disc pl-5 space-y-1">
+          <li><strong>Cloud-Speicher (im SaaS-Betrieb):</strong> Infomaniak Network SA (Schweizer Object Storage, Region <code>ch-dk-2</code>).</li>
+          <li><strong>Zahlungsabwicklung (bei kostenpflichtigem Upgrade):</strong> Stripe Payments Europe, Ltd. / Stripe, Inc. (Übermittlung von E-Mail, Rechnungsadresse und interner Benutzer-/Familien-ID).</li>
+          <li><strong>E-Mail-Versand (SMTP):</strong> Versand von Passwort-Reset-Links über den konfigurierten Mailserver.</li>
+          <li><strong>Optionale Metadaten- &amp; Komfortdienste (nur bei aktiver Nutzung):</strong> MusicBrainz (CD-Erkennung), AcoustID (Audio-Fingerprinting), Deezer/iTunes Search (Cover), Wikipedia (Künstlerfotos), <code>radio-browser.info</code> (Webradio), LRCLIB (Songtexte, sofern aktiviert), YouTube (<code>youtube-nocookie.com</code> bei eingebetteten Videos) sowie optional <code>ntfy.sh</code> für Betreiber-Systemwarnungen.</li>
+        </ul>
       </section>
 
       <section className="space-y-1.5 text-sm leading-relaxed text-neutral-700">
-        <h2 className="text-base font-semibold text-neutral-900">5. Ihre Rechte</h2>
+        <h2 className="text-base font-semibold text-neutral-900">5. Speicherdauer, Löschung &amp; Ihre Rechte</h2>
         <p>
-          Sie haben jederzeit das Recht auf Auskunft, Berichtigung sowie Löschung Ihrer gespeicherten Daten.
-          Wenden Sie sich dazu einfach an die oben genannte Kontaktadresse.
+          Sie haben gemäss Schweizer revDSG jederzeit das Recht auf Auskunft, Berichtigung sowie Löschung Ihrer
+          gespeicherten Daten. Familien-Administratoren können ihre gesamte Familien-Mediathek inkl. aller
+          Audiodateien jederzeit selbstständig löschen oder per E-Mail an die oben genannte Kontaktadresse löschen
+          lassen.
         </p>
       </section>
 
-      <div className="pt-4 border-t border-neutral-200 flex gap-4 text-xs text-neutral-500">
+      <div className="pt-4 border-t border-neutral-200 flex flex-wrap gap-4 text-xs text-neutral-500">
         <Link href="/impressum" className="hover:text-neutral-900 underline">
           Impressum
+        </Link>
+        <Link href="/agb" className="hover:text-neutral-900 underline">
+          AGB
         </Link>
         <Link href="/login" className="hover:text-neutral-900 underline">
           Anmeldung

@@ -527,7 +527,15 @@ def test_stripe_family_trial_once_per_family_and_configurable(client: TestClient
         fam_id = fam.id
         headers = _auth_header_for(user)
 
-    # 1. First-time Family Cloud checkout gets 30-day trial + upfront credit card collection
+    # 0. Default (unset STRIPE_FAMILY_TRIAL_DAYS) disables conflicting Stripe trial (Option A: cardless Reverse Trial)
+    res_default = client.post("/api/entitlements/checkout-url", json={"product": "family_cloud"}, headers=headers)
+    assert res_default.status_code == 200
+    assert res_default.json()["trial_days"] == 0
+    assert "subscription_data[trial_period_days]" not in called[-1]["data"]
+    assert called[-1]["data"]["billing_address_collection"] == "required"
+
+    # 1. Explicit STRIPE_FAMILY_TRIAL_DAYS=30 grants 30-day trial + upfront credit card collection
+    monkeypatch.setenv("STRIPE_FAMILY_TRIAL_DAYS", "30")
     res = client.post("/api/entitlements/checkout-url", json={"product": "family_cloud"}, headers=headers)
     assert res.status_code == 200
     assert res.json()["trial_days"] == 30

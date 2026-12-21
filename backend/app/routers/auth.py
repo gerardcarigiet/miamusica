@@ -77,6 +77,8 @@ class RegisterFamilyRequest(BaseModel):
     password: str
     email: Optional[str] = None
     slug: Optional[str] = None
+    country_code: Optional[str] = None
+    accept_terms: Optional[bool] = None
 
 class ForgotPasswordRequest(BaseModel):
     identifier: str  # email or username
@@ -192,6 +194,17 @@ def _validate_optional_email(raw: Optional[str]) -> Optional[str]:
     return email
 
 
+def _get_allowed_signup_countries() -> Optional[set]:
+    raw = (os.getenv("ALLOWED_SIGNUP_COUNTRIES", "CH,LI") or "").strip().upper()
+    if not raw or raw in ("*", "ALL"):
+        return None
+    return {c.strip() for c in raw.split(",") if c.strip()}
+
+
+def _require_signup_legal_consent() -> bool:
+    return (os.getenv("REQUIRE_SIGNUP_LEGAL_CONSENT", "false") or "").strip().lower() in ("1", "true", "yes", "on")
+
+
 @router.post("/register-family")
 def register_family(
     payload: RegisterFamilyRequest,
@@ -206,6 +219,30 @@ def register_family(
     client_ip = get_real_client_ip(request)
     if not SETUP_RATE_LIMITER.check_and_record(f"signup:{client_ip}"):
         raise HTTPException(status_code=429, detail="Zu viele Registrierungsversuche. Bitte später erneut versuchen.")
+
+    strict_consent = _require_signup_legal_consent()
+    if payload.accept_terms is False or (strict_consent and payload.accept_terms is not True):
+        raise HTTPException(
+            status_code=400,
+            detail="Bitte stimme den AGB und der Datenschutzerklärung zu.",
+        )
+
+    allowed_countries = _get_allowed_signup_countries()
+    country = (payload.country_code or "").strip().upper()
+    if allowed_countries is not None:
+        if country and country not in allowed_countries:
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    "Das gehostete MiaMusica Cloud-Angebot ist aktuell ausschliesslich für die Schweiz (CH) "
+                    "und Liechtenstein (LI) verfügbar. Self-Hosting & Desktop-App bleiben weltweit kostenlos."
+                ),
+            )
+        if strict_consent and not country:
+            raise HTTPException(
+                status_code=400,
+                detail="Bitte wähle dein Wohnsitzland (Schweiz oder Liechtenstein).",
+            )
 
     fam_name = (payload.family_name or "").strip()[:60]
     if len(fam_name) < 2:
@@ -446,6 +483,131 @@ def create_family_user(
     session.commit()
     session.refresh(new_user)
     return new_user
+
+class DeleteFamilyRequest(BaseModel):
+    password: str
+
+
+@router.delete("/family")
+def delete_own_family(
+    payload: DeleteFamilyRequest,
+    response: Response,
+    session: Session = Depends(get_session),
+    admin: User = Depends(require_admin),
+):
+    """Self-service full deletion of a SaaS family workspace, all member accounts, and stored media files."""
+    if not verify_password(payload.password or "", admin.hashed_password):
+        raise HTTPException(status_code=403, detail="Passwort ist nicht korrekt.")
+
+    fid = get_family_id(admin)
+    if fid == 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Die Haupt-Instanz (Family #1) kann nicht per Self-Service gelöscht werden.",
+        )
+
+    from app.models import (
+        Track, Playlist, PlaylistItem, Favorite, RadioBookmark, ImportJob,
+        PlayEvent, PartyQueueItem, TrackMemory, FamilyTip, FeatureEvent,
+        GuestPartyPass, ShareLink, TrackLike, TrackDislike,
+        RecommendationFeedback, RecommendationImpression,
+        FeatureSuggestion, FeatureSuggestionVote, CustomRadioStation,
+    )
+    from app.services.storage_service import storage_backend
+
+    member_ids = [u.id for u in session.exec(select(User).where(User.family_id == fid)).all() if u.id is not None]
+
+    # Delete all stored audio & cover files belonging to this family
+    tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
+    track_ids = [t.id for t in tracks if t.id is not None]
+    for tr in tracks:
+        if tr.file_path:
+            storage_backend.delete_stored_file(tr.file_path)
+        if tr.cover_path:
+            storage_backend.delete_stored_file(tr.cover_path)
+
+    # Delete playlists & playlist items
+    playlists = session.exec(select(Playlist).where(Playlist.family_id == fid)).all()
+    for pl in playlists:
+        for pi in session.exec(select(PlaylistItem).where(PlaylistItem.playlist_id == pl.id)).all():
+            session.delete(pi)
+        session.flush()
+        session.delete(pl)
+
+    # Delete suggestions & votes authored by family members
+    if member_ids:
+        for sug in session.exec(select(FeatureSuggestion).where(FeatureSuggestion.user_id.in_(member_ids))).all():
+            for sv in session.exec(select(FeatureSuggestionVote).where(FeatureSuggestionVote.suggestion_id == sug.id)).all():
+                session.delete(sv)
+            session.flush()
+            session.delete(sug)
+
+    # Delete family-scoped rows
+    for model in (
+        ShareLink,
+        GuestPartyPass,
+        FamilyInvite,
+        CustomRadioStation,
+        PartyQueueItem,
+        TrackMemory,
+        FamilyTip,
+        ImportJob,
+    ):
+        if hasattr(model, "family_id"):
+            for row in session.exec(select(model).where(model.family_id == fid)).all():
+                session.delete(row)
+
+    # Delete user-scoped rows
+    if member_ids:
+        for model, col in (
+            (Favorite, Favorite.user_id),
+            (RadioBookmark, RadioBookmark.user_id),
+            (PlayEvent, PlayEvent.user_id),
+            (FeatureEvent, FeatureEvent.user_id),
+            (TrackLike, TrackLike.user_id),
+            (TrackDislike, TrackDislike.user_id),
+            (RecommendationFeedback, RecommendationFeedback.user_id),
+            (RecommendationImpression, RecommendationImpression.user_id),
+            (FeatureSuggestionVote, FeatureSuggestionVote.user_id),
+            (PasswordResetToken, PasswordResetToken.user_id),
+        ):
+            for row in session.exec(select(model).where(col.in_(member_ids))).all():
+                session.delete(row)
+
+    # Delete track-scoped orphans & tracks
+    if track_ids:
+        for model, col in (
+            (PlaylistItem, PlaylistItem.track_id),
+            (Favorite, Favorite.track_id),
+            (PlayEvent, PlayEvent.track_id),
+            (TrackLike, TrackLike.track_id),
+            (TrackDislike, TrackDislike.track_id),
+            (TrackMemory, TrackMemory.track_id),
+            (FamilyTip, FamilyTip.track_id),
+            (PartyQueueItem, PartyQueueItem.track_id),
+            (RecommendationFeedback, RecommendationFeedback.track_id),
+            (RecommendationImpression, RecommendationImpression.track_id),
+        ):
+            for row in session.exec(select(model).where(col.in_(track_ids))).all():
+                session.delete(row)
+        session.flush()
+
+    for tr in tracks:
+        session.delete(tr)
+    session.flush()
+
+    for u in session.exec(select(User).where(User.family_id == fid)).all():
+        session.delete(u)
+    session.flush()
+
+    fam = session.get(Family, fid)
+    if fam:
+        session.delete(fam)
+    session.commit()
+
+    response.delete_cookie("access_token", path="/")
+    return {"status": "deleted", "family_id": fid, "deleted_tracks": len(tracks), "deleted_users": len(member_ids)}
+
 
 @router.delete("/users/{user_id}")
 def delete_family_user(

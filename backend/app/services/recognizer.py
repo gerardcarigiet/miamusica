@@ -8,8 +8,14 @@ import requests
 from pathlib import Path
 from typing import Optional, Dict, Any
 
+def _is_shazam_enabled() -> bool:
+    return (os.getenv("ENABLE_SHAZAM_RECOGNITION", "true") or "true").strip().lower() not in ("0", "false", "no", "off")
+
+
 async def recognize_with_shazam(file_path: str) -> Optional[Dict[str, Any]]:
     """Recognizes track audio using Shazam (shazamio) spectrogram engine."""
+    if not _is_shazam_enabled():
+        return None
     if not file_path or not os.path.exists(file_path):
         return None
 

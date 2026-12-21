@@ -39,7 +39,7 @@
         ]
       },
       "cloud": {
-        "text": "Ideal für dich: **☁️ Family Cloud (CH/EU · Open Beta)**.\n\nDu bekommst in ca. 30 Sekunden deine eigene, isolierte Familien-Mediathek — inkl. Backups, QR-Einladung & CarPlay, komplett ohne eigene Server-Wartung. In der **Open Beta** aktuell kostenlos testbar.",
+        "text": "Ideal für dich: **☁️ Family Cloud (Schweiz & Liechtenstein)**.\n\nDu bekommst in ca. 30 Sekunden deine eigene, isolierte Familien-Mediathek auf Schweizer Infrastruktur — inkl. Backups, QR-Einladung & CarPlay, komplett ohne eigene Server-Wartung. 30 Tage kostenlos ohne Kreditkarte testen, danach automatisch Free (3 GB) oder optionales Abo.",
         "actions": [
           { "type": "link", "label": "🚀 Family Cloud starten", "url": "https://app.miamusica.io/signup", "primary": true },
           { "type": "scrollTo", "label": "Alle 3 Wege ansehen", "target": "#starten" }
@@ -90,7 +90,7 @@
       "followUps": [
         { "label": "🧭 Welches Setup passt?", "action": "startWizard" },
         { "label": "🎵 Was ist MiaMusica?", "intent": "what_is" },
-        { "label": "🎰 Wurlitzer-Skin testen", "intent": "try_wurlitzer" }
+        { "label": "🎰 50s-Jukebox-Skin testen", "intent": "try_wurlitzer" }
       ]
     },
     {
@@ -107,10 +107,10 @@
       "id": "what_is",
       "title": "🎵 Was ist MiaMusica?",
       "keywords": ["was ist miamusica", "was ist das", "erklaer", "erklaerung", "ueberblick", "features", "funktionen", "was kann", "wofuer", "zweck"],
-      "text": "**MiaMusica** ist dein privates **Family Hi-Fi Studio** — eine kostenlose, selbstgehostete Alternative zu Spotify für deine **eigene** Musiksammlung.\n\nHighlights: Retro-Wurlitzer-Jukebox, direkter **CD-, MP3-CD- & Vinyl-Import**, lokale BPM-/Tonart-/Stimmungs-Analyse (ohne Cloud-KI), Familien-Funktionen (Musik-Tagebuch, Listen Together) und **Apple CarPlay / Android Auto**.",
+      "text": "**MiaMusica** ist dein privates **Family Hi-Fi Studio** — eine kostenlose, selbstgehostete Alternative zu Spotify für deine **eigene** Musiksammlung.\n\nHighlights: 50s-Retro-Jukebox, direkter **CD-, MP3-CD- & Vinyl-Import**, lokale BPM-/Tonart-/Stimmungs-Analyse (ohne Cloud-KI), Familien-Funktionen (Musik-Tagebuch, Listen Together) und **Apple CarPlay / Android Auto**.",
       "actions": [
         { "type": "scrollTo", "label": "✨ Highlights ansehen", "target": "#highlights" },
-        { "type": "setSkin", "label": "🎰 Wurlitzer testen", "skin": "wurlitzer" }
+        { "type": "setSkin", "label": "🎰 50s Jukebox testen", "skin": "wurlitzer" }
       ],
       "followUps": [
         { "label": "🧭 Welches Setup passt?", "action": "startWizard" },
@@ -227,7 +227,7 @@
       "id": "comparison",
       "title": "🆚 Vs. Spotify, Navidrome & Plexamp",
       "keywords": ["vergleich", "unterschied", "spotify", "apple music", "navidrome", "jellyfin", "plex", "plexamp", "alternative", "besser", "warum", "vs", "tidal", "deezer"],
-      "text": "Kurz auf den Punkt:\n\n• **Vs. Spotify / Apple Music:** 100 % deine Musik, kein Abo-Zwang, 0 Werbung, 0 Tracking — dafür kein fremder Streaming-Katalog.\n• **Vs. Navidrome / Jellyfin:** Ebenfalls Docker & Subsonic/CarPlay, *plus* Retro-Wurlitzer-Jukebox, eingebauter CD-/Vinyl-Import, lokale BPM-/Mood-Analyse & Familien-Tagebuch.\n• **Vs. Plexamp:** 100 % Open Source (AGPL-3.0), kein Plex-Konto nötig, schlanker Single-Stack.",
+      "text": "Kurz auf den Punkt:\n\n• **Vs. Spotify / Apple Music:** 100 % deine Musik, kein Abo-Zwang, 0 Werbung, 0 Tracking — dafür kein fremder Streaming-Katalog.\n• **Vs. Navidrome / Jellyfin:** Ebenfalls Docker & Subsonic/CarPlay, *plus* 50s-Retro-Jukebox, eingebauter CD-/Vinyl-Import, lokale BPM-/Mood-Analyse & Familien-Tagebuch.\n• **Vs. Plexamp:** 100 % Open Source (AGPL-3.0), kein Plex-Konto nötig, schlanker Single-Stack.",
       "actions": [
         { "type": "scrollTo", "label": "📊 Vergleichstabelle öffnen", "target": "#vergleich", "primary": true }
       ]
@@ -257,22 +257,22 @@
     },
     {
       "id": "audio_ai_jukebox",
-      "title": "🎰 Wurlitzer-Jukebox & Audio-Analyse",
-      "keywords": ["wurlitzer", "jukebox", "skin", "skins", "design", "bpm", "tonart", "camelot", "wellenform", "mood", "stimmung", "radar", "dna", "auto-dj", "sweet fades", "karaoke", "vu", "visualizer", "neon", "hifi"],
-      "text": "Unser Herzstück: **Retro-Charme + lokale Audio-Intelligenz** (komplett ohne Cloud-KI):\n\n• **Optik:** Vollbild-Wurlitzer-Jukebox mit Mini-LP-Wechsler, Dual-VU-Metern, 80-Balken-Wellenform, 3D-Visualizer, Live-Karaoke & wechselbaren Skins.\n• **Analyse:** BPM, Camelot-Tonart, Energie, Stimmung, LUFS-Lautheit, 2D-Stimmungs-Radar, Musik-DNA, Harmonischer Auto-DJ & *Sweet Fades*.\n\nProbier die Skins direkt oben in der Live-Preview aus:",
+      "title": "🎰 50s-Retro-Jukebox & Audio-Analyse",
+      "keywords": ["jukebox", "50s", "skin", "skins", "design", "bpm", "tonart", "camelot", "wellenform", "mood", "stimmung", "radar", "dna", "auto-dj", "sweet fades", "karaoke", "vu", "visualizer", "neon", "hifi"],
+      "text": "Unser Herzstück: **Retro-Charme + lokale Audio-Intelligenz** (komplett ohne Cloud-KI):\n\n• **Optik:** Vollbild-50s-Jukebox mit Mini-LP-Wechsler, Dual-VU-Metern, 80-Balken-Wellenform, 3D-Visualizer, Live-Karaoke & wechselbaren Skins.\n• **Analyse:** BPM, Camelot-Tonart, Energie, Stimmung, LUFS-Lautheit, 2D-Stimmungs-Radar, Musik-DNA, Harmonischer Auto-DJ & *Sweet Fades*.\n\nProbier die Skins direkt oben in der Live-Preview aus:",
       "actions": [
-        { "type": "setSkin", "label": "🎰 Wurlitzer", "skin": "wurlitzer" },
+        { "type": "setSkin", "label": "🎰 50s Jukebox", "skin": "wurlitzer" },
         { "type": "setSkin", "label": "⚡ Neon Club", "skin": "neon" },
         { "type": "setSkin", "label": "🎛 Hi-Fi Studio", "skin": "hifi" }
       ]
     },
     {
       "id": "try_wurlitzer",
-      "title": "🎰 Wurlitzer-Skin aktivieren",
+      "title": "🎰 50s-Jukebox-Skin aktivieren",
       "noFeedback": true,
-      "keywords": ["zeig wurlitzer", "wurlitzer testen", "wurlitzer skin", "wurlitzer modus", "retro modus"],
+      "keywords": ["zeig jukebox", "jukebox testen", "jukebox skin", "50s jukebox", "retro modus"],
       "autoAction": { "type": "setSkin", "skin": "wurlitzer" },
-      "text": "Nadel bereit — ich habe die Studio-Preview oben auf **Wurlitzer Jukebox** umgeschaltet! 🎰",
+      "text": "Nadel bereit — ich habe die Studio-Preview oben auf **50s Jukebox** umgeschaltet! 🎰",
       "actions": [
         { "type": "setSkin", "label": "⚡ Neon Club testen", "skin": "neon" },
         { "type": "nextTrack", "label": "⏭ Nächster Demo-Track" }
@@ -298,7 +298,7 @@
       "autoAction": { "type": "setSkin", "skin": "hifi" },
       "text": "Zurück im klaren **Hi-Fi Studio**! 🎛",
       "actions": [
-        { "type": "setSkin", "label": "🎰 Wurlitzer testen", "skin": "wurlitzer" }
+        { "type": "setSkin", "label": "🎰 50s Jukebox testen", "skin": "wurlitzer" }
       ]
     },
     {
@@ -333,7 +333,7 @@
       "id": "privacy_cloud",
       "title": "🔒 Datenschutz & Privacy-First",
       "keywords": ["datenschutz", "privacy", "ki", "ai", "cloud", "cloud-ki", "tracking", "cookies", "cookie", "dsgvo", "revdsg", "sicherheit", "daten", "schweiz", "werbung", "stealth", "speicherst du"],
-      "text": "**Privacy-First** ist bei uns kein Schlagwort:\n\n• **Deine Musik:** bleibt auf deinem Rechner, NAS oder (optional) auf einem isolierten Family-Cloud-Server in CH/EU.\n• **Audio-Analyse:** 100 % lokal — **keine Cloud-KI**, keine Datenweitergabe.\n• **Diese Website & ich:** keine Cookies, keine Tracker, keine Werbung. Selbst dieser Chat läuft **komplett lokal in deinem Browser**.",
+      "text": "**Privacy-First** ist bei uns kein Schlagwort:\n\n• **Deine Musik:** bleibt auf deinem Rechner, NAS oder (optional) auf einem isolierten Family-Cloud-Server in der Schweiz (CH & LI).\n• **Audio-Analyse:** 100 % lokal — **keine Cloud-KI**, keine Datenweitergabe.\n• **Diese Website & ich:** keine Cookies, keine Tracker, keine Werbung. Selbst dieser Chat läuft **komplett lokal in deinem Browser**.",
       "actions": [
         { "type": "link", "label": "Datenschutzerklärung", "url": "/datenschutz.html" }
       ]
@@ -383,7 +383,7 @@
       "keywords": ["danke", "merci", "thx", "thanks", "super", "cool", "toll", "klasse", "perfekt", "tschuess", "ciao", "ade", "revair", "a revair", "bye"],
       "text": "Sehr gern — viel Freude beim Hören und Entdecken deiner Sammlung! 🎵\n\n*A revair*, ich bin jederzeit unten rechts im Studio, falls noch etwas auftaucht.",
       "followUps": [
-        { "label": "🎰 Wurlitzer-Skin testen", "intent": "try_wurlitzer" }
+        { "label": "🎰 50s-Jukebox-Skin testen", "intent": "try_wurlitzer" }
       ]
     }
   ]

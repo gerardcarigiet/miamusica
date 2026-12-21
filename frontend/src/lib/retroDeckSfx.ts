@@ -279,3 +279,57 @@ export function playVinylDropSound(): void {
     // ignore Web Audio errors
   }
 }
+
+/**
+ * Iconic crisp iPod Classic Click-Wheel piezo tick (~12ms).
+ */
+export function playIpodClickSound(): void {
+  const ctx = getSfxContext();
+  if (!ctx) return;
+
+  try {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(2600, now);
+    osc.frequency.exponentialRampToValueAtTime(1100, now + 0.012);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.014);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.015);
+  } catch {
+    // ignore Web Audio errors
+  }
+}
+
+/**
+ * Heavy Wurlitzer / Rock-Ola mechanical jukebox selector relay clunk.
+ */
+export function playJukeboxClunkSound(): void {
+  playMechanicalClick(true);
+  const ctx = getSfxContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime + 0.055;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.exponentialRampToValueAtTime(70, now + 0.06);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.07);
+  } catch {
+    // ignore Web Audio errors
+  }
+}

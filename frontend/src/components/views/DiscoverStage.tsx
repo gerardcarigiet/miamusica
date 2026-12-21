@@ -8,16 +8,21 @@ import {
   Disc2,
   Disc3,
   FastForward,
+  Flame,
   Heart,
   Maximize2,
   Minimize2,
   Music,
   Pause,
   Play,
+  Radio,
   RefreshCw,
   Rewind,
   SkipBack,
   SkipForward,
+  Smartphone,
+  Speaker,
+  Sparkles,
 } from 'lucide-react';
 import { Track } from '@/types';
 import { usePlayerStore } from '@/store/usePlayerStore';
@@ -27,8 +32,40 @@ import {
   playMechanicalClick,
   playVinylDropSound,
 } from '@/lib/retroDeckSfx';
+import RetroBonusDecks, { type BonusDeckMode } from './RetroBonusDecks';
 
-export type DiscoverViewMode = 'coverflow' | 'vinyl' | 'minidisc' | 'cassette' | 'cd';
+export type DiscoverViewMode =
+  | 'coverflow'
+  | 'vinyl'
+  | 'minidisc'
+  | 'cassette'
+  | 'cd'
+  | BonusDeckMode;
+
+const ALL_DISCOVER_MODES: ReadonlyArray<DiscoverViewMode> = [
+  'coverflow',
+  'vinyl',
+  'minidisc',
+  'cassette',
+  'cd',
+  'reel',
+  'tube',
+  'ipod',
+  'boombox',
+  'carradio',
+  'jukebox',
+];
+
+function isBonusDeckMode(mode: DiscoverViewMode): mode is BonusDeckMode {
+  return (
+    mode === 'reel' ||
+    mode === 'tube' ||
+    mode === 'ipod' ||
+    mode === 'boombox' ||
+    mode === 'carradio' ||
+    mode === 'jukebox'
+  );
+}
 
 export interface DiscoverFeedItem {
   track: Track;
@@ -104,14 +141,8 @@ export default function DiscoverStage({
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const saved = localStorage.getItem(VIEW_STORAGE_KEY);
-    if (
-      saved === 'coverflow' ||
-      saved === 'vinyl' ||
-      saved === 'minidisc' ||
-      saved === 'cassette' ||
-      saved === 'cd'
-    ) {
+    const saved = localStorage.getItem(VIEW_STORAGE_KEY) as DiscoverViewMode | null;
+    if (saved && ALL_DISCOVER_MODES.includes(saved)) {
       setViewMode(saved);
     }
   }, []);
@@ -124,10 +155,7 @@ export default function DiscoverStage({
   useEffect(() => {
     if (!currentTrackId || !items.length) return;
     const playingIdx = items.findIndex((item) => item.track.id === currentTrackId);
-    if (
-      playingIdx !== -1 &&
-      (isFullscreen || viewMode === 'vinyl' || viewMode === 'cassette' || viewMode === 'cd' || viewMode === 'minidisc')
-    ) {
+    if (playingIdx !== -1 && (isFullscreen || viewMode !== 'coverflow')) {
       setActiveIdx(playingIdx);
     }
   }, [currentTrackId, items, isFullscreen, viewMode]);
@@ -249,7 +277,7 @@ export default function DiscoverStage({
   const stepActive = (delta: number) => {
     const nextIdx = (activeIdx + delta + items.length) % items.length;
     setActiveIdx(nextIdx);
-    if (viewMode === 'cassette') {
+    if (viewMode === 'cassette' || viewMode === 'reel') {
       triggerTapeWind(delta >= 0 ? 'ff' : 'rew', 420);
     } else if (viewMode === 'cd') {
       triggerCdSeek();
@@ -292,9 +320,9 @@ export default function DiscoverStage({
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap">
-          {/* 4 Visual Modes Switcher */}
+          {/* Visual Modes Switcher (scrollable strip on mobile, wraps cleanly on desktop) */}
           <div
-            className="inline-flex items-center p-0.5 rounded-xl bg-white/[0.05] border border-white/10 text-[11px]"
+            className="inline-flex items-center flex-wrap gap-0.5 p-0.5 rounded-xl bg-white/[0.05] border border-white/10 text-[11px]"
             role="tablist"
             aria-label="Entdecken-Ansicht wählen"
           >
@@ -303,7 +331,7 @@ export default function DiscoverStage({
               role="tab"
               aria-selected={viewMode === 'coverflow'}
               onClick={() => selectViewMode('coverflow')}
-              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+              className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
                 viewMode === 'coverflow'
                   ? 'bg-gradient-to-r from-cyan-600/80 to-purple-600/80 text-white shadow-sm'
                   : 'text-slate-400 hover:text-white'
@@ -318,7 +346,7 @@ export default function DiscoverStage({
               role="tab"
               aria-selected={viewMode === 'vinyl'}
               onClick={() => selectViewMode('vinyl')}
-              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+              className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
                 viewMode === 'vinyl'
                   ? 'bg-gradient-to-r from-pink-600/85 to-amber-500/85 text-white shadow-sm'
                   : 'text-slate-400 hover:text-white'
@@ -337,7 +365,7 @@ export default function DiscoverStage({
               role="tab"
               aria-selected={viewMode === 'minidisc'}
               onClick={() => selectViewMode('minidisc')}
-              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+              className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
                 viewMode === 'minidisc'
                   ? 'bg-gradient-to-r from-sky-500/85 to-indigo-600/85 text-white shadow-sm'
                   : 'text-slate-400 hover:text-white'
@@ -352,7 +380,7 @@ export default function DiscoverStage({
               role="tab"
               aria-selected={viewMode === 'cassette'}
               onClick={() => selectViewMode('cassette')}
-              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+              className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
                 viewMode === 'cassette'
                   ? 'bg-gradient-to-r from-amber-600/85 to-rose-600/85 text-white shadow-sm'
                   : 'text-slate-400 hover:text-white'
@@ -372,7 +400,7 @@ export default function DiscoverStage({
               role="tab"
               aria-selected={viewMode === 'cd'}
               onClick={() => selectViewMode('cd')}
-              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+              className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
                 viewMode === 'cd'
                   ? 'bg-gradient-to-r from-emerald-500/85 to-cyan-500/85 text-white shadow-sm'
                   : 'text-slate-400 hover:text-white'
@@ -381,6 +409,100 @@ export default function DiscoverStage({
             >
               <Disc2 className="w-3 h-3" />
               <span className="hidden sm:inline">CD-Player</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'reel'}
+              onClick={() => selectViewMode('reel')}
+              className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+                viewMode === 'reel'
+                  ? 'bg-gradient-to-r from-slate-500 to-amber-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title="Tonbandgerät (Revox B77 Reel-to-Reel)"
+            >
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="7.5" cy="9.5" r="4.5" />
+                <circle cx="16.5" cy="9.5" r="4.5" />
+                <rect x="3" y="16" width="18" height="4" rx="1" />
+              </svg>
+              <span className="hidden sm:inline">Tonband</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'tube'}
+              onClick={() => selectViewMode('tube')}
+              className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+                viewMode === 'tube'
+                  ? 'bg-gradient-to-r from-orange-500 to-sky-500 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title="Röhrenverstärker (Tube Amp · McIntosh)"
+            >
+              <Flame className="w-3 h-3" />
+              <span className="hidden sm:inline">Röhren</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'ipod'}
+              onClick={() => selectViewMode('ipod')}
+              className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+                viewMode === 'ipod'
+                  ? 'bg-gradient-to-r from-slate-300 to-sky-500 text-slate-950 shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title="iPod Classic mit Click-Wheel"
+            >
+              <Smartphone className="w-3 h-3" />
+              <span className="hidden sm:inline">iPod</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'boombox'}
+              onClick={() => selectViewMode('boombox')}
+              className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+                viewMode === 'boombox'
+                  ? 'bg-gradient-to-r from-pink-600 to-amber-500 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title="80er Boombox / Ghettoblaster"
+            >
+              <Speaker className="w-3 h-3" />
+              <span className="hidden sm:inline">Boombox</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'carradio'}
+              onClick={() => selectViewMode('carradio')}
+              className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+                viewMode === 'carradio'
+                  ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title="Retro-Autoradio (Night Drive)"
+            >
+              <Radio className="w-3 h-3" />
+              <span className="hidden sm:inline">Autoradio</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'jukebox'}
+              onClick={() => selectViewMode('jukebox')}
+              className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+                viewMode === 'jukebox'
+                  ? 'bg-gradient-to-r from-rose-600 to-amber-500 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title="Wurlitzer Jukebox-Titelstreifen"
+            >
+              <Sparkles className="w-3 h-3" />
+              <span className="hidden sm:inline">Jukebox</span>
             </button>
           </div>
 
@@ -1569,6 +1691,37 @@ export default function DiscoverStage({
             </div>
           )}
         </div>
+      )}
+      {isBonusDeckMode(viewMode) && (
+        <RetroBonusDecks
+          mode={viewMode}
+          items={items}
+          safeIdx={safeIdx}
+          featured={featured}
+          featuredTrack={featuredTrack}
+          featuredCover={featuredCover}
+          isFeaturedCurrent={isFeaturedCurrent}
+          isFeaturedPlaying={isFeaturedPlaying}
+          isFeaturedFav={isFeaturedFav}
+          isFullscreen={isFullscreen}
+          livePosition={livePosition}
+          liveDuration={liveDuration}
+          liveProgressPct={liveProgressPct}
+          tapeWindDir={tapeWindDir}
+          normalizeCoverUrl={normalizeCoverUrl}
+          formatDeckTime={formatDeckTime}
+          onPlayItem={handlePlayItem}
+          onStepActive={stepActive}
+          onSelectIndex={(idx, autoPlay) => {
+            setActiveIdx(idx);
+            if (autoPlay && items[idx]?.track) {
+              handlePlayItem(items[idx].track);
+            }
+          }}
+          onScrub={handleCassetteScrub}
+          onSeekTo={requestSeek}
+          onToggleFavorite={onToggleFavorite}
+        />
       )}
       </div>
     </div>

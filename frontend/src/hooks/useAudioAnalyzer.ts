@@ -58,12 +58,23 @@ export function applyAudioProcessing(
   }
 }
 
+function isIOSWebKit(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
 export function ensureAudioGraph(
   audio: HTMLAudioElement,
   eqEnabled: boolean,
   eqBands: number[],
   normalizeVolume: boolean
 ) {
+  // On iOS Safari / PWA, createMediaElementSource() reroutes <audio> through Web Audio's
+  // AudioContext, which iOS immediately suspends when switching apps or locking the screen.
+  // Keep native HTML5 <audio> playback unattached on iOS so background playback continues.
+  if (isIOSWebKit()) return;
+
   if (!audio.__audioContext) {
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioContextClass) return;

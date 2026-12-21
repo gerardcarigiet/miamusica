@@ -376,19 +376,19 @@ export default function BillingModal({
                     <ul className="space-y-2 text-xs text-slate-200 pt-1">
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                        <span>Eigene Musik immer kostenlos abspielbar</span>
+                        <span>Eigene Musik immer frei abspielbar, Playlists &amp; Favoriten</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                        <span>3 GB privater Cloud-Speicher</span>
+                        <span>3 GB Schweizer Cloud (1 Nutzer) &amp; Einzel-Offline-Download</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                        <span>1 Nutzer inkl. Offline-Wiedergabe</span>
+                        <span>Basis-Import (Dateien, Einzel-CDs, MP3-CDs &amp; Vinyl)</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                        <span>Self-Hosting (Docker &amp; Desktop) unbegrenzt</span>
+                        <span>Unbegrenzter Speicher beim eigenen Self-Hosting (Docker / Desktop)</span>
                       </li>
                     </ul>
                   </div>
@@ -526,14 +526,14 @@ export default function BillingModal({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
                       <Server className="w-4 h-4 text-indigo-400" />
-                      Pro Studio (für Self-Hoster)
+                      Pro Studio (Einmalkauf · kein Abo)
                     </span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
                       CHF {formatChf(proStudioPrice)} einmalig
                     </span>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Für Nutzer mit eigenem Server oder Desktop-App ohne Cloud-Abo: schaltet alle Pro-Studio-Werkzeuge (CD Batch-Rip, Mood-Radar, Sweet Fades, CarPlay/Subsonic) &amp; alle 25+ Welten dauerhaft frei.
+                    Für Self-Hoster, Desktop- &amp; Solo-Sammler ohne Cloud-Abo: schaltet alle 25+ Welten (50s-Jukebox, Retro-Tonband, 3D-Visualizer) sowie CD-Stapel-Rip, Mood-Radar, Sweet Fades, Offline-Batch &amp; CarPlay/Subsonic dauerhaft frei (ohne 100-GB-Cloud-Speicher &amp; 6-Personen-Hosting).
                   </p>
                 </div>
                 <button

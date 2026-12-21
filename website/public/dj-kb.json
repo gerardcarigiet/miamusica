@@ -7,7 +7,7 @@
     { "label": "🧭 Welches Setup passt?", "action": "startWizard" },
     { "label": "💿 CDs & Vinyl", "intent": "cd_vinyl_import" },
     { "label": "🚗 CarPlay einrichten", "intent": "carplay_setup" },
-    { "label": "🆚 Vs. Navidrome & Spotify", "intent": "comparison" },
+    { "label": "✨ Was macht es besonders?", "intent": "comparison" },
     { "label": "💰 Kosten & Lizenz", "intent": "pricing_beta" },
     { "label": "🏔 Herkunft & 70/30-Topf", "intent": "origin_support" }
   ],
@@ -57,7 +57,7 @@
         ],
         "followUps": [
           { "label": "🚗 CarPlay einrichten", "intent": "carplay_setup" },
-          { "label": "🆚 Vs. Navidrome / Jellyfin", "intent": "comparison" }
+          { "label": "✨ Was macht es besonders?", "intent": "comparison" }
         ]
       }
     }
@@ -107,14 +107,14 @@
       "id": "what_is",
       "title": "🎵 Was ist MiaMusica?",
       "keywords": ["was ist miamusica", "was ist das", "erklaer", "erklaerung", "ueberblick", "features", "funktionen", "was kann", "wofuer", "zweck"],
-      "text": "**MiaMusica** ist dein privates **Family Hi-Fi Studio** — eine kostenlose, selbstgehostete Alternative zu Spotify für deine **eigene** Musiksammlung.\n\nHighlights: 50s-Retro-Jukebox, direkter **CD-, MP3-CD- & Vinyl-Import**, lokale BPM-/Tonart-/Stimmungs-Analyse (ohne Cloud-KI), Familien-Funktionen (Musik-Tagebuch, Listen Together) und **Apple CarPlay / Android Auto**.",
+      "text": "**MiaMusica** ist dein privates **Family Hi-Fi Studio** aus der Schweiz — das Zuhause für deine **eigene** Musiksammlung, dauerhaft und werbefrei.\n\nHighlights: 50s-Retro-Jukebox, direkter **CD-, MP3-CD- & Vinyl-Import**, lokale BPM-/Tonart-/Stimmungs-Analyse (ohne Cloud-KI), Familien-Funktionen (Musik-Tagebuch, Listen Together) und **Apple CarPlay / Android Auto**.",
       "actions": [
         { "type": "scrollTo", "label": "✨ Highlights ansehen", "target": "#highlights" },
         { "type": "setSkin", "label": "🎰 50s Jukebox testen", "skin": "wurlitzer" }
       ],
       "followUps": [
         { "label": "🧭 Welches Setup passt?", "action": "startWizard" },
-        { "label": "🆚 Vs. Navidrome & Spotify", "intent": "comparison" }
+        { "label": "✨ Was macht es besonders?", "intent": "comparison" }
       ]
     },
     {
@@ -134,18 +134,18 @@
         { "type": "link", "label": "⬇️ Desktop-App laden", "url": "https://github.com/gerardcarigiet/miamusica/releases/latest" }
       ],
       "followUps": [
-        { "label": "💡 Lohnt sich das vs. Spotify?", "intent": "savings_calc" },
+        { "label": "💡 Warum eigene Sammlung?", "intent": "savings_calc" },
         { "label": "📜 Lizenz & Open Source", "intent": "license_opensource" }
       ]
     },
     {
       "id": "savings_calc",
-      "title": "💡 Ersparnis vs. Streaming-Abo",
+      "title": "💡 Warum die eigene Sammlung?",
       "keywords": ["lohnt sich", "sparen", "ersparnis", "rechnen", "familienabo", "200 chf", "vergleich kosten", "guenstiger"],
-      "text": "Ein typisches Streaming-Familienabo kostet **über CHF 200 pro Jahr** — nach 5 Jahren sind das **rund CHF 1'000+**, und sobald du kündigst, verschwindet die gesamte Sammlung.\n\nMit **MiaMusica (lokal oder Self-Hosting)** zahlst du **CHF 0 Abo-Gebühr** — und deine eigenen CDs, LPs & Dateien gehören **für immer dir**.",
+      "text": "Klassische Musik-Abos kosten Familien oft **über CHF 200 pro Jahr** — und sobald man kündigt, ist die gesamte Mediathek weg.\n\nMit **MiaMusica** gehören deine eigenen CDs, LPs & Dateien **für immer dir** — lokal & per Self-Hosting komplett für **CHF 0**, oder optional in der Schweizer Family Cloud für rund **CHF 1.15 pro Familienmitglied**.",
       "followUps": [
         { "label": "🧭 Welches Setup passt?", "action": "startWizard" },
-        { "label": "🆚 Vs. Navidrome & Spotify", "intent": "comparison" }
+        { "label": "✨ Was macht es besonders?", "intent": "comparison" }
       ]
     },
     {
@@ -225,11 +225,11 @@
     },
     {
       "id": "comparison",
-      "title": "🆚 Vs. Spotify, Navidrome & Plexamp",
-      "keywords": ["vergleich", "unterschied", "spotify", "apple music", "navidrome", "jellyfin", "plex", "plexamp", "alternative", "besser", "warum", "vs", "tidal", "deezer"],
-      "text": "Kurz auf den Punkt:\n\n• **Vs. Spotify / Apple Music:** 100 % deine Musik, kein Abo-Zwang, 0 Werbung, 0 Tracking — dafür kein fremder Streaming-Katalog.\n• **Vs. Navidrome / Jellyfin:** Ebenfalls Docker & Subsonic/CarPlay, *plus* 50s-Retro-Jukebox, eingebauter CD-/Vinyl-Import, lokale BPM-/Mood-Analyse & Familien-Tagebuch.\n• **Vs. Plexamp:** 100 % Open Source (AGPL-3.0), kein Plex-Konto nötig, schlanker Single-Stack.",
+      "title": "✨ Was macht MiaMusica besonders?",
+      "keywords": ["vergleich", "unterschied", "alternative", "besser", "warum", "vs", "streaming", "musikserver", "medienserver"],
+      "text": "Kurz auf den Punkt:\n\n• **100 % dein Eigentum:** Kein Abo-Zwang, 0 Werbung, 0 Tracking — deine Sammlung bleibt immer abspielbar.\n• **Herz & Design statt Technik-Wüste:** 50s-Retro-Jukebox, 25+ Welten, eingebauter CD-/Vinyl-Import, lokale BPM-/Mood-Analyse & Familien-Musik-Tagebuch.\n• **Offen & flexibel:** 100 % Open Source (AGPL-3.0), lokal, per Docker oder als Schweizer Family Cloud.",
       "actions": [
-        { "type": "scrollTo", "label": "📊 Vergleichstabelle öffnen", "target": "#vergleich", "primary": true }
+        { "type": "scrollTo", "label": "✨ Mehrwerte ansehen", "target": "#vergleich", "primary": true }
       ]
     },
     {
@@ -351,7 +351,7 @@
       "id": "legal_disclaimer",
       "title": "⚖️ Urheberrecht & eigene Musik",
       "keywords": ["legal", "illegal", "urheberrecht", "kopierschutz", "copyright", "rechtlich", "eigene musik", "katalog", "streaming", "privatkopie"],
-      "text": "Wichtiger Hinweis: **MiaMusica liefert keinerlei Musikinhalte aus** — es ist kein Streaming-Katalog wie Spotify.\n\nDu bist selbst dafür verantwortlich, nur eigene oder rechtmässig lizenzierte Audiodateien gemäss lokalem Urheberrecht (z. B. Privatkopie) zu verwenden.",
+      "text": "Wichtiger Hinweis: **MiaMusica liefert keinerlei Musikinhalte aus** — es ist kein kommerzieller Streaming-Katalog.\n\nDu bist selbst dafür verantwortlich, nur eigene oder rechtmässig lizenzierte Audiodateien gemäss lokalem Urheberrecht (z. B. Privatkopie) zu verwenden.",
       "actions": [
         { "type": "link", "label": "DISCLAIMER.md lesen", "url": "https://github.com/gerardcarigiet/miamusica/blob/main/DISCLAIMER.md" }
       ]

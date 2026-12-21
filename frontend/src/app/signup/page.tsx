@@ -130,14 +130,14 @@ export default function SignupPage() {
           <p className="text-lg font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-purple-300 to-cyan-300">
             MiaMusica
           </p>
-          <p className="text-xs text-slate-400">Open Beta · 100 % privat &amp; werbefrei</p>
+          <p className="text-xs text-slate-400">100 % privat &amp; werbefrei · CH &amp; LI</p>
         </div>
       </div>
 
       <div className="w-full rounded-2xl border border-white/10 bg-slate-950/75 backdrop-blur-xl p-6 shadow-2xl shadow-purple-950/30">
-        <h1 className="text-base font-semibold text-white mb-1">Familien-Mediathek erstellen</h1>
+        <h1 className="text-base font-semibold text-white mb-1">{t.signupTitle}</h1>
         <p className="text-xs text-slate-400 mb-5 leading-relaxed">
-          Starte kostenlos in der Open Beta mit deinem eigenen privaten Bereich.
+          {t.signupSubtitle}
         </p>
 
         {error && (
@@ -149,7 +149,7 @@ export default function SignupPage() {
         <form onSubmit={handleSignup} className="space-y-3.5">
           <div>
             <label htmlFor="signup-family" className="block text-xs text-slate-300 mb-1">
-              Familienname
+              {t.familyNameLabel}
             </label>
             <input
               id="signup-family"
@@ -157,7 +157,7 @@ export default function SignupPage() {
               required
               minLength={2}
               maxLength={60}
-              placeholder="z. B. Sono un Italiano"
+              placeholder={t.familyNamePlaceholder}
               value={familyName}
               onChange={(e) => {
                 const val = e.target.value;
@@ -196,7 +196,7 @@ export default function SignupPage() {
 
           <div>
             <label htmlFor="signup-user" className="block text-xs text-slate-300 mb-1">
-              Benutzername (Admin)
+              {t.adminUsernameLabel}
             </label>
             <input
               id="signup-user"
@@ -214,7 +214,7 @@ export default function SignupPage() {
 
           <div>
             <label htmlFor="signup-email" className="block text-xs text-slate-300 mb-1">
-              E-Mail (optional, für Passwort-Reset)
+              {t.emailOptionalLabel}
             </label>
             <input
               id="signup-email"
@@ -229,7 +229,7 @@ export default function SignupPage() {
 
           <div>
             <label htmlFor="signup-pass" className="block text-xs text-slate-300 mb-1">
-              Passwort (mind. 8 Zeichen)
+              {t.passwordLabel} (min. 8)
             </label>
             <input
               id="signup-pass"
@@ -245,7 +245,7 @@ export default function SignupPage() {
 
           <div>
             <label htmlFor="signup-pass2" className="block text-xs text-slate-300 mb-1">
-              Passwort wiederholen
+              {t.passwordLabel} (2×)
             </label>
             <input
               id="signup-pass2"

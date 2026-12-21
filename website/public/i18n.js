@@ -114,6 +114,24 @@
       faqKicker: 'Questions fréquentes',
       faqTitle: 'L’essentiel en un coup d’œil',
       faqSub: 'Des réponses claires sur l’auto-hébergement, l’import CD/vinyle, CarPlay, la confidentialité et notre Family Cloud suisse.',
+      faqQ1: 'À qui s’adresse MiaMusica ?',
+      faqA1:
+        'MiaMusica est pensé pour les familles et collectionneurs qui veulent vivre leurs propres CD, vinyles et fichiers audio durablement, en privé et ensemble — avec journal musical, playlists partagées, <em>Listen Together</em>, invitations QR, jukebox 50s et Apple CarPlay, sans pub ni abonnement imposé.',
+      faqQ2: 'Qu’est-ce qui distingue MiaMusica du streaming classique et des serveurs simples ?',
+      faqA2:
+        'Chez MiaMusica, ta musique t’appartient à 100 % — rien ne disparaît en cas de résiliation. En plus du self-hosting Docker et de la compatibilité Subsonic (CarPlay/Android Auto), tu profites d’une app Desktop dédiée pour ripper CD audio, CD MP3 et vinyles, d’une analyse locale BPM/tonalité/humeur sans IA cloud et de 25+ univers Hi-Fi.',
+      faqQ3: 'Puis-je importer directement mes anciens CD audio, CD MP3 et vinyles ?',
+      faqA3:
+        'Oui. L’app Desktop MiaMusica (macOS, Windows, Linux) reconnaît les CD audio avec métadonnées et pochettes MusicBrainz, importe les CD MP3/données sans réencodage (tags ID3 conservés) et inclut un enregistreur analogique pour vinyles et cassettes ainsi qu’un dossier surveillé.',
+      faqQ4: 'MiaMusica fonctionne-t-il avec Apple CarPlay et Android Auto ?',
+      faqA4:
+        'Oui. MiaMusica fournit une API Subsonic REST complète (<code>/rest/*</code>) compatible avec Amperfy, Substreamer ou Symfonium, plus un Drive Mode intégré et le cache hors ligne dans la PWA mobile.',
+      faqQ5: 'Comment fonctionne l’essai de 30 jours et que se passe-t-il ensuite ?',
+      faqA5:
+        'Les nouveaux comptes démarrent automatiquement avec 30 jours d’essai gratuit de toutes les fonctions Pro — sans carte bancaire. Après 30 jours, le compte passe automatiquement au plan gratuit (3 Go) sans aucuns frais. L’abonnement Stripe (100 Go, jusqu’à 6 membres) ne démarre que si tu actives Family Cloud.',
+      faqQ6: 'MiaMusica est-il gratuit et Open Source ?',
+      faqA6:
+        'Oui. MiaMusica est publié sous licence GNU AGPL-3.0. Sur ton propre PC, NAS ou serveur Docker, il fonctionne gratuitement pour toujours avec un stockage illimité et en totale indépendance. Le Family Cloud suisse (CHF 6.90/mois ou CHF 69.–/an, 30 jours gratuits) et la Pièce de jukebox dorée sont entièrement optionnels.',
       faqCtaStrong: 'Ta question n’est pas là ?',
       faqCtaRest: ' Demande à DJ Allegra — 100 % local dans ton navigateur, sans IA cloud.',
       faqCtaBtn: 'Ouvrir DJ Allegra',
@@ -246,6 +264,24 @@
       faqKicker: 'Domande frequenti',
       faqTitle: 'Tutto l’essenziale a colpo d’occhio',
       faqSub: 'Risposte chiare su self-hosting, importazione CD/vinile, CarPlay, privacy e la nostra Family Cloud svizzera.',
+      faqQ1: 'Per chi è pensato MiaMusica?',
+      faqA1:
+        'MiaMusica è creato per famiglie e collezionisti che vogliono vivere i propri CD, vinili e file audio in modo duraturo, privato e condiviso — con diario musicale, playlist di famiglia, <em>Listen Together</em>, inviti QR, jukebox anni ’50 e Apple CarPlay, senza pubblicità né vincoli.',
+      faqQ2: 'Cosa distingue MiaMusica dallo streaming classico e dai server semplici?',
+      faqA2:
+        'Con MiaMusica la musica resta al 100 % tua — nulla sparisce se disdici. Unisce self-hosting Docker e piena compatibilità Subsonic (CarPlay/Android Auto) a un’app Desktop per rippare CD audio, CD MP3 e vinili, analisi locale BPM/tonalità/umore senza IA cloud e 25+ mondi Hi-Fi.',
+      faqQ3: 'Posso importare direttamente i miei vecchi CD audio, CD MP3 e vinili?',
+      faqA3:
+        'Sì. L’app Desktop MiaMusica (macOS, Windows, Linux) riconosce i CD audio con metadati e copertine MusicBrainz, importa CD MP3/dati senza ricodifica (tag ID3 preservati) e offre un registratore analogico per vinili e cassette oltre al watch-folder automatico.',
+      faqQ4: 'MiaMusica funziona con Apple CarPlay e Android Auto?',
+      faqA4:
+        'Sì. MiaMusica espone un’API Subsonic REST completa (<code>/rest/*</code>) compatibile con Amperfy, Substreamer o Symfonium, più una modalità guida (Drive Mode) e memoria offline nella PWA mobile.',
+      faqQ5: 'Come funziona la prova di 30 giorni e cosa succede dopo?',
+      faqA5:
+        'I nuovi account partono con 30 giorni di prova gratuita di tutte le funzioni Pro — senza carta di credito. Dopo 30 giorni l’account passa automaticamente al piano gratuito (3 GB) senza costi. L’abbonamento Stripe (100 GB, fino a 6 membri) parte solo se scegli attivamente Family Cloud.',
+      faqQ6: 'MiaMusica è gratuito e Open Source?',
+      faqA6:
+        'Sì. MiaMusica è distribuito con licenza GNU AGPL-3.0. Sul tuo PC, NAS o server Docker funziona gratis per sempre con spazio illimitato e piena indipendenza. La Family Cloud svizzera (CHF 6.90/mese o CHF 69.–/anno, 30 giorni gratis) e la Moneta Jukebox d’oro sono del tutto facoltative.',
       faqCtaStrong: 'La tua domanda non c’era?',
       faqCtaRest: ' Chiedi a DJ Allegra — 100 % locale nel browser, senza IA cloud.',
       faqCtaBtn: 'Apri DJ Allegra',
@@ -378,6 +414,24 @@
       faqKicker: 'Damondas frequentas',
       faqTitle: 'Tut igl essenzial sin in’egliada',
       faqSub: 'Rispostas claras davart atgna installaziun, import da CD/plattas, CarPlay, protecziun da datas e nossa Family Cloud svizra.',
+      faqQ1: 'Per tgi ei MiaMusica fatgs?',
+      faqA1:
+        'MiaMusica ei fatgs per famiglias e collecziunaders da musica che vulan guder lur atgnas CDs, plattas e datotecas d’audio a moda durabla, privata e communabla — cun diari da musica, playlists communablas, <em>Listen Together</em>, invitaziuns QR, jukebox dils onns 50 ed Apple CarPlay, senza reclama.',
+      faqQ2: 'Tgei differenziescha MiaMusica da streaming classic e servers simpels?',
+      faqA2:
+        'Tier MiaMusica auda tia musica per 100 % a ti — nuot svanescha tier ina disdetga. MiaMusica cumbinescha atgna installaziun cun Docker e cumpatibladad Subsonic (CarPlay/Android Auto) cun in’app Desktop per importar CDs d’audio, CDs da MP3 e plattas, analisa locala da BPM/tonalitad/atmosfera senza IA ella nivla e 25+ munds da Hi-Fi.',
+      faqQ3: 'Pos jeu importar directamein mias veglias CDs d’audio, CDs da MP3 e plattas?',
+      faqA3:
+        'Gie. L’app Desktop da MiaMusica (macOS, Windows, Linux) enconuscha CDs d’audio automaticamein incl. metadatas e cuvertas da MusicBrainz, importescha CDs da MP3 senza recodar (tags ID3 restan) ed ha in registrader analog per plattas e cassettas sco era in ordinatur surveglià.',
+      faqQ4: 'Funcziunescha MiaMusica cun Apple CarPlay ed Android Auto?',
+      faqA4:
+        'Gie. MiaMusica porscha in’API Subsonic REST cumpletta (<code>/rest/*</code>) che funcziunescha cun apps sco Amperfy, Substreamer ni Symfonium. Plinavon ha la Web-App mobila in agen Drive Mode e memoria offline.',
+      faqQ5: 'Co funcziunescha il test da 30 dis e tgei schabegia suenter?',
+      faqA5:
+        'Contos novs entscheivan automaticamein cun in test da 30 dis da tuttas funcziuns Pro — cumplettamein senza carta da credit. Suenter 30 dis mida tes conto automaticamein sil plan gratuit (3 GB) senza cuosts. Pir cura che ti tschernas activamein Family Cloud (100 GB, entochen 6 commembers) entscheiva l’abonnament sur Stripe.',
+      faqQ6: 'Ei MiaMusica gratuits ed Open Source?',
+      faqA6:
+        'Gie. MiaMusica ei in project Open Source independent ord la Svizra sut licenza GNU AGPL-3.0. Sin tes agen computer, NAS ni server da Docker cuora MiaMusica gratuit per adina e cumplettamein independent — cun spazi illimitau. La Family Cloud svizra (CHF 6.90/meins ni CHF 69.–/onn, 30 dis gratuit) e la Muneida da jukebox dad aur ein cumplettamein opziunalas.',
       faqCtaStrong: 'Tia damonda era buca cò?',
       faqCtaRest: ' Damonda DJ Allegra — 100 % local en tes navigatur, senza IA ella nivla.',
       faqCtaBtn: 'Avrir DJ Allegra',

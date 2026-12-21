@@ -1223,6 +1223,12 @@
         display: none;
       }
     }
+
+    @media (max-width: 540px) {
+      .nav-download-btn {
+        display: none;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1251,7 +1257,7 @@
           href="https://github.com/gerardcarigiet/miamusica/releases/latest"
           target="_blank"
           rel="noopener noreferrer"
-          class="btn btn-primary btn-sm"
+          class="btn btn-primary btn-sm nav-download-btn"
           data-i18n="navDownload"
         >
           ⬇️ Desktop-App laden
@@ -1675,43 +1681,43 @@ docker compose up -d --build</pre>
 
         <div class="faq-list">
           <details class="faq-item" open>
-            <summary>Für wen ist MiaMusica gedacht?</summary>
-            <p>
+            <summary data-i18n="faqQ1">Für wen ist MiaMusica gedacht?</summary>
+            <p data-i18n-html="faqA1">
               MiaMusica ist für Familien und Musiksammler gemacht, die ihre eigenen CDs, Schallplatten und Audiodateien dauerhaft, privat und gemeinsam erleben möchten. Mit Musik-Tagebuch, gemeinsamen Playlists, <em>Listen Together</em>, QR-Einladungen, 50s-Retro-Jukebox und Apple CarPlay wird eure Sammlung wieder lebendig — komplett werbefrei und ohne Abo-Zwang.
             </p>
           </details>
 
           <details class="faq-item">
-            <summary>Was unterscheidet MiaMusica von klassischen Streaming-Abos und einfachen Medienservern?</summary>
-            <p>
+            <summary data-i18n="faqQ2">Was unterscheidet MiaMusica von klassischen Streaming-Abos und einfachen Medienservern?</summary>
+            <p data-i18n="faqA2">
               Bei MiaMusica gehört deine Musik zu 100 % dir — nichts verschwindet bei einer Kündigung. Gleichzeitig kombiniert MiaMusica klassisches Docker-Self-Hosting und volle Subsonic-Kompatibilität (für CarPlay/Android Auto) mit einer nativen Desktop-App zum direkten Rippen von Audio-CDs, MP3-CDs und Vinyl-LPs, lokaler BPM-/Tonart-/Stimmungs-Analyse ohne Cloud-KI sowie 25+ liebevollen Hi-Fi- und Jukebox-Welten.
             </p>
           </details>
 
           <details class="faq-item">
-            <summary>Kann ich meine alten Audio-CDs, MP3-CDs und Schallplatten direkt importieren?</summary>
-            <p>
+            <summary data-i18n="faqQ3">Kann ich meine alten Audio-CDs, MP3-CDs und Schallplatten direkt importieren?</summary>
+            <p data-i18n="faqA3">
               Ja. Die MiaMusica Desktop-App (macOS, Windows, Linux) erkennt Audio-CDs automatisch inkl. MusicBrainz-Metadaten und Cover-Art, importiert MP3- und Daten-CDs verlustfrei ohne Neukodierung (ID3-Tags bleiben erhalten) und bietet zusätzlich einen Analog-Recorder für Schallplatten und Kassetten sowie einen automatischen Watch-Folder.
             </p>
           </details>
 
           <details class="faq-item">
-            <summary>Funktioniert MiaMusica mit Apple CarPlay und Android Auto?</summary>
-            <p>
+            <summary data-i18n="faqQ4">Funktioniert MiaMusica mit Apple CarPlay und Android Auto?</summary>
+            <p data-i18n-html="faqA4">
               Ja. MiaMusica stellt eine vollständige Subsonic-REST-API (<code>/rest/*</code>) bereit und funktioniert dadurch nahtlos mit CarPlay- und Android-Auto-Apps wie Amperfy, Substreamer oder Symfonium. Zusätzlich bietet die Mobile-Ansicht einen eigenen Auto-/Drive-Modus und Offline-Speicher.
             </p>
           </details>
 
           <details class="faq-item">
-            <summary>Wie funktioniert der 30-Tage-Test und was passiert danach?</summary>
-            <p>
+            <summary data-i18n="faqQ5">Wie funktioniert der 30-Tage-Test und was passiert danach?</summary>
+            <p data-i18n="faqA5">
               Neue Konten starten automatisch mit einer 30-tägigen Testphase aller Pro-Funktionen — komplett ohne Kreditkarte. Nach 30 Tagen wechselt dein Konto automatisch auf den kostenlosen Free-Plan (3 GB), ohne dass Kosten entstehen. Erst wenn du aktiv auf Family Cloud (100 GB, bis 6 Mitglieder) upgradest, startet das monatlich oder jährlich kündbare Abo über Stripe — deine eigene Musik bleibt immer frei abspielbar.
             </p>
           </details>
 
           <details class="faq-item">
-            <summary>Ist MiaMusica kostenlos und Open Source?</summary>
-            <p>
+            <summary data-i18n="faqQ6">Ist MiaMusica kostenlos und Open Source?</summary>
+            <p data-i18n="faqA6">
               Ja. MiaMusica ist ein unabhängiges Open-Source-Projekt aus der Schweiz unter der GNU AGPL-3.0 Lizenz. Der Quellcode ist auf GitHub frei einsehbar: Auf deinem eigenen PC, NAS oder Docker-Server läuft MiaMusica dauerhaft kostenlos und komplett unabhängig — mit unbegrenztem eigenem Speicher. Wer keinen eigenen Server betreiben möchte, kann optional die schlüsselfertige Schweizer Family Cloud (CHF 6.90/Mt. oder CHF 69.–/Jahr, 30 Tage gratis) nutzen oder das Projekt freiwillig über die Goldene Jukebox-Münze unterstützen.
             </p>
           </details>

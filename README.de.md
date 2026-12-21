@@ -77,7 +77,7 @@ MiaMusica entsteht in Graubünden und bleibt frei, lokal und unabhängig. Freiwi
 
 - **Ziel:** Sobald **CHF 1’000** im Topf sind, finanzieren wir damit **einen Studiotag inkl. Tontechnik** in Graubünden (direkt ans Partner-Studio, 100 % der Rechte bleiben bei den Musikerinnen und Musikern).
 - **Vergabe & Transparenz:** Die Vergabe erfolgt bei Erreichen des Ziels gemeinsam mit einer unabhängigen rätoromanischen Kultur- oder Musikstelle — dokumentiert in einem kurzen Bericht (1× jährlich bzw. nach Übergabe). Sollte der Topf vorzeitig geschlossen werden, fliesst der volle bisherige Stand an eine rätoromanische Musik- oder Kulturförderung.
-- **Mitmachen:** Ein direkter Unterstützungs-Link folgt nach der Open Beta. Bis dahin genügt bei Interesse eine kurze Mail an [allegra@miamusica.io](mailto:allegra@miamusica.io).
+- **Mitmachen:** Bei Interesse genügt eine kurze Mail an [allegra@miamusica.io](mailto:allegra@miamusica.io).
 - **Hinweis:** MiaMusica ist kein gemeinnütziger Verein; freiwillige Beiträge sind nicht als Spende steuerlich absetzbar.
 
 ---

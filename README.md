@@ -81,7 +81,7 @@ MiaMusica is built in Graubünden (Switzerland) and stays free, local, and indep
 
 - **Goal:** Once **CHF 1,000** is raised, it funds **one full studio day incl. sound engineering** in Graubünden (paid directly to the partner studio; 100% of rights remain with the musicians).
 - **Selection & Transparency:** Awarded together with an independent Romansh cultural/music organization and documented in a short report (annually or upon handover). If the fund closes early, the full balance goes to a Romansh music/culture initiative.
-- **Get Involved:** A direct support link will follow after Open Beta. Until then, reach out at [allegra@miamusica.io](mailto:allegra@miamusica.io).
+- **Get Involved:** Interested in supporting? Reach out anytime at [allegra@miamusica.io](mailto:allegra@miamusica.io).
 - **Note:** MiaMusica is not a registered non-profit; voluntary contributions are not tax-deductible donations.
 
 ---

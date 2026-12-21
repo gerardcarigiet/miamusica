@@ -375,7 +375,7 @@ export default function LoginPage() {
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label htmlFor="login-user" className={labelCls}>
-                Benutzername
+                {t.usernameLabel}
               </label>
               <input
                 id="login-user"
@@ -391,7 +391,7 @@ export default function LoginPage() {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label htmlFor="login-pass" className="block text-xs text-slate-300">
-                  Passwort
+                  {t.passwordLabel}
                 </label>
                 <button
                   type="button"
@@ -402,7 +402,7 @@ export default function LoginPage() {
                   }}
                   className="text-[11px] text-slate-400 hover:text-cyan-300 underline underline-offset-2 transition"
                 >
-                  Vergessen?
+                  {t.forgotPassword}
                 </button>
               </div>
               <input
@@ -417,7 +417,7 @@ export default function LoginPage() {
             </div>
 
             <button type="submit" disabled={loading} className={primaryBtnCls}>
-              {loading ? 'Bitte warten...' : 'Weiter'}
+              {loading ? t.loginBusy : t.loginBtn}
             </button>
           </form>
         )}
@@ -428,7 +428,7 @@ export default function LoginPage() {
               href="/signup"
               className="text-xs text-cyan-300 hover:text-cyan-200 underline underline-offset-2 transition-colors"
             >
-              Neue Familien-Mediathek erstellen
+              {t.createFamilyLink}
             </a>
           </div>
         )}

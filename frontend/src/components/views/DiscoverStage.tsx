@@ -9,7 +9,6 @@ import {
   Disc3,
   FastForward,
   Heart,
-  LayoutGrid,
   Maximize2,
   Minimize2,
   Music,
@@ -19,15 +18,12 @@ import {
   Rewind,
   SkipBack,
   SkipForward,
-  Sparkles,
-  Tv2,
-  X,
 } from 'lucide-react';
 import { Track } from '@/types';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { playCassetteSeekSound, playCdSeekSound, playMechanicalClick } from '@/lib/retroDeckSfx';
 
-export type DiscoverViewMode = 'spotlight' | 'coverflow' | 'bento' | 'minidisc' | 'cassette' | 'cd';
+export type DiscoverViewMode = 'coverflow' | 'minidisc' | 'cassette' | 'cd';
 
 export interface DiscoverFeedItem {
   track: Track;
@@ -88,7 +84,7 @@ export default function DiscoverStage({
   onOpenLibrary,
   totalTrackCount,
 }: DiscoverStageProps) {
-  const [viewMode, setViewMode] = useState<DiscoverViewMode>('spotlight');
+  const [viewMode, setViewMode] = useState<DiscoverViewMode>('coverflow');
   const [activeIdx, setActiveIdx] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [tapeWindDir, setTapeWindDir] = useState<'ff' | 'rew' | null>(null);
@@ -105,9 +101,7 @@ export default function DiscoverStage({
     if (typeof window === 'undefined') return;
     const saved = localStorage.getItem(VIEW_STORAGE_KEY);
     if (
-      saved === 'spotlight' ||
       saved === 'coverflow' ||
-      saved === 'bento' ||
       saved === 'minidisc' ||
       saved === 'cassette' ||
       saved === 'cd'
@@ -285,27 +279,12 @@ export default function DiscoverStage({
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap">
-          {/* 3 Visual Modes Switcher */}
+          {/* 4 Visual Modes Switcher */}
           <div
             className="inline-flex items-center p-0.5 rounded-xl bg-white/[0.05] border border-white/10 text-[11px]"
             role="tablist"
             aria-label="Entdecken-Ansicht wählen"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'spotlight'}
-              onClick={() => selectViewMode('spotlight')}
-              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
-                viewMode === 'spotlight'
-                  ? 'bg-gradient-to-r from-pink-600/80 to-purple-600/80 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title="Cinema-Spotlight & Cover-Regal"
-            >
-              <Tv2 className="w-3 h-3" />
-              <span className="hidden sm:inline">Spotlight</span>
-            </button>
             <button
               type="button"
               role="tab"
@@ -320,21 +299,6 @@ export default function DiscoverStage({
             >
               <Disc3 className="w-3 h-3" />
               <span className="hidden sm:inline">Cover-Flow</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'bento'}
-              onClick={() => selectViewMode('bento')}
-              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
-                viewMode === 'bento'
-                  ? 'bg-gradient-to-r from-amber-500/80 to-pink-600/80 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title="Bento-Magazin-Grid"
-            >
-              <LayoutGrid className="w-3 h-3" />
-              <span className="hidden sm:inline">Bento</span>
             </button>
             <button
               type="button"
@@ -437,203 +401,7 @@ export default function DiscoverStage({
       </div>
 
       {/* ===================================================================== */}
-      {/* VIEW 1: CINEMA-SPOTLIGHT + COVER-REGAL                                */}
-      {/* ===================================================================== */}
-      {viewMode === 'spotlight' && (
-        <div className="space-y-4">
-          {/* Hero Spotlight Card */}
-          <div className="relative rounded-3xl overflow-hidden border border-pink-500/35 bg-[#0d0719] shadow-[0_18px_50px_rgba(0,0,0,0.55)]">
-            {/* Ambient blurred cover backdrop */}
-            {featuredCover && (
-              <div
-                className="absolute inset-0 bg-cover bg-center scale-110 blur-3xl opacity-35 pointer-events-none transition-all duration-700"
-                style={{ backgroundImage: `url(${featuredCover})` }}
-              />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#090412]/95 via-[#0e071b]/80 to-[#081322]/85 pointer-events-none" />
-
-            <div className="relative z-10 p-4 sm:p-6 flex flex-col sm:flex-row items-center gap-5 sm:gap-7">
-              {/* Large Cover + Peeking Vinyl Record */}
-              <div className="relative flex-shrink-0 group">
-                {/* Vinyl disc peeking out on the right */}
-                <div
-                  className={`hidden sm:flex absolute top-2 -right-7 w-36 h-36 rounded-full vinyl-grooves border border-white/15 shadow-2xl items-center justify-center transition-transform duration-700 ${
-                    isFeaturedPlaying ? 'animate-spin' : 'group-hover:translate-x-2'
-                  }`}
-                  style={isFeaturedPlaying ? { animationDuration: '9s' } : undefined}
-                >
-                  <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-pink-600 via-purple-600 to-cyan-400 border-2 border-black/70 flex items-center justify-center">
-                    <div className="w-2.5 h-2.5 rounded-full bg-[#0a0512]" />
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handlePlayItem(featuredTrack)}
-                  className="relative w-40 h-40 sm:w-44 sm:h-44 rounded-2xl overflow-hidden border border-white/20 shadow-[0_12px_35px_rgba(255,0,127,0.28)] group-hover:scale-[1.02] transition-transform block"
-                  aria-label={`${featuredTrack.title} abspielen`}
-                >
-                  {featuredCover ? (
-                    <img
-                      src={featuredCover}
-                      alt={featuredTrack.title}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-pink-900/60 via-purple-950 to-cyan-950 flex items-center justify-center">
-                      <Music className="w-12 h-12 text-pink-300/80" />
-                    </div>
-                  )}
-                  <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-                    <span className="w-12 h-12 rounded-full bg-gradient-to-r from-pink-500 to-cyan-400 text-slate-950 flex items-center justify-center shadow-xl">
-                      {isFeaturedPlaying ? (
-                        <Pause className="w-5 h-5 fill-current" />
-                      ) : (
-                        <Play className="w-5 h-5 fill-current ml-0.5" />
-                      )}
-                    </span>
-                  </div>
-                </button>
-              </div>
-
-              {/* Track Info & Actions */}
-              <div className="flex-1 min-w-0 text-center sm:text-left sm:pl-4 space-y-2.5">
-                <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-pink-500/20 border border-pink-400/50 text-pink-200">
-                    {featured.badge}
-                  </span>
-                  {featuredTrack.mood_label && (
-                    <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-500/15 border border-cyan-400/35 text-cyan-200">
-                      {featuredTrack.mood_label}
-                    </span>
-                  )}
-                  {featuredTrack.bpm && (
-                    <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/5 border border-white/10 text-slate-300">
-                      {Math.round(featuredTrack.bpm)} BPM
-                    </span>
-                  )}
-                  {featuredTrack.release_year && (
-                    <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/5 border border-white/10 text-slate-300">
-                      {featuredTrack.release_year}
-                    </span>
-                  )}
-                </div>
-
-                <div>
-                  <h3 className="text-lg sm:text-2xl font-black text-white leading-tight line-clamp-2">
-                    {featuredTrack.title}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-cyan-300/90 font-semibold truncate mt-0.5">
-                    {featuredTrack.artist}
-                    {featuredTrack.album ? ` · ${featuredTrack.album}` : ''}
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap pt-1">
-                  <button
-                    type="button"
-                    onClick={() => handlePlayItem(featuredTrack)}
-                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-pink-600 via-purple-600 to-cyan-500 hover:from-pink-500 hover:to-cyan-400 text-white text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_20px_rgba(255,0,127,0.35)] transition active:scale-95"
-                  >
-                    {isFeaturedPlaying ? (
-                      <>
-                        <Pause className="w-3.5 h-3.5 fill-current" />
-                        <span>Pausieren</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play className="w-3.5 h-3.5 fill-current" />
-                        <span>Jetzt spielen</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onToggleFavorite(featuredTrack.id)}
-                    className={`p-2 rounded-xl border transition ${
-                      isFeaturedFav
-                        ? 'bg-pink-500/25 border-pink-400/70 text-pink-300'
-                        : 'bg-white/5 border-white/15 text-slate-300 hover:text-pink-300 hover:border-pink-400/50'
-                    }`}
-                    title={isFeaturedFav ? 'Aus Favoriten entfernen' : 'Als Favorit speichern'}
-                    aria-label={isFeaturedFav ? 'Aus Favoriten entfernen' : 'Als Favorit speichern'}
-                  >
-                    <Heart className={`w-4 h-4 ${isFeaturedFav ? 'fill-current' : ''}`} />
-                  </button>
-
-                  {items.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => stepActive(1)}
-                      className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 text-xs font-bold flex items-center gap-1 transition"
-                    >
-                      <span>Nächster Tipp</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Horizontal Cover Shelf underneath Spotlight */}
-          {items.length > 1 && (
-            <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-thin">
-              {items.map((item, idx) => {
-                const tr = item.track;
-                const cov = normalizeCoverUrl(tr.cover_path, true);
-                const isSelected = idx === safeIdx;
-                const isCur = currentTrackId === tr.id;
-                return (
-                  <div
-                    key={`${tr.id}-${idx}`}
-                    onClick={() => {
-                      setActiveIdx(idx);
-                      handlePlayItem(tr);
-                    }}
-                    className={`snap-start w-36 sm:w-40 flex-shrink-0 rounded-2xl p-2 cursor-pointer transition group border ${
-                      isCur || isSelected
-                        ? 'bg-gradient-to-b from-pink-500/20 to-purple-950/60 border-cyan-400/70 shadow-[0_0_16px_rgba(0,240,255,0.22)]'
-                        : 'bg-white/[0.04] hover:bg-white/[0.08] border-white/10 hover:border-pink-400/50'
-                    }`}
-                  >
-                    <div className="relative aspect-square rounded-xl overflow-hidden bg-slate-900 mb-2">
-                      {cov ? (
-                        <img
-                          src={cov}
-                          alt={tr.title}
-                          loading="lazy"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-purple-950 to-slate-900 flex items-center justify-center">
-                          <Music className="w-7 h-7 text-pink-400/70" />
-                        </div>
-                      )}
-                      <span className="absolute top-1.5 left-1.5 right-1.5 truncate px-1.5 py-0.5 rounded-md bg-black/75 backdrop-blur-sm text-[9px] font-bold text-cyan-200 border border-white/10">
-                        {item.badge}
-                      </span>
-                      <div className="absolute bottom-1.5 right-1.5 w-8 h-8 rounded-full bg-gradient-to-r from-pink-600 to-cyan-500 text-white flex items-center justify-center shadow-lg opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition">
-                        {isCur && isPlaying ? (
-                          <Pause className="w-3.5 h-3.5 fill-current" />
-                        ) : (
-                          <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                        )}
-                      </div>
-                    </div>
-                    <p className="text-xs font-bold text-slate-100 truncate">{tr.title}</p>
-                    <p className="text-[10px] text-slate-400 truncate">{tr.artist}</p>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ===================================================================== */}
-      {/* VIEW 2: 3D COVER-FLOW / PLATTENKISTE                                  */}
+      {/* VIEW 1: 3D COVER-FLOW / PLATTENKISTE                                  */}
       {/* ===================================================================== */}
       {viewMode === 'coverflow' && (
         <div
@@ -790,74 +558,7 @@ export default function DiscoverStage({
       )}
 
       {/* ===================================================================== */}
-      {/* VIEW 3: BENTO-MAGAZIN-GRID                                            */}
-      {/* ===================================================================== */}
-      {viewMode === 'bento' && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {items.slice(0, 9).map((item, idx) => {
-            const tr = item.track;
-            const isHero = idx === 0;
-            const cov = normalizeCoverUrl(tr.cover_path, !isHero);
-            const isCur = currentTrackId === tr.id;
-            return (
-              <div
-                key={`${tr.id}-${idx}`}
-                onClick={() => handlePlayItem(tr)}
-                className={`relative rounded-2xl overflow-hidden cursor-pointer group border transition ${
-                  isHero ? 'col-span-2 row-span-2 min-h-[240px] sm:min-h-[300px]' : 'aspect-square'
-                } ${
-                  isCur
-                    ? 'border-cyan-400 shadow-[0_0_20px_rgba(0,240,255,0.3)]'
-                    : 'border-white/10 hover:border-pink-400/70'
-                }`}
-              >
-                {cov ? (
-                  <img
-                    src={cov}
-                    alt={tr.title}
-                    loading={isHero ? 'eager' : 'lazy'}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-purple-950 via-[#150828] to-cyan-950 flex items-center justify-center">
-                    <Sparkles className={`${isHero ? 'w-14 h-14' : 'w-8 h-8'} text-pink-400/60`} />
-                  </div>
-                )}
-
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-
-                <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/75 backdrop-blur-md border border-white/15 text-[10px] font-bold text-cyan-200 max-w-[85%] truncate">
-                  {item.badge}
-                </span>
-
-                <div className="absolute bottom-0 left-0 right-0 p-3 flex items-end justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className={`${isHero ? 'text-base sm:text-lg' : 'text-xs'} font-black text-white truncate`}>
-                      {tr.title}
-                    </p>
-                    <p className={`${isHero ? 'text-xs' : 'text-[10px]'} text-slate-300 truncate`}>
-                      {tr.artist}
-                    </p>
-                  </div>
-                  <span
-                    className={`${
-                      isHero ? 'w-10 h-10' : 'w-8 h-8'
-                    } rounded-full bg-gradient-to-r from-pink-600 to-cyan-500 text-white flex items-center justify-center flex-shrink-0 shadow-lg group-hover:scale-110 transition-transform`}
-                  >
-                    {isCur && isPlaying ? (
-                      <Pause className="w-4 h-4 fill-current" />
-                    ) : (
-                      <Play className="w-4 h-4 fill-current ml-0.5" />
-                    )}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {/* ===================================================================== */}
-      {/* VIEW 4: MINIDISC HI-MD DECK (90s/2000s Sony MZ-R Aesthetic)           */}
+      {/* VIEW 2: MINIDISC HI-MD DECK (90s/2000s Sony MZ-R Aesthetic)           */}
       {/* ===================================================================== */}
       {viewMode === 'minidisc' && (
         <div className="space-y-4">

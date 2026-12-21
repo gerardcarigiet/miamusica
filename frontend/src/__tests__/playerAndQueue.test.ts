@@ -15,7 +15,8 @@ const track = (id: number, artist: string, overrides: Partial<Track> = {}): Trac
   album: `Album ${artist}`,
   duration: 200,
   file_path: `${id}.mp3`,
-  format: 'mp3',
+  file_format: 'mp3',
+  created_at: '2026-01-01T00:00:00Z',
   ...overrides,
 });
 

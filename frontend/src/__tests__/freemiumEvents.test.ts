@@ -22,29 +22,28 @@ describe('freemiumEvents & safe billing redirects', () => {
     const unsub = subscribePaywallPrompt(listener);
 
     emitPaywallPrompt({
-      code: 'feature_requires_upgrade',
+      code: 'FEATURE_UPGRADE_REQUIRED',
       feature: 'audio_analysis_mood_radar',
-      detail: 'Pro Studio required',
+      message: 'Pro Studio required',
     });
     expect(listener).toHaveBeenCalledTimes(1);
     expect(listener).toHaveBeenCalledWith(
       expect.objectContaining({
-        code: 'feature_requires_upgrade',
+        code: 'FEATURE_UPGRADE_REQUIRED',
         feature: 'audio_analysis_mood_radar',
       })
     );
 
     unsub();
-    emitPaywallPrompt({ code: 'storage_quota_exceeded' });
+    emitPaywallPrompt({ code: 'STORAGE_QUOTA_EXCEEDED' });
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
   it('delivers billing modal open events with options', () => {
     const listener = vi.fn();
     const unsub = subscribeOpenBillingModal(listener);
-    openBillingModal({ highlightProduct: 'pro_studio', checkoutStatus: 'success' });
+    openBillingModal({ checkoutStatus: 'success' });
     expect(listener).toHaveBeenCalledWith({
-      highlightProduct: 'pro_studio',
       checkoutStatus: 'success',
     });
     unsub();

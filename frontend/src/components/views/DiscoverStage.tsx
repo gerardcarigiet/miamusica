@@ -134,6 +134,7 @@ export default function DiscoverStage({
   const swipeStartXRef = useRef<number | null>(null);
   const windTimerRef = useRef<number | null>(null);
   const cdSeekTimerRef = useRef<number | null>(null);
+  const lastSyncedTrackIdRef = useRef<number | null>(null);
 
   const playerCurrentTime = usePlayerStore((s) => s.currentTime);
   const playerDuration = usePlayerStore((s) => s.duration);
@@ -151,9 +152,12 @@ export default function DiscoverStage({
     setActiveIdx(0);
   }, [items.length, heading]);
 
-  // Keep the deck display synced with the currently playing track when songs advance automatically
+  // Keep the deck display synced ONLY when currentTrackId actually changes (e.g. automatic next song),
+  // never on parent re-renders that recreate the `items` array reference.
   useEffect(() => {
     if (!currentTrackId || !items.length) return;
+    if (lastSyncedTrackIdRef.current === currentTrackId) return;
+    lastSyncedTrackIdRef.current = currentTrackId;
     const playingIdx = items.findIndex((item) => item.track.id === currentTrackId);
     if (playingIdx !== -1 && (isFullscreen || viewMode !== 'coverflow')) {
       setActiveIdx(playingIdx);
@@ -284,9 +288,12 @@ export default function DiscoverStage({
     } else if (viewMode === 'vinyl') {
       playVinylDropSound();
     }
-    // In Fullscreen Deck mode, stepping immediately plays the selected track like a real Hi-Fi deck
-    if (isFullscreen && items[nextIdx]?.track) {
+    // When playing on any Hi-Fi deck (or in Fullscreen), stepping immediately switches & plays the next/prev song
+    const shouldAutoPlayStep =
+      isFullscreen || (viewMode !== 'coverflow' && isPlaying);
+    if (shouldAutoPlayStep && items[nextIdx]?.track) {
       const target = items[nextIdx].track;
+      lastSyncedTrackIdRef.current = target.id;
       const orderedQueue =
         nextIdx > 0 ? [target, ...allTracks.slice(nextIdx + 1), ...allTracks.slice(0, nextIdx)] : allTracks;
       onPlayTrack(target, orderedQueue);

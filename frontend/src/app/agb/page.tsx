@@ -35,9 +35,9 @@ export default function AgbPage() {
       <section className="space-y-1.5 text-sm leading-relaxed text-neutral-700">
         <h2 className="text-base font-semibold text-neutral-900">2. Testphase, Preise &amp; Kündigung</h2>
         <ul className="list-disc pl-5 space-y-1">
-          <li><strong>30 Tage kostenlos testen (ohne Kreditkarte):</strong> Neue Konten starten ohne Zahlungsmethode in der Testphase und wechseln danach automatisch auf den kostenlosen Free-Plan (3 GB), falls kein Abo gewählt wird.</li>
-          <li><strong>Kostenpflichtige Pläne:</strong> Abos (Family Cloud) oder Einmalkäufe (Pro Studio) werden erst bei aktivem Upgrade über Stripe abgerechnet. Alle Preise in CHF (aktuell nicht MwSt.-pflichtig nach Art. 10 MWSTG).</li>
-          <li><strong>Kündigung:</strong> Abos sind jederzeit im Stripe-Kundenportal zum Ende der laufenden Periode kündbar.</li>
+          <li><strong>Kostenloser Start (ohne Kreditkarte):</strong> Neue Konten starten ohne Zahlungsmethode mit 3 GB Speicher (inkl. 30-tägiger Pro-Funktions-Testphase) und wechseln danach automatisch ohne Kosten auf den kostenlosen Free-Plan.</li>
+          <li><strong>Family Cloud 30-Tage-Test &amp; Pläne (über Stripe):</strong> Bei erstmaliger Buchung der Family Cloud (CHF 6.90/Monat oder CHF 69.–/Jahr) über Stripe sind die ersten 30 Tage kostenlos (heute CHF 0.–; Zahlungsmethode erforderlich). Ohne vorherige Kündigung verlängert sich das Abo automatisch zum gewählten Tarif. Einmalkäufe (Pro Studio CHF 19.90) werden einmalig abgerechnet. Alle Preise in CHF (aktuell nicht MwSt.-pflichtig nach Art. 10 MWSTG).</li>
+          <li><strong>Kündigung:</strong> Abos sind jederzeit — auch während der 30-tägigen Testphase — mit einem Klick im Stripe-Kundenportal zum Periodenende kündbar.</li>
         </ul>
       </section>
 

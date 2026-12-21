@@ -915,18 +915,18 @@
     }
 
     .price-features li {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      line-height: 1.45;
+      position: relative;
+      padding-left: 22px;
+      line-height: 1.5;
     }
 
     .price-features li::before {
       content: "✓";
+      position: absolute;
+      left: 0;
+      top: 0;
       color: var(--emerald);
       font-weight: 800;
-      flex-shrink: 0;
-      margin-top: 1px;
     }
 
     .price-trial-note {

@@ -431,41 +431,48 @@ export default function LoginPage() {
         )}
       </div>
 
-      {allowPublicSignup && (
-        <p className="text-center text-[11px] text-slate-500">
-          <a
-            href="https://www.miamusica.io"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-slate-400 hover:text-slate-200 underline underline-offset-2 transition-colors"
-          >
-            miamusica.io
-          </a>
-          {' · '}
-          <a
-            href="https://github.com/gerardcarigiet/miamusica/releases"
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => {
-              try {
-                const ua = navigator.userAgent.toLowerCase();
-                const platform = ua.includes('mac') ? 'mac' : ua.includes('win') ? 'windows' : ua.includes('linux') ? 'linux' : 'mobile';
-                fetch('/api/extras/download-event', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ platform, source: 'login_page' }),
-                  keepalive: true,
-                }).catch(() => {});
-              } catch {
-                // ignore
-              }
-            }}
-            className="text-slate-400 hover:text-slate-200 underline underline-offset-2 transition-colors"
-          >
-            Desktop-App
-          </a>
+      <div className="text-center space-y-1.5 text-[11px] text-slate-500">
+        {allowPublicSignup && (
+          <p>
+            <a
+              href="https://www.miamusica.io"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-slate-400 hover:text-slate-200 underline underline-offset-2 transition-colors"
+            >
+              miamusica.io
+            </a>
+            {' · '}
+            <a
+              href="https://github.com/gerardcarigiet/miamusica/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                try {
+                  const ua = navigator.userAgent.toLowerCase();
+                  const platform = ua.includes('mac') ? 'mac' : ua.includes('win') ? 'windows' : ua.includes('linux') ? 'linux' : 'mobile';
+                  fetch('/api/extras/download-event', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ platform, source: 'login_page' }),
+                    keepalive: true,
+                  }).catch(() => {});
+                } catch {
+                  // ignore
+                }
+              }}
+              className="text-slate-400 hover:text-slate-200 underline underline-offset-2 transition-colors"
+            >
+              Desktop-App
+            </a>
+          </p>
+        )}
+        <p className="flex justify-center gap-3">
+          <a href="/impressum" className="hover:text-slate-300 underline">Impressum</a>
+          <a href="/agb" className="hover:text-slate-300 underline">AGB</a>
+          <a href="/datenschutz" className="hover:text-slate-300 underline">Datenschutz</a>
         </p>
-      )}
+      </div>
     </div>
   );
 }

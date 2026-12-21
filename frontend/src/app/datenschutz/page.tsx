@@ -71,7 +71,7 @@ export default function DatenschutzPage() {
       <section className="space-y-1.5 text-sm leading-relaxed text-neutral-700">
         <h2 className="text-base font-semibold text-neutral-900">3. Welche Daten gespeichert werden</h2>
         <ul className="list-disc pl-5 space-y-1">
-          <li><strong>Kontodaten:</strong> Familienname, Benutzername, sicher gehashtes Passwort (bcrypt), optionale E-Mail-Adresse (Passwort-Reset / Abrechnung), Rolle (Admin/Familie) sowie Wohnsitzland (CH/LI) bei Cloud-Registrierung.</li>
+          <li><strong>Kontodaten:</strong> Familienname, Benutzername, sicher gehashtes Passwort (bcrypt), optionale E-Mail-Adresse (Passwort-Reset / Abrechnung) und Rolle (Admin/Familie). Bei Cloud-Registrierung werden Wohnsitzland (CH/LI) und AGB-Zustimmung datensparsam geprüft.</li>
           <li><strong>Nutzungsdaten:</strong> Playlists, Favoriten, Dislikes, Musik-Tagebuch, Hörverlauf sowie hochgeladene Audiodateien (strikt pro Familie isoliert).</li>
           <li><strong>Technische Server-Logs:</strong> IP-Adresse, Zeitstempel und aufgerufene Pfade zur Sicherstellung von Betrieb und Missbrauchsschutz.</li>
         </ul>
@@ -80,8 +80,8 @@ export default function DatenschutzPage() {
       <section className="space-y-1.5 text-sm leading-relaxed text-neutral-700">
         <h2 className="text-base font-semibold text-neutral-900">4. Dienstleister &amp; optionale externe Schnittstellen</h2>
         <ul className="list-disc pl-5 space-y-1">
-          <li><strong>Cloud-Speicher (im SaaS-Betrieb):</strong> Infomaniak Network SA (Schweizer Object Storage, Region <code>ch-dk-2</code>).</li>
-          <li><strong>Zahlungsabwicklung (bei kostenpflichtigem Upgrade):</strong> Stripe Payments Europe, Ltd. / Stripe, Inc. (Übermittlung von E-Mail, Rechnungsadresse und interner Benutzer-/Familien-ID).</li>
+          <li><strong>Server &amp; Cloud-Speicher (im SaaS-Betrieb):</strong> Betrieb auf verwaltetem VPS sowie Object Storage über Infomaniak Network SA (Schweiz, Region <code>ch-dk-2</code>).</li>
+          <li><strong>Zahlungsabwicklung (Stripe — Irland / USA):</strong> Bei kostenpflichtigem Upgrade werden E-Mail, Rechnungsadresse und interne Benutzer-/Familien-ID an Stripe Payments Europe, Ltd. (Irland) bzw. Stripe, Inc. (USA) übermittelt (Garantien nach Art. 16 f. revDSG: Swiss-U.S. Data Privacy Framework / EU-Standardvertragsklauseln).</li>
           <li><strong>E-Mail-Versand (SMTP):</strong> Versand von Passwort-Reset-Links über den konfigurierten Mailserver.</li>
           <li><strong>Optionale Metadaten- &amp; Komfortdienste (nur bei aktiver Nutzung):</strong> MusicBrainz (CD-Erkennung), AcoustID (Audio-Fingerprinting), Deezer/iTunes Search (Cover), Wikipedia (Künstlerfotos), <code>radio-browser.info</code> (Webradio), LRCLIB (Songtexte, sofern aktiviert), YouTube (<code>youtube-nocookie.com</code> bei eingebetteten Videos) sowie optional <code>ntfy.sh</code> für Betreiber-Systemwarnungen.</li>
         </ul>
@@ -93,7 +93,8 @@ export default function DatenschutzPage() {
           Sie haben gemäss Schweizer revDSG jederzeit das Recht auf Auskunft, Berichtigung sowie Löschung Ihrer
           gespeicherten Daten. Familien-Administratoren können ihre gesamte Familien-Mediathek inkl. aller
           Audiodateien jederzeit selbstständig löschen oder per E-Mail an die oben genannte Kontaktadresse löschen
-          lassen.
+          lassen. Zuständige Aufsichtsbehörde ist der Eidgenössische Datenschutz- und Öffentlichkeitsbeauftragte
+          (EDÖB, Bern).
         </p>
       </section>
 

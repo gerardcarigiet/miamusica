@@ -38,7 +38,7 @@
 
     <h2>3. Gehostetes Cloud-Angebot («Family Cloud» auf app.miamusica.io)</h2>
     <ul>
-      <li><strong>Kontodaten:</strong> Familienname, Benutzername, sicher gehashtes Passwort (bcrypt), optionale E-Mail-Adresse (für Passwort-Reset und Abrechnung), Wohnsitzland (CH/LI) sowie Zeitpunkt der AGB-Zustimmung.</li>
+      <li><strong>Kontodaten:</strong> Familienname, Benutzername, sicher gehashtes Passwort (bcrypt) sowie optionale E-Mail-Adresse (für Passwort-Reset und Abrechnung). Bei der Registrierung werden zudem Wohnsitzland (CH/LI) und AGB-Zustimmung datensparsam geprüft.</li>
       <li><strong>Mediathek- &amp; Nutzungsdaten:</strong> Hochgeladene Audiodateien, Metadaten, Cover-Bilder, Playlists, Favoriten, Musik-Tagebuch und Hörverlauf — strikt pro Familie (Tenant) isoliert.</li>
       <li><strong>Technisch notwendiges Cookie:</strong> Für die Anmeldung in der Web-App wird ausschliesslich ein technisch notwendiges Session-Cookie gesetzt.</li>
       <li><strong>Lokale Audio-Analyse:</strong> BPM, Tonart, Stimmung, Lautheit und Wellenformen werden lokal auf unserem Server bzw. Ihrem Gerät berechnet — ohne Weitergabe an KI-Clouds.</li>
@@ -47,10 +47,10 @@
     <h2>4. Eingesetzte Dienstleister &amp; optionale Drittanbieter</h2>
     <p>Daten werden nur soweit an Dienstleister übermittelt, wie dies für Hosting, Zahlung oder ausdrücklich genutzte Funktionen erforderlich ist:</p>
     <ul>
-      <li><strong>Cloud-Speicher (Schweiz):</strong> Infomaniak Network SA (Schweizer Object Storage, Region <code>ch-dk-2</code>) für die Speicherung von Audiodateien und Backups im gehosteten Cloud-Angebot.</li>
-      <li><strong>Zahlungsabwicklung (Stripe):</strong> Bei Abschluss eines kostenpflichtigen Abos oder Einmalkaufs werden Zahlungs- und Rechnungsdaten (inkl. E-Mail-Adresse und interne Benutzer-/Familien-ID) an <strong>Stripe Payments Europe, Ltd. / Stripe, Inc.</strong> übermittelt. Wir speichern keine vollständigen Kreditkartendaten.</li>
+      <li><strong>Server- &amp; Cloud-Speicher:</strong> Betrieb der Web-Applikation auf unserem eigenen verwalteten VPS sowie Speicherung von Audiodateien und Backups über <strong>Infomaniak Network SA</strong> (Schweiz, Object Storage Region <code>ch-dk-2</code>).</li>
+      <li><strong>Zahlungsabwicklung (Stripe — Irland / USA):</strong> Bei Abschluss eines kostenpflichtigen Abos oder Einmalkaufs werden Zahlungs- und Rechnungsdaten (inkl. E-Mail-Adresse und interner Benutzer-/Familien-ID) an <strong>Stripe Payments Europe, Ltd.</strong> (Irland) bzw. <strong>Stripe, Inc.</strong> (USA) übermittelt. Wir speichern keine vollständigen Kreditkartendaten. Die Übermittlung erfolgt auf Basis geeigneter Garantien gemäss Art. 16 f. revDSG (Swiss-U.S. Data Privacy Framework sowie EU-Standardvertragsklauseln).</li>
       <li><strong>Transaktions-E-Mails (SMTP):</strong> Für Passwort-Zurücksetzungen werden E-Mails über den konfigurierten Mailserver (SMTP) versendet.</li>
-      <li><strong>Downloads über GitHub Releases:</strong> Beim Herunterladen der Desktop-App werden Sie an GitHub, Inc. weitergeleitet.</li>
+      <li><strong>Downloads über GitHub Releases (USA):</strong> Beim Herunterladen der Desktop-App werden Sie an <strong>GitHub, Inc.</strong> (USA; zertifiziert nach Swiss-U.S. Data Privacy Framework / SCC) weitergeleitet.</li>
       <li><strong>Optionale Metadaten- &amp; Komfortdienste (nur bei aktiver Nutzung):</strong> Bei aktiver Nutzung von Metadaten-, Cover-, Lyrics-, Radio- oder Video-Funktionen können reine Titel-/Künstler-Anfragen oder Audio-Fingerprints an externe Dienste gesendet werden: <em>MusicBrainz</em>, <em>AcoustID</em> (Fingerprinting), <em>Deezer / iTunes Search</em> (Cover), <em>Wikipedia</em> (Künstlerfotos), <em>radio-browser.info</em> (Webradio), <em>LRCLIB</em> (Songtexte, sofern serverseitig aktiviert) sowie <em>YouTube (youtube-nocookie.com)</em> beim bewussten Öffnen eines eingebetteten Videos. Bei optionalem «Bring Your Own Key» (BYOK) für den KI-Assistenten erfolgt die Anfrage direkt über den vom Nutzer hinterlegten Schlüssel.</li>
       <li><strong>Admin-Systembenachrichtigungen:</strong> Für interne Betriebs- und Kapazitätswarnungen kann der Betreiber optional <code>ntfy.sh</code> nutzen.</li>
     </ul>
@@ -60,15 +60,16 @@
       Wir speichern Ihre Daten nur solange Ihr Konto besteht oder gesetzliche Aufbewahrungspflichten (z. B. kaufmännische Belege nach Schweizer OR, 10 Jahre) dies erfordern. Familien-Administratoren können ihre gesamte Familien-Mediathek inklusive aller hochgeladenen Audiodateien jederzeit selbstständig in der App oder per E-Mail an <a href="mailto:allegra@miamusica.io">allegra@miamusica.io</a> vollständig löschen lassen.
     </p>
 
-    <h2>6. Ihre Rechte</h2>
+    <h2>6. Ihre Rechte &amp; Aufsichtsbehörde</h2>
     <p>
-      Sie haben gemäss Schweizer revDSG jederzeit das Recht auf Auskunft, Berichtigung, Herausgabe sowie Löschung Ihrer Personendaten. Kontakt: <a href="mailto:allegra@miamusica.io">allegra@miamusica.io</a>.
+      Sie haben gemäss Schweizer revDSG jederzeit das Recht auf Auskunft, Berichtigung, Herausgabe sowie Löschung Ihrer Personendaten. Kontakt: <a href="mailto:allegra@miamusica.io">allegra@miamusica.io</a>. Zudem steht Ihnen das Recht zu, sich bei der zuständigen Datenschutzbehörde zu beschweren: <strong>Eidgenössischer Datenschutz- und Öffentlichkeitsbeauftragter (EDÖB)</strong>, Feldeggweg 1, 3003 Bern (<a href="https://www.edoeb.admin.ch" target="_blank" rel="noopener noreferrer">edoeb.admin.ch</a>).
     </p>
 
     <div class="nav">
       <a href="/">Zur Startseite</a>
       <a href="/impressum.html">Impressum</a>
       <a href="/agb.html">AGB</a>
+      <a href="/barrierefreiheit.html">Barrierefreiheit</a>
     </div>
   </main>
 </body>

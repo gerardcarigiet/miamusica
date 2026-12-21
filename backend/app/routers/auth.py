@@ -508,7 +508,10 @@ def export_my_data(
     fid = get_family_id(current_user)
     fam = session.get(Family, fid)
     tracks = session.exec(select(Track).where(Track.family_id == fid)).all()
-    playlists = session.exec(select(Playlist).where(Playlist.family_id == fid)).all()
+    playlists = [
+        p for p in session.exec(select(Playlist).where(Playlist.family_id == fid)).all()
+        if p.user_id == current_user.id or bool(getattr(p, "is_shared", False))
+    ]
     pl_ids = [p.id for p in playlists if p.id is not None]
     pl_items = (
         session.exec(select(PlaylistItem).where(PlaylistItem.playlist_id.in_(pl_ids))).all()
@@ -519,7 +522,11 @@ def export_my_data(
     likes = session.exec(select(TrackLike).where(TrackLike.user_id == current_user.id)).all()
     dislikes = session.exec(select(TrackDislike).where(TrackDislike.user_id == current_user.id)).all()
     memories = session.exec(select(TrackMemory).where(TrackMemory.family_id == fid)).all()
-    tips = session.exec(select(FamilyTip).where(FamilyTip.family_id == fid)).all()
+    tips = [
+        tip for tip in session.exec(select(FamilyTip).where(FamilyTip.family_id == fid)).all()
+        if tip.from_user_id == current_user.id
+        or (getattr(tip, "to_username", "all") or "all") in ("all", current_user.username)
+    ]
     bookmarks = session.exec(select(RadioBookmark).where(RadioBookmark.user_id == current_user.id)).all()
     play_events = session.exec(
         select(PlayEvent).where(PlayEvent.user_id == current_user.id).order_by(PlayEvent.played_at.desc()).limit(5000)
@@ -564,7 +571,7 @@ def export_my_data(
             {
                 "id": p.id,
                 "name": p.name,
-                "description": p.description,
+                "is_shared": bool(getattr(p, "is_shared", False)),
                 "track_ids": [pi.track_id for pi in sorted(
                     [x for x in pl_items if x.playlist_id == p.id],
                     key=lambda x: x.position,
@@ -578,7 +585,7 @@ def export_my_data(
         "memories": [
             {
                 "track_id": m.track_id,
-                "author_name": m.author_name,
+                "username": getattr(m, "username", None),
                 "note": m.note,
                 "created_at": m.created_at.isoformat() if m.created_at else None,
             }
@@ -588,13 +595,19 @@ def export_my_data(
             {
                 "track_id": tip.track_id,
                 "from_username": tip.from_username,
+                "to_username": getattr(tip, "to_username", "all"),
                 "message": tip.message,
                 "created_at": tip.created_at.isoformat() if tip.created_at else None,
             }
             for tip in tips
         ],
         "radio_bookmarks": [
-            {"name": b.name, "stream_url": b.stream_url, "country": b.country}
+            {
+                "title": getattr(b, "title", None),
+                "artist": getattr(b, "artist", None),
+                "station_name": getattr(b, "station_name", None),
+                "created_at": b.created_at.isoformat() if getattr(b, "created_at", None) else None,
+            }
             for b in bookmarks
         ],
         "recent_play_events": [

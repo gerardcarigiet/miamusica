@@ -114,7 +114,7 @@ export default function RootLayout({
   }, [user, isPublicAuthPage]);
 
   return (
-    <html lang="de">
+    <html lang="de" data-skin="studio">
       <head>
         <title>MiaMusica</title>
         <meta name="robots" content="noindex, nofollow, noarchive" />

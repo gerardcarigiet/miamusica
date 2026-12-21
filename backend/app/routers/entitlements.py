@@ -111,7 +111,8 @@ def _mark_stripe_event_processed(session: Session, event_id: str, event_type: st
 
 def cancel_stripe_subscriptions_for_customers(customer_ids: List[str]) -> int:
     """Cancel all active/trialing/past_due Stripe subscriptions for the given customer IDs.
-    Called before self-service family deletion so deleted customers are never billed again.
+    Fail-closed: raises HTTP 502 if Stripe cannot be reached or refuses cancellation,
+    so a workspace is never deleted while an active subscription keeps billing.
     """
     secret_key = (os.getenv("STRIPE_SECRET_KEY") or "").strip()
     clean_ids = [cid.strip() for cid in customer_ids if cid and cid.strip()]
@@ -126,23 +127,39 @@ def cancel_stripe_subscriptions_for_customers(customer_ids: List[str]) -> int:
                 auth=(secret_key, ""),
                 timeout=15,
             )
-            if resp.status_code >= 400:
+        except Exception as e:
+            raise HTTPException(
+                status_code=502,
+                detail=f"Stripe-Abo konnte vor der Kontolöschung nicht geprüft werden: {e}",
+            )
+        if resp.status_code >= 400:
+            raise HTTPException(
+                status_code=502,
+                detail="Stripe-Abo konnte vor der Kontolöschung nicht abgerufen werden. Bitte zuerst im Stripe-Portal kündigen.",
+            )
+        subs = (resp.json() or {}).get("data") or []
+        for sub in subs:
+            sub_id = str((sub or {}).get("id") or "").strip()
+            sub_status = str((sub or {}).get("status") or "").strip().lower()
+            if not sub_id or sub_status in ("canceled", "incomplete_expired"):
                 continue
-            subs = (resp.json() or {}).get("data") or []
-            for sub in subs:
-                sub_id = str((sub or {}).get("id") or "").strip()
-                sub_status = str((sub or {}).get("status") or "").strip().lower()
-                if not sub_id or sub_status in ("canceled", "incomplete_expired"):
-                    continue
+            try:
                 del_resp = requests.delete(
                     f"https://api.stripe.com/v1/subscriptions/{sub_id}",
                     auth=(secret_key, ""),
                     timeout=15,
                 )
-                if del_resp.status_code < 400:
-                    cancelled += 1
-        except Exception:
-            continue
+            except Exception as e:
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"Stripe-Abo {sub_id} konnte nicht gekündigt werden: {e}",
+                )
+            if del_resp.status_code >= 400:
+                raise HTTPException(
+                    status_code=502,
+                    detail="Aktives Stripe-Abo konnte nicht automatisch gekündigt werden. Bitte zuerst im Stripe-Portal kündigen.",
+                )
+            cancelled += 1
     return cancelled
 
 

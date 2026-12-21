@@ -222,6 +222,8 @@ def test_export_my_data_and_stripe_cancel_on_family_delete(client: TestClient, m
     cover_file.write_bytes(b"\xff\xd8\xff\xd9")
 
     with Session(engine) as s:
+        from app.models import Playlist, TrackMemory, RadioBookmark
+
         fam = s.get(Family, fid)
         fam.stripe_customer_id = "cus_test_cancel_me"
         s.add(fam)
@@ -237,15 +239,32 @@ def test_export_my_data_and_stripe_cancel_on_family_delete(client: TestClient, m
             uploader_id=uid,
         )
         s.add(tr)
+        other_u = User(
+            family_id=fid,
+            username=f"other_{secrets.token_hex(4)}",
+            hashed_password="x",
+            role="member",
+        )
+        s.add(other_u)
+        s.flush()
+        s.add(Playlist(family_id=fid, user_id=uid, name="My Shared Mix", is_shared=True))
+        s.add(Playlist(family_id=fid, user_id=other_u.id, name="Other Member Private", is_shared=False))
+        s.add(TrackMemory(family_id=fid, track_id=tr.id, user_id=uid, username="tester", note="Sommer 1998"))
+        s.add(RadioBookmark(user_id=uid, title="Alpine Song", artist="Bündner Band", station_name="Radio Grischa"))
         s.commit()
 
-    # 1. Data portability export (revDSG Art. 28)
+    # 1. Data portability export (revDSG Art. 28) — includes memories/bookmarks, excludes other member's private playlist
     exp = client.get("/api/auth/export-my-data", headers=headers)
     assert exp.status_code == 200, exp.text
     exp_body = exp.json()
     assert exp_body["user"]["id"] == uid
     assert exp_body["family"]["id"] == fid
     assert any(t["title"] == "Export Track" for t in exp_body["tracks"])
+    pl_names = [p["name"] for p in exp_body["playlists"]]
+    assert "My Shared Mix" in pl_names
+    assert "Other Member Private" not in pl_names
+    assert any(m["note"] == "Sommer 1998" and m["username"] == "tester" for m in exp_body["memories"])
+    assert any(b["station_name"] == "Radio Grischa" for b in exp_body["radio_bookmarks"])
 
     # 2. Family deletion cancels active Stripe subscriptions AND removes local cover file
     cancelled_urls = []

@@ -673,9 +673,11 @@ export default function AudioPlayer() {
                     onKeyDown={(e) => {
                       if (e.key === 'ArrowRight') {
                         e.preventDefault();
+                        e.stopPropagation();
                         seekTo(Math.min(duration || 0, currentTime + 5));
                       } else if (e.key === 'ArrowLeft') {
                         e.preventDefault();
+                        e.stopPropagation();
                         seekTo(Math.max(0, currentTime - 5));
                       }
                     }}

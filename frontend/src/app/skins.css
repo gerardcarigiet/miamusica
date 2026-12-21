@@ -54,8 +54,7 @@ html[data-skin="studio"] .scratchy-glass-card:hover {
 }
 
 html[data-skin="studio"] [class*="bg-slate-9"],
-html[data-skin="studio"] [class*="bg-[#0"],
-html[data-skin="studio"] [class*="bg-[#1"] {
+html[data-skin="studio"] [class*="bg-[#0"] {
   background-color: #131315 !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
 }

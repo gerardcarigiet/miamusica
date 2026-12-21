@@ -427,60 +427,63 @@ export default function BillingModal({
                       </div>
                     </div>
 
-                    {/* Monthly / Yearly Toggle */}
-                    <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-950/80 border border-slate-800">
-                      <button
-                        type="button"
-                        onClick={() => setBillingInterval('monthly')}
-                        className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold transition ${
-                          billingInterval === 'monthly'
-                            ? 'bg-slate-800 text-white shadow'
-                            : 'text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        {t.billingMonthly}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setBillingInterval('yearly')}
-                        className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition ${
-                          billingInterval === 'yearly'
-                            ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40 shadow'
-                            : 'text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        <span>{t.billingYearly}</span>
-                        <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">
-                          {t.billingTwoMonthsFree}
-                        </span>
-                      </button>
-                    </div>
+                    {/* Monthly / Yearly Toggle & Price Display (hidden on native iOS per App Store Guideline 3.1.1) */}
+                    {!isNativeIos && (
+                      <>
+                        <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-950/80 border border-slate-800">
+                          <button
+                            type="button"
+                            onClick={() => setBillingInterval('monthly')}
+                            className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold transition ${
+                              billingInterval === 'monthly'
+                                ? 'bg-slate-800 text-white shadow'
+                                : 'text-slate-400 hover:text-slate-200'
+                            }`}
+                          >
+                            {t.billingMonthly}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setBillingInterval('yearly')}
+                            className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition ${
+                              billingInterval === 'yearly'
+                                ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40 shadow'
+                                : 'text-slate-400 hover:text-slate-200'
+                            }`}
+                          >
+                            <span>{t.billingYearly}</span>
+                            <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">
+                              {t.billingTwoMonthsFree}
+                            </span>
+                          </button>
+                        </div>
 
-                    {/* Price Display */}
-                    <div className="flex items-baseline justify-between gap-2">
-                      <div>
-                        {billingInterval === 'yearly' ? (
-                          <>
-                            <span className="text-xl font-extrabold text-white">
-                              CHF {formatChf(yearlyPrice, true)}
+                        <div className="flex items-baseline justify-between gap-2">
+                          <div>
+                            {billingInterval === 'yearly' ? (
+                              <>
+                                <span className="text-xl font-extrabold text-white">
+                                  CHF {formatChf(yearlyPrice, true)}
+                                </span>
+                                <span className="text-xs text-slate-400 ml-1">/ Jahr</span>
+                              </>
+                            ) : (
+                              <>
+                                <span className="text-xl font-extrabold text-white">
+                                  CHF {formatChf(monthlyPrice)}
+                                </span>
+                                <span className="text-xs text-slate-400 ml-1">/ Mt.</span>
+                              </>
+                            )}
+                          </div>
+                          {billingInterval === 'yearly' && (
+                            <span className="text-[11px] text-emerald-300 font-medium">
+                              nur CHF {(yearlyPrice / 12).toFixed(2)}/Mt.
                             </span>
-                            <span className="text-xs text-slate-400 ml-1">/ Jahr</span>
-                          </>
-                        ) : (
-                          <>
-                            <span className="text-xl font-extrabold text-white">
-                              CHF {formatChf(monthlyPrice)}
-                            </span>
-                            <span className="text-xs text-slate-400 ml-1">/ Mt.</span>
-                          </>
-                        )}
-                      </div>
-                      {billingInterval === 'yearly' && (
-                        <span className="text-[11px] text-emerald-300 font-medium">
-                          nur CHF {(yearlyPrice / 12).toFixed(2)}/Mt.
-                        </span>
-                      )}
-                    </div>
+                          )}
+                        </div>
+                      </>
+                    )}
 
                     <ul className="space-y-2 text-xs text-slate-200 pt-0.5">
                       <li className="flex items-start gap-2">
@@ -589,8 +592,8 @@ export default function BillingModal({
                 <LanguageSwitcher />
               </div>
 
-              {/* Stripe Customer Portal */}
-              {showPortalSection && (
+              {/* Stripe Customer Portal (hidden on native iOS per App Store Guideline 3.1.1) */}
+              {showPortalSection && !isNativeIos && (
                 <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
                   <p className="text-[11px] text-slate-400">
                     {t.billingPortalHint}

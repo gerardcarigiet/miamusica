@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import {
   usePlayerStore,
@@ -100,19 +100,19 @@ export function useAudioEngine() {
   const cueFetchInFlightRef = useRef<Set<number>>(new Set());
   const autoplayPrefetchedForRef = useRef<number | null>(null);
 
-  const setDeckARef = (el: HTMLAudioElement | null) => {
+  const setDeckARef = useCallback((el: HTMLAudioElement | null) => {
     deckARef.current = el;
     if (activeDeckRef.current === 'A') {
       audioRef.current = el;
     }
-  };
+  }, []);
 
-  const setDeckBRef = (el: HTMLAudioElement | null) => {
+  const setDeckBRef = useCallback((el: HTMLAudioElement | null) => {
     deckBRef.current = el;
     if (activeDeckRef.current === 'B') {
       audioRef.current = el;
     }
-  };
+  }, []);
 
   const getStandbyDeck = (): { id: 'A' | 'B'; el: HTMLAudioElement | null } => {
     const id = activeDeckRef.current === 'A' ? 'B' : 'A';
@@ -370,7 +370,8 @@ export function useAudioEngine() {
     }
 
     const safeStart = startOffsetSec > 0.25 ? startOffsetSec : 0;
-    if (changed || audio.getAttribute('src') !== url) {
+    const srcChanged = changed || audio.getAttribute('src') !== url;
+    if (srcChanged) {
       audio.src = url;
       if (safeStart > 0) {
         const seekOnMeta = () => {
@@ -387,10 +388,12 @@ export function useAudioEngine() {
         };
         audio.addEventListener('loadedmetadata', seekOnMeta, { once: true });
       }
-      try {
-        audio.currentTime = safeStart;
-      } catch {
-        // will be applied once loadedmetadata fires
+      if (safeStart > 0 && audio.readyState >= 1) {
+        try {
+          audio.currentTime = safeStart;
+        } catch {
+          // will be applied once loadedmetadata fires
+        }
       }
     }
 
@@ -398,21 +401,62 @@ export function useAudioEngine() {
       if (audio.__audioContext && audio.__audioContext.state === 'suspended') {
         audio.__audioContext.resume().catch(() => {});
       }
-      const baseVol = isDuckingRef.current ? volume * 0.3 : volume;
-      if (gentleFadeIn) {
+      const latestVol = usePlayerStore.getState().volume;
+      const baseVol = isDuckingRef.current ? latestVol * 0.3 : latestVol;
+      if (gentleFadeIn && !isIOSDevice()) {
         startGentleFadeIn(audio, 900);
-      } else {
+      } else if (!isIOSDevice()) {
         audio.volume = Math.max(0, Math.min(1, baseVol * sleepFadeFactorRef.current));
       }
-      audio.play().catch((err: any) => {
-        if (err?.name === 'AbortError') return;
-        console.error('Audio playback error:', err);
-        if (err?.name === 'NotAllowedError') {
-          usePlayerStore.getState().setIsPlaying(false);
-        } else {
-          scheduleRecovery('error');
-        }
-      });
+
+      const attemptPlay = (allowCanPlayRetry: boolean) => {
+        audio.play().catch((err: any) => {
+          if (loadedSourceRef.current?.trackId !== trackId || audioRef.current !== audio) return;
+          if (!usePlayerStore.getState().isPlaying) return;
+
+          if (err?.name === 'AbortError') {
+            if (allowCanPlayRetry && audio.paused) {
+              const onCanPlay = () => {
+                audio.removeEventListener('canplay', onCanPlay);
+                if (
+                  loadedSourceRef.current?.trackId === trackId &&
+                  audioRef.current === audio &&
+                  usePlayerStore.getState().isPlaying &&
+                  audio.paused
+                ) {
+                  attemptPlay(false);
+                }
+              };
+              audio.addEventListener('canplay', onCanPlay, { once: true });
+            }
+            return;
+          }
+
+          console.error('Audio playback error:', err);
+          if (err?.name === 'NotAllowedError') {
+            if (allowCanPlayRetry && srcChanged) {
+              const onCanPlay = () => {
+                audio.removeEventListener('canplay', onCanPlay);
+                if (
+                  loadedSourceRef.current?.trackId === trackId &&
+                  audioRef.current === audio &&
+                  usePlayerStore.getState().isPlaying &&
+                  audio.paused
+                ) {
+                  attemptPlay(false);
+                }
+              };
+              audio.addEventListener('canplay', onCanPlay, { once: true });
+            } else {
+              usePlayerStore.getState().setIsPlaying(false);
+            }
+          } else {
+            scheduleRecovery('error');
+          }
+        });
+      };
+
+      attemptPlay(true);
     }
   };
 
@@ -514,8 +558,8 @@ export function useAudioEngine() {
 
     if (!isTrackDownloadedOffline(nextTrack.id)) {
       preloadedTrackRef.current = streamUrl ? { trackId: nextTrack.id, url: streamUrl } : null;
-      // Avoid duplicate parallel network downloads when Standby Deck is already warming the same URL
-      setPreloadSrc(ios && allowNetworkPreload ? streamUrl : '');
+      // On iOS Safari, avoid mounting a second hidden <audio src={streamUrl}> that competes with Deck A's media session
+      setPreloadSrc('');
       warmStandbyDeck(streamUrl, allowNetworkPreload && !ios, nextTrack);
       return;
     }
@@ -533,14 +577,14 @@ export function useAudioEngine() {
         registerBlobUrl(offlineUrl);
         const resolved = offlineUrl || streamUrl;
         preloadedTrackRef.current = resolved ? { trackId: nextTrack.id, url: resolved } : null;
-        setPreloadSrc(ios ? (offlineUrl || (allowNetworkPreload ? streamUrl : '')) : '');
-        warmStandbyDeck(resolved, Boolean(offlineUrl) || (allowNetworkPreload && !ios), nextTrack);
+        setPreloadSrc('');
+        warmStandbyDeck(resolved, Boolean(offlineUrl) && !ios || (allowNetworkPreload && !ios), nextTrack);
         revokeUnusedBlobUrls();
       })
       .catch(() => {
         if (cancelled) return;
         preloadedTrackRef.current = streamUrl ? { trackId: nextTrack.id, url: streamUrl } : null;
-        setPreloadSrc(ios && allowNetworkPreload ? streamUrl : '');
+        setPreloadSrc('');
         warmStandbyDeck(streamUrl, allowNetworkPreload && !ios, nextTrack);
       });
     return () => {
@@ -1187,10 +1231,34 @@ export function useAudioEngine() {
         artwork: [{ src: coverUrl, sizes: '512x512', type: 'image/png' }],
       });
 
+      const syncPlayAfterStoreStep = (prevId: number | null) => {
+        const nextSt = usePlayerStore.getState();
+        const nextTr = nextSt.currentTrack;
+        if (!nextSt.isPlaying || !nextTr || nextTr.id === prevId) return;
+        const preloaded = preloadedTrackRef.current;
+        let syncUrl = '';
+        if (preloaded && preloaded.trackId === nextTr.id && preloaded.url) {
+          syncUrl = preloaded.url;
+        } else if (nextTr.file_path.startsWith('http') || !isTrackDownloadedOffline(nextTr.id)) {
+          syncUrl = buildStreamUrl(nextTr);
+        }
+        if (syncUrl) {
+          applyAudioSource(nextTr.id, syncUrl, true, false, 0);
+        }
+      };
+
       navigator.mediaSession.setActionHandler('play', () => setIsPlaying(true));
       navigator.mediaSession.setActionHandler('pause', () => setIsPlaying(false));
-      navigator.mediaSession.setActionHandler('previoustrack', () => playPrevious());
-      navigator.mediaSession.setActionHandler('nexttrack', () => playNext());
+      navigator.mediaSession.setActionHandler('previoustrack', () => {
+        const prevId = usePlayerStore.getState().currentTrack?.id ?? null;
+        playPrevious();
+        syncPlayAfterStoreStep(prevId);
+      });
+      navigator.mediaSession.setActionHandler('nexttrack', () => {
+        const prevId = usePlayerStore.getState().currentTrack?.id ?? null;
+        playNext();
+        syncPlayAfterStoreStep(prevId);
+      });
       navigator.mediaSession.setActionHandler('seekto', (details) => {
         if (details.seekTime !== undefined && audioRef.current) {
           audioRef.current.currentTime = details.seekTime;
@@ -1626,9 +1694,13 @@ export function useAudioEngine() {
       return;
     }
 
-    // Sweet Fades fallback (iOS / single-deck)
+    // Sweet Fades fallback (non-iOS single-deck only):
+    // On iOS Safari, audio.volume is read-only and calling handleTrackEnded() from timeupdate/setInterval
+    // instead of the native 'ended' event causes WebKit to reject audio.play() with NotAllowedError (Pause).
+    const ios = isIOSDevice();
     let sweetFadeFactor = 1;
     if (
+      !ios &&
       outroStart &&
       dur > 15 &&
       repeatMode !== 'one' &&
@@ -1645,25 +1717,27 @@ export function useAudioEngine() {
       sweetFadeFactor = Math.max(0.08, 1 - elapsed / fadeLen);
     }
 
-    // Single-deck Crossfade volume ramp down fallback near track end (iOS) — capped to 1.5s to avoid long dead air
-    const singleDeckFadeSec = Math.min(1.5, crossfadeDuration);
-    if (crossfadeDuration > 0 && dur > 5 && dur - cur <= singleDeckFadeSec) {
-      const factor = Math.max(0, (dur - cur) / singleDeckFadeSec);
-      if (!isDuckingRef.current) {
-        audioRef.current.volume =
-          volume * Math.cos((Math.PI / 2) * (1 - factor)) * sleepFadeFactorRef.current * endSleepFade * sweetFadeFactor;
+    // Single-deck Crossfade volume ramp down fallback near track end (non-iOS) — capped to 1.5s to avoid long dead air
+    if (!ios) {
+      const singleDeckFadeSec = Math.min(1.5, crossfadeDuration);
+      if (crossfadeDuration > 0 && dur > 5 && dur - cur <= singleDeckFadeSec) {
+        const factor = Math.max(0, (dur - cur) / singleDeckFadeSec);
+        if (!isDuckingRef.current) {
+          audioRef.current.volume =
+            volume * Math.cos((Math.PI / 2) * (1 - factor)) * sleepFadeFactorRef.current * endSleepFade * sweetFadeFactor;
+        }
+      } else if (!isDuckingRef.current) {
+        audioRef.current.volume = volume * sleepFadeFactorRef.current * endSleepFade * sweetFadeFactor;
       }
-    } else if (!isDuckingRef.current) {
-      audioRef.current.volume = volume * sleepFadeFactorRef.current * endSleepFade * sweetFadeFactor;
     }
   };
 
   const handleTimeUpdateRef = useRef(handleTimeUpdate);
   handleTimeUpdateRef.current = handleTimeUpdate;
 
-  // Background-tab transition watchdog: browsers throttle onTimeUpdate when hidden, so check every 250ms while playing
+  // Background-tab transition watchdog (desktop/Android only; iOS uses native 'ended' event in background)
   useEffect(() => {
-    if (!isPlaying || flightMode || typeof window === 'undefined') return;
+    if (!isPlaying || flightMode || typeof window === 'undefined' || isIOSDevice()) return;
     const iv = window.setInterval(() => {
       if (document.hidden && audioRef.current && !audioRef.current.paused) {
         handleTimeUpdateRef.current();
@@ -1676,14 +1750,17 @@ export function useAudioEngine() {
     if (audioRef.current) {
       const dur = audioRef.current.duration;
       setDuration(dur);
-      if (crossfadeTimerRef.current === null && fadeInTimerRef.current === null) {
-        audioRef.current.volume = isDuckingRef.current ? volume * 0.3 : volume;
+      const latestStore = usePlayerStore.getState();
+      if (!isIOSDevice() && crossfadeTimerRef.current === null && fadeInTimerRef.current === null) {
+        audioRef.current.volume = isDuckingRef.current ? latestStore.volume * 0.3 : latestStore.volume;
       }
+      // Always read latest store currentTime (never stale React render closure) so synchronous track switches start at 0
+      const latestTime = latestStore.currentTime;
       const targetPos =
         pendingResumeTimeRef.current !== null
           ? pendingResumeTimeRef.current
-          : currentTime > 0 && Math.abs(audioRef.current.currentTime - currentTime) > 1
-            ? currentTime
+          : latestTime > 0 && Math.abs(audioRef.current.currentTime - latestTime) > 1
+            ? latestTime
             : null;
       if (targetPos !== null && Number.isFinite(targetPos) && targetPos > 0) {
         const clamped = Number.isFinite(dur) && dur > 1 ? Math.min(targetPos, dur - 0.5) : targetPos;

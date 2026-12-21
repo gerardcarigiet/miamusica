@@ -314,11 +314,14 @@ export default function DiscoverStage({
     }
   };
 
+  const fsShell =
+    'min-h-[100dvh] w-full flex flex-col px-3.5 sm:px-8 md:px-12 pt-[max(3.5rem,calc(env(safe-area-inset-top)+2.75rem))] pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))]';
+
   return (
     <div
       className={
         isFullscreen
-          ? 'fixed inset-0 z-[95] bg-[#06040b] overflow-y-auto flex flex-col'
+          ? 'fixed inset-0 z-[95] h-[100dvh] w-[100vw] bg-[#06040b] overflow-y-auto overflow-x-hidden overscroll-contain flex flex-col'
           : 'space-y-3.5'
       }
     >
@@ -334,7 +337,7 @@ export default function DiscoverStage({
         <button
           type="button"
           onClick={toggleFullscreen}
-          className="fixed top-[max(0.85rem,env(safe-area-inset-top))] right-3.5 sm:right-5 z-[100] w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 backdrop-blur-md border border-white/20 text-white/85 hover:text-white flex items-center justify-center shadow-lg transition active:scale-95"
+          className="fixed top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-[100] w-10 h-10 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/20 text-white/90 hover:text-white flex items-center justify-center shadow-lg transition active:scale-95"
           title="Vollbild verkleinern (ESC)"
           aria-label="Vollbild verkleinern"
         >
@@ -342,7 +345,7 @@ export default function DiscoverStage({
         </button>
       )}
 
-      <div className={isFullscreen ? 'relative z-10 w-full flex-1 flex flex-col justify-center' : 'space-y-3.5'}>
+      <div className={isFullscreen ? 'relative z-10 w-full flex-1 flex flex-col' : 'space-y-3.5'}>
       {/* Stage Header + View Mode Switcher (hidden in true Fullscreen) */}
       {!isFullscreen && (
       <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
@@ -598,7 +601,7 @@ export default function DiscoverStage({
         <div
           className={`relative bg-gradient-to-b from-[#130826]/95 via-[#0a0514]/95 to-[#060913]/95 overflow-hidden select-none ${
             isFullscreen
-              ? 'min-h-[100dvh] w-full flex flex-col justify-center p-6 sm:p-10'
+              ? `${fsShell} justify-center`
               : 'rounded-3xl border border-cyan-500/30 p-4 sm:p-6'
           }`}
           onTouchStart={(e) => {
@@ -762,7 +765,7 @@ export default function DiscoverStage({
           <div
             className={`relative overflow-hidden bg-gradient-to-br from-[#21140d] via-[#130b14] to-[#0a0710] ${
               isFullscreen
-                ? 'min-h-[100dvh] w-full flex flex-col justify-center p-6 sm:p-12'
+                ? fsShell
                 : 'rounded-3xl border border-amber-400/35 p-4 sm:p-6 shadow-[0_18px_50px_rgba(0,0,0,0.7)]'
             }`}
           >
@@ -773,11 +776,11 @@ export default function DiscoverStage({
               />
             )}
 
-            <div className={`relative z-10 flex flex-col md:flex-row items-center gap-6 sm:gap-10 ${isFullscreen ? 'max-w-5xl w-full mx-auto' : ''}`}>
+            <div className={`relative z-10 flex flex-col md:flex-row items-center gap-4 sm:gap-10 ${isFullscreen ? 'max-w-5xl w-full mx-auto my-auto' : ''}`}>
               {/* Turntable Platter + Spinning 12" LP + Pivoting Tonearm */}
               <div
                 className={`relative flex-shrink-0 flex items-center justify-center ${
-                  isFullscreen ? 'w-72 h-72 sm:w-80 sm:h-80 lg:w-96 lg:h-96' : 'w-52 h-52 sm:w-56 sm:h-56'
+                  isFullscreen ? 'w-[min(64vw,34dvh,280px)] h-[min(64vw,34dvh,280px)] sm:w-80 sm:h-80 lg:w-96 lg:h-96' : 'w-52 h-52 sm:w-56 sm:h-56'
                 }`}
               >
                 {/* Brushed Metal Strobe Platter Rim */}
@@ -1005,7 +1008,7 @@ export default function DiscoverStage({
           <div
             className={`relative overflow-hidden bg-gradient-to-br from-[#0b1222] via-[#0a0c18] to-[#071524] ${
               isFullscreen
-                ? 'min-h-[100dvh] w-full flex flex-col justify-center p-6 sm:p-12'
+                ? fsShell
                 : 'rounded-3xl border border-sky-400/35 p-4 sm:p-6 shadow-[0_18px_50px_rgba(0,0,0,0.6)]'
             }`}
           >
@@ -1016,13 +1019,13 @@ export default function DiscoverStage({
               />
             )}
 
-            <div className={`relative z-10 flex flex-col md:flex-row items-center gap-6 sm:gap-10 ${isFullscreen ? 'max-w-5xl w-full mx-auto' : ''}`}>
+            <div className={`relative z-10 flex flex-col md:flex-row items-center gap-4 sm:gap-10 ${isFullscreen ? 'max-w-5xl w-full mx-auto my-auto' : ''}`}>
               {/* Translucent Polycarbonate MiniDisc Cartridge */}
               <button
                 type="button"
                 onClick={() => handlePlayItem(featuredTrack)}
                 className={`relative flex-shrink-0 rounded-2xl rounded-tr-[28px] bg-gradient-to-br from-sky-400/20 via-indigo-500/15 to-cyan-300/10 border-2 border-sky-300/40 backdrop-blur-md shadow-[0_14px_35px_rgba(14,165,233,0.28),inset_0_1px_1px_rgba(255,255,255,0.35)] p-2.5 flex items-center justify-between gap-2 group hover:scale-[1.02] transition-transform ${
-                  isFullscreen ? 'w-64 h-60 sm:w-80 sm:h-72' : 'w-48 h-44 sm:w-52 sm:h-48'
+                  isFullscreen ? 'w-[min(64vw,34dvh,256px)] h-[min(60vw,32dvh,240px)] sm:w-80 sm:h-72' : 'w-48 h-44 sm:w-52 sm:h-48'
                 }`}
                 aria-label={`MiniDisc ${featuredTrack.title} abspielen`}
               >
@@ -1216,7 +1219,7 @@ export default function DiscoverStage({
           <div
             className={`relative overflow-hidden bg-gradient-to-br from-[#1b110c] via-[#120b16] to-[#0b0a14] ${
               isFullscreen
-                ? 'min-h-[100dvh] w-full flex flex-col justify-center p-6 sm:p-12'
+                ? fsShell
                 : 'rounded-3xl border border-amber-500/35 p-4 sm:p-6 shadow-[0_18px_50px_rgba(0,0,0,0.65)]'
             }`}
           >
@@ -1227,7 +1230,7 @@ export default function DiscoverStage({
               />
             )}
 
-            <div className={`relative z-10 flex flex-col lg:flex-row items-center gap-6 sm:gap-10 ${isFullscreen ? 'max-w-5xl w-full mx-auto' : ''}`}>
+            <div className={`relative z-10 flex flex-col lg:flex-row items-center gap-4 sm:gap-10 ${isFullscreen ? 'max-w-5xl w-full mx-auto my-auto' : ''}`}>
               {/* Authentic Audio Cassette Shell */}
               <div
                 onClick={() => handlePlayItem(featuredTrack)}
@@ -1240,8 +1243,8 @@ export default function DiscoverStage({
                   }
                 }}
                 aria-label={`Kassette ${featuredTrack.title} abspielen`}
-                className={`relative w-full aspect-[1.58/1] flex-shrink-0 rounded-2xl bg-gradient-to-b from-[#2a2429] via-[#1c181d] to-[#131015] border-2 border-amber-300/35 shadow-[0_16px_40px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.2)] p-3 sm:p-4 flex flex-col justify-between cursor-pointer group hover:scale-[1.01] transition-transform ${
-                  isFullscreen ? 'max-w-[460px] lg:max-w-[520px]' : 'max-w-[330px]'
+                className={`relative w-full aspect-[1.58/1] flex-shrink-0 rounded-2xl bg-gradient-to-b from-[#2a2429] via-[#1c181d] to-[#131015] border-2 border-amber-300/35 shadow-[0_16px_40px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.2)] p-2.5 sm:p-4 flex flex-col justify-between cursor-pointer group hover:scale-[1.01] transition-transform ${
+                  isFullscreen ? 'max-w-[min(92vw,420px)] lg:max-w-[520px]' : 'max-w-[330px]'
                 }`}
               >
                 {/* 4 Corner Screws */}
@@ -1543,7 +1546,7 @@ export default function DiscoverStage({
           <div
             className={`relative overflow-hidden bg-gradient-to-br from-[#0e1519] via-[#0b1017] to-[#08131a] ${
               isFullscreen
-                ? 'min-h-[100dvh] w-full flex flex-col justify-center p-6 sm:p-12'
+                ? fsShell
                 : 'rounded-3xl border border-emerald-400/35 p-4 sm:p-6 shadow-[0_18px_50px_rgba(0,0,0,0.65)]'
             }`}
           >
@@ -1554,14 +1557,14 @@ export default function DiscoverStage({
               />
             )}
 
-            <div className={`relative z-10 flex flex-col md:flex-row items-center gap-6 sm:gap-10 ${isFullscreen ? 'max-w-5xl w-full mx-auto' : ''}`}>
+            <div className={`relative z-10 flex flex-col md:flex-row items-center gap-4 sm:gap-10 ${isFullscreen ? 'max-w-5xl w-full mx-auto my-auto' : ''}`}>
               {/* Circular Brushed-Aluminum CD Lid Window with Spinning Compact Disc */}
               <button
                 type="button"
                 onClick={() => handlePlayItem(featuredTrack)}
                 aria-label={`CD ${featuredTrack.title} abspielen`}
                 className={`relative flex-shrink-0 rounded-full bg-gradient-to-br from-slate-700 via-slate-900 to-slate-950 p-3 border-2 border-slate-400/45 shadow-[0_18px_45px_rgba(16,185,129,0.22),inset_0_2px_6px_rgba(255,255,255,0.22)] group hover:scale-[1.02] transition-transform ${
-                  isFullscreen ? 'w-64 h-64 sm:w-80 sm:h-80 lg:w-96 lg:h-96' : 'w-48 h-48 sm:w-52 sm:h-52'
+                  isFullscreen ? 'w-[min(64vw,34dvh,264px)] h-[min(64vw,34dvh,264px)] sm:w-80 sm:h-80 lg:w-96 lg:h-96' : 'w-48 h-48 sm:w-52 sm:h-52'
                 }`}
               >
                 {/* Optical Laser Pickup Rail underneath Disc */}

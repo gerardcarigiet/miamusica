@@ -168,6 +168,8 @@ export default function RetroBonusDecks({
   onToggleFavorite,
 }: RetroBonusDecksProps) {
   const [vuLeft, vuRight] = useAnalogMeters(isFeaturedPlaying && (mode === 'reel' || mode === 'tube'));
+  const fsShell =
+    'min-h-[100dvh] w-full flex flex-col px-3.5 sm:px-8 md:px-12 pt-[max(3.5rem,calc(env(safe-area-inset-top)+2.75rem))] pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))]';
 
   const renderDeckTray = (accentBorder: string, accentActive: string, badgePrefix: string) =>
     !isFullscreen && items.length > 1 ? (
@@ -218,7 +220,7 @@ export default function RetroBonusDecks({
         <div
           className={`relative overflow-hidden bg-gradient-to-b from-[#2b3038] via-[#1c2026] to-[#111419] ${
             isFullscreen
-              ? 'min-h-[100dvh] w-full flex flex-col justify-center p-6 sm:p-12'
+              ? fsShell
               : 'rounded-3xl border-2 border-slate-400/40 p-4 sm:p-6 shadow-[0_20px_55px_rgba(0,0,0,0.75)]'
           }`}
         >
@@ -379,7 +381,7 @@ export default function RetroBonusDecks({
         <div
           className={`relative overflow-hidden bg-gradient-to-b from-[#0c1018] via-[#090b12] to-[#05060a] ${
             isFullscreen
-              ? 'min-h-[100dvh] w-full flex flex-col justify-center p-6 sm:p-12'
+              ? fsShell
               : 'rounded-3xl border-2 border-sky-400/35 p-4 sm:p-6 shadow-[0_22px_60px_rgba(0,0,0,0.85)]'
           }`}
         >
@@ -495,12 +497,12 @@ export default function RetroBonusDecks({
   /* ===================================================================== */
   if (mode === 'ipod') {
     return (
-      <div className={isFullscreen ? 'min-h-[100dvh] w-full flex items-center justify-center p-6' : 'space-y-4'}>
-        <div className="flex justify-center py-2 w-full">
+      <div className={isFullscreen ? `${fsShell} items-center` : 'space-y-4'}>
+        <div className={`flex justify-center py-1 w-full ${isFullscreen ? 'my-auto' : ''}`}>
           {/* Anodized Aluminum iPod Classic Shell */}
           <div
-            className={`w-full max-w-[300px] sm:max-w-[330px] rounded-[34px] bg-gradient-to-b from-[#e4e7ec] via-[#cfd5de] to-[#aeb6c2] p-5 border-2 border-white/80 shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_2px_4px_rgba(255,255,255,0.9)] flex flex-col items-center gap-5 ${
-              isFullscreen ? 'scale-105 sm:scale-110' : ''
+            className={`w-full max-w-[min(88vw,310px)] sm:max-w-[330px] rounded-[34px] bg-gradient-to-b from-[#e4e7ec] via-[#cfd5de] to-[#aeb6c2] p-4 sm:p-5 border-2 border-white/80 shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_2px_4px_rgba(255,255,255,0.9)] flex flex-col items-center gap-4 sm:gap-5 ${
+              isFullscreen ? 'sm:scale-105' : ''
             }`}
           >
             {/* Classic Color LCD Screen */}
@@ -635,8 +637,8 @@ export default function RetroBonusDecks({
   /* ===================================================================== */
   if (mode === 'boombox') {
     return (
-      <div className={isFullscreen ? 'min-h-[100dvh] w-full flex flex-col justify-center p-5 sm:p-10' : 'space-y-4'}>
-        <div className="relative pt-5 max-w-5xl w-full mx-auto">
+      <div className={isFullscreen ? fsShell : 'space-y-4'}>
+        <div className={`relative pt-3 sm:pt-5 max-w-5xl w-full mx-auto ${isFullscreen ? 'my-auto' : ''}`}>
           {/* Chrome Carry Handle */}
           <div className="mx-auto w-2/3 h-6 rounded-t-2xl border-t-4 border-x-4 border-slate-300/80 shadow-md" />
 
@@ -649,7 +651,7 @@ export default function RetroBonusDecks({
                   type="button"
                   onClick={() => onPlayItem(featuredTrack)}
                   className={`relative rounded-full bg-gradient-to-br from-slate-300 via-slate-600 to-slate-900 p-2.5 border-2 border-white/40 shadow-2xl ${
-                    isFullscreen ? 'w-44 h-44 sm:w-52 sm:h-52' : 'w-36 h-36 sm:w-44 sm:h-44'
+                    isFullscreen ? 'w-[min(36vw,140px)] h-[min(36vw,140px)] sm:w-52 sm:h-52' : 'w-36 h-36 sm:w-44 sm:h-44'
                   }`}
                 >
                   <div
@@ -735,7 +737,7 @@ export default function RetroBonusDecks({
                   type="button"
                   onClick={() => onPlayItem(featuredTrack)}
                   className={`relative rounded-full bg-gradient-to-br from-slate-300 via-slate-600 to-slate-900 p-2.5 border-2 border-white/40 shadow-2xl ${
-                    isFullscreen ? 'w-44 h-44 sm:w-52 sm:h-52' : 'w-36 h-36 sm:w-44 sm:h-44'
+                    isFullscreen ? 'w-[min(36vw,140px)] h-[min(36vw,140px)] sm:w-52 sm:h-52' : 'w-36 h-36 sm:w-44 sm:h-44'
                   }`}
                 >
                   <div
@@ -762,11 +764,11 @@ export default function RetroBonusDecks({
   /* ===================================================================== */
   if (mode === 'carradio') {
     return (
-      <div className={isFullscreen ? 'min-h-[100dvh] w-full flex flex-col justify-center p-5 sm:p-12 bg-[#070709]' : 'space-y-4'}>
+      <div className={isFullscreen ? `${fsShell} bg-[#070709]` : 'space-y-4'}>
         <div
           className={`bg-gradient-to-b from-[#141418] via-[#0c0c10] to-[#070709] ${
             isFullscreen
-              ? 'max-w-5xl w-full mx-auto rounded-3xl border-2 border-amber-500/45 p-6 sm:p-10 shadow-[0_22px_60px_rgba(0,0,0,0.85)]'
+              ? 'max-w-5xl w-full mx-auto my-auto rounded-3xl border-2 border-amber-500/45 p-4 sm:p-10 shadow-[0_22px_60px_rgba(0,0,0,0.85)]'
               : 'rounded-3xl border-2 border-amber-500/40 p-4 sm:p-6 shadow-[0_22px_60px_rgba(0,0,0,0.85)]'
           }`}
         >
@@ -892,11 +894,11 @@ export default function RetroBonusDecks({
   /* ===================================================================== */
   const stripCode = (idx: number) => `${String.fromCharCode(65 + Math.floor(idx / 4))}${(idx % 4) + 1}`;
   return (
-    <div className={isFullscreen ? 'min-h-[100dvh] w-full flex flex-col justify-center' : 'space-y-4'}>
+    <div className={isFullscreen ? 'w-full flex-1 flex flex-col' : 'space-y-4'}>
       <div
         className={`relative overflow-hidden bg-gradient-to-b from-[#2b0b18] via-[#180712] to-[#0f0610] ${
           isFullscreen
-            ? 'min-h-[100dvh] w-full flex flex-col justify-center p-6 sm:p-12'
+            ? fsShell
             : 'rounded-[28px] border-[3px] border-amber-300/70 p-4 sm:p-6 shadow-[0_0_40px_rgba(236,72,153,0.35),inset_0_0_30px_rgba(245,158,11,0.2)]'
         }`}
       >

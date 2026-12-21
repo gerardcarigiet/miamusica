@@ -481,3 +481,81 @@ def test_stripe_2plus1_checkout_webhook_idempotency_and_portal(client: TestClien
         assert fam_refreshed.storage_quota_bytes == FREEMIUM_FREE_STORAGE_QUOTA_BYTES
         assert fam_refreshed.max_members == FREEMIUM_FREE_MAX_MEMBERS
         assert kept_track is not None  # User music is NEVER deleted on downgrade
+
+
+def test_stripe_family_trial_once_per_family_and_configurable(client: TestClient, monkeypatch):
+    monkeypatch.setenv("APP_RELEASE_MODE", "freemium")
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_dummy_trial")
+    monkeypatch.setenv("STRIPE_PRICE_ID_FAMILY_CLOUD", "price_fam_monthly")
+    monkeypatch.setenv("STRIPE_PRICE_ID_FAMILY_CLOUD_YEARLY", "price_fam_yearly")
+    monkeypatch.setenv("STRIPE_PRICE_ID_PRO_STUDIO", "price_pro_once")
+    monkeypatch.delenv("STRIPE_FAMILY_TRIAL_DAYS", raising=False)
+
+    called = []
+
+    class _FakeResp:
+        status_code = 200
+
+        def json(self):
+            return {"id": "cs_trial_1", "url": "https://checkout.stripe.com/c/pay/cs_trial_1"}
+
+    def _fake_post(url, data=None, auth=None, timeout=15):
+        called.append({"url": url, "data": dict(data or {})})
+        return _FakeResp()
+
+    monkeypatch.setattr("app.routers.entitlements.requests.post", _fake_post)
+
+    with Session(engine) as session:
+        fam = Family(
+            name="Trial Fam",
+            slug=f"trial-fam-{secrets.token_hex(4)}",
+            plan="free",
+            storage_quota_bytes=FREEMIUM_FREE_STORAGE_QUOTA_BYTES,
+            max_members=1,
+        )
+        session.add(fam)
+        session.flush()
+        user = User(
+            family_id=fam.id,
+            username=f"trial_u_{secrets.token_hex(4)}",
+            hashed_password=get_password_hash("TrialPass-123!"),
+            role="admin",
+        )
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+        fam_id = fam.id
+        headers = _auth_header_for(user)
+
+    # 1. First-time Family Cloud checkout gets 30-day trial + upfront credit card collection
+    res = client.post("/api/entitlements/checkout-url", json={"product": "family_cloud"}, headers=headers)
+    assert res.status_code == 200
+    assert res.json()["trial_days"] == 30
+    assert called[-1]["data"]["subscription_data[trial_period_days]"] == "30"
+    assert called[-1]["data"]["payment_method_collection"] == "always"
+
+    # 2. One-time Pro Studio product never gets a trial
+    res_pro = client.post("/api/entitlements/checkout-url", json={"product": "pro_studio"}, headers=headers)
+    assert res_pro.status_code == 200
+    assert res_pro.json()["trial_days"] == 0
+    assert "subscription_data[trial_period_days]" not in called[-1]["data"]
+
+    # 3. STRIPE_FAMILY_TRIAL_DAYS=0 disables the trial
+    monkeypatch.setenv("STRIPE_FAMILY_TRIAL_DAYS", "0")
+    res_disabled = client.post("/api/entitlements/checkout-url", json={"product": "family_cloud"}, headers=headers)
+    assert res_disabled.status_code == 200
+    assert res_disabled.json()["trial_days"] == 0
+    assert "subscription_data[trial_period_days]" not in called[-1]["data"]
+
+    # 4. Returning family (family.stripe_customer_id already set) does NOT get a second free trial
+    monkeypatch.setenv("STRIPE_FAMILY_TRIAL_DAYS", "30")
+    with Session(engine) as session:
+        fam_db = session.get(Family, fam_id)
+        fam_db.stripe_customer_id = "cus_existing_family_123"
+        session.add(fam_db)
+        session.commit()
+
+    res_returning = client.post("/api/entitlements/checkout-url", json={"product": "family_cloud_yearly"}, headers=headers)
+    assert res_returning.status_code == 200
+    assert res_returning.json()["trial_days"] == 0
+    assert "subscription_data[trial_period_days]" not in called[-1]["data"]

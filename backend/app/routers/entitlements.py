@@ -151,6 +151,31 @@ def _is_stripe_configured(product_key: str) -> bool:
     return bool((os.getenv("STRIPE_SECRET_KEY") or "").strip() and _get_stripe_price_id(product_key))
 
 
+def _get_stripe_family_trial_days() -> int:
+    raw = (os.getenv("STRIPE_FAMILY_TRIAL_DAYS") or "30").strip()
+    try:
+        days = int(raw)
+    except ValueError:
+        return 0
+    return max(0, min(days, 365))
+
+
+def _resolve_checkout_trial_days(user: User, product_key: str, session: Optional[Session] = None) -> int:
+    """Grant the configured Stripe trial once per user/family on Family Cloud subscriptions."""
+    if product_key not in _FAMILY_CLOUD_PRODUCTS:
+        return 0
+    trial_days = _get_stripe_family_trial_days()
+    if trial_days <= 0:
+        return 0
+    if (getattr(user, "stripe_customer_id", None) or "").strip():
+        return 0
+    if session is not None:
+        fam = session.get(Family, get_family_id(user))
+        if fam and (getattr(fam, "stripe_customer_id", None) or "").strip():
+            return 0
+    return trial_days
+
+
 def _resolve_request_origin(request: Request) -> str:
     origin = (request.headers.get("origin") or "").strip().rstrip("/")
     if origin.startswith("https://") or origin.startswith("http://"):
@@ -167,13 +192,15 @@ def _create_stripe_checkout_session(
     request: Request,
     user: User,
     product_key: str,
-) -> str:
+    session: Optional[Session] = None,
+) -> tuple[str, int]:
     secret_key = (os.getenv("STRIPE_SECRET_KEY") or "").strip()
     price_id = _get_stripe_price_id(product_key)
     if not secret_key or not price_id:
         raise HTTPException(status_code=503, detail="Stripe Checkout ist nicht konfiguriert.")
 
     is_sub = IAP_CATALOG[product_key]["type"] == "subscription"
+    trial_days = _resolve_checkout_trial_days(user, product_key, session)
     origin = _resolve_request_origin(request)
     fid = str(get_family_id(user))
 
@@ -201,6 +228,10 @@ def _create_stripe_checkout_session(
         form_data["subscription_data[metadata][username]"] = user.username
         form_data["subscription_data[metadata][family_id]"] = fid
         form_data["subscription_data[metadata][product]"] = product_key
+        if trial_days > 0:
+            form_data["subscription_data[trial_period_days]"] = str(trial_days)
+            form_data["subscription_data[metadata][trial_days]"] = str(trial_days)
+            form_data["payment_method_collection"] = "always"
 
     try:
         resp = requests.post(
@@ -223,7 +254,7 @@ def _create_stripe_checkout_session(
     url = (resp.json() or {}).get("url")
     if not url:
         raise HTTPException(status_code=502, detail="Stripe hat keine Checkout-URL zurückgegeben.")
-    return url
+    return url, trial_days
 
 
 def _public_catalog() -> dict:
@@ -356,6 +387,7 @@ def sync_skin_plays(
 def get_checkout_url(
     payload: CheckoutUrlRequest,
     request: Request,
+    session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
     product_key = (payload.product or "").strip().lower()
@@ -363,12 +395,15 @@ def get_checkout_url(
         raise HTTPException(status_code=400, detail="Unbekanntes Produkt.")
 
     if _is_stripe_configured(product_key):
-        checkout_url = _create_stripe_checkout_session(request, current_user, product_key)
+        checkout_url, trial_days = _create_stripe_checkout_session(
+            request, current_user, product_key, session=session
+        )
         return {
             "configured": True,
             "provider": "stripe",
             "product": product_key,
             "checkout_url": checkout_url,
+            "trial_days": trial_days,
         }
 
     return {
@@ -376,6 +411,7 @@ def get_checkout_url(
         "provider": "stripe",
         "product": product_key,
         "checkout_url": None,
+        "trial_days": 0,
     }
 
 

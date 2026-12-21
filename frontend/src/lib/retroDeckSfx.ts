@@ -218,3 +218,64 @@ export function playCdSeekSound(): void {
     // ignore Web Audio errors
   }
 }
+
+/**
+ * Warm vinyl turntable needle-drop thump + gentle nostalgic surface crackle (~380ms).
+ */
+export function playVinylDropSound(): void {
+  const ctx = getSfxContext();
+  if (!ctx) return;
+
+  try {
+    const now = ctx.currentTime;
+
+    // 1. Soft low-frequency cartridge touchdown thump
+    const thump = ctx.createOscillator();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(115, now);
+    thump.frequency.exponentialRampToValueAtTime(38, now + 0.085);
+
+    const thumpGain = ctx.createGain();
+    thumpGain.gain.setValueAtTime(0.18, now);
+    thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+
+    thump.connect(thumpGain);
+    thumpGain.connect(ctx.destination);
+    thump.start(now);
+    thump.stop(now + 0.1);
+
+    // 2. Subtle warm vinyl surface hiss + 3-4 tiny dust pops
+    const dur = 0.38;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const env = Math.sin((Math.PI * i) / len);
+      let sample = (Math.random() * 2 - 1) * 0.035 * env;
+      // Occasional tiny nostalgic vinyl crackle impulse
+      if (Math.random() < 0.0012) {
+        sample += (Math.random() > 0.5 ? 1 : -1) * 0.45 * env;
+      }
+      data[i] = sample;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(2400, now);
+    filter.Q.setValueAtTime(0.9, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now + 0.02);
+  } catch {
+    // ignore Web Audio errors
+  }
+}

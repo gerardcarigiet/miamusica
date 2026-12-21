@@ -21,9 +21,14 @@ import {
 } from 'lucide-react';
 import { Track } from '@/types';
 import { usePlayerStore } from '@/store/usePlayerStore';
-import { playCassetteSeekSound, playCdSeekSound, playMechanicalClick } from '@/lib/retroDeckSfx';
+import {
+  playCassetteSeekSound,
+  playCdSeekSound,
+  playMechanicalClick,
+  playVinylDropSound,
+} from '@/lib/retroDeckSfx';
 
-export type DiscoverViewMode = 'coverflow' | 'minidisc' | 'cassette' | 'cd';
+export type DiscoverViewMode = 'coverflow' | 'vinyl' | 'minidisc' | 'cassette' | 'cd';
 
 export interface DiscoverFeedItem {
   track: Track;
@@ -102,6 +107,7 @@ export default function DiscoverStage({
     const saved = localStorage.getItem(VIEW_STORAGE_KEY);
     if (
       saved === 'coverflow' ||
+      saved === 'vinyl' ||
       saved === 'minidisc' ||
       saved === 'cassette' ||
       saved === 'cd'
@@ -118,7 +124,10 @@ export default function DiscoverStage({
   useEffect(() => {
     if (!currentTrackId || !items.length) return;
     const playingIdx = items.findIndex((item) => item.track.id === currentTrackId);
-    if (playingIdx !== -1 && (isFullscreen || viewMode === 'cassette' || viewMode === 'cd' || viewMode === 'minidisc')) {
+    if (
+      playingIdx !== -1 &&
+      (isFullscreen || viewMode === 'vinyl' || viewMode === 'cassette' || viewMode === 'cd' || viewMode === 'minidisc')
+    ) {
       setActiveIdx(playingIdx);
     }
   }, [currentTrackId, items, isFullscreen, viewMode]);
@@ -212,6 +221,8 @@ export default function DiscoverStage({
       playMechanicalClick(true);
     } else if (viewMode === 'cd') {
       triggerCdSeek();
+    } else if (viewMode === 'vinyl') {
+      playVinylDropSound();
     }
     if (currentTrackId === track.id) {
       onTogglePlay();
@@ -242,6 +253,8 @@ export default function DiscoverStage({
       triggerTapeWind(delta >= 0 ? 'ff' : 'rew', 420);
     } else if (viewMode === 'cd') {
       triggerCdSeek();
+    } else if (viewMode === 'vinyl') {
+      playVinylDropSound();
     }
     // In Fullscreen Deck mode, stepping immediately plays the selected track like a real Hi-Fi deck
     if (isFullscreen && items[nextIdx]?.track) {
@@ -299,6 +312,25 @@ export default function DiscoverStage({
             >
               <Disc3 className="w-3 h-3" />
               <span className="hidden sm:inline">Cover-Flow</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'vinyl'}
+              onClick={() => selectViewMode('vinyl')}
+              className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+                viewMode === 'vinyl'
+                  ? 'bg-gradient-to-r from-pink-600/85 to-amber-500/85 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+              title="Langspielplatte / Vinyl-Plattenspieler (33⅓ RPM)"
+            >
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="9" />
+                <circle cx="12" cy="12" r="5" strokeOpacity="0.45" />
+                <circle cx="12" cy="12" r="2" fill="currentColor" />
+              </svg>
+              <span className="hidden sm:inline">Vinyl LP</span>
             </button>
             <button
               type="button"
@@ -558,7 +590,244 @@ export default function DiscoverStage({
       )}
 
       {/* ===================================================================== */}
-      {/* VIEW 2: MINIDISC HI-MD DECK (90s/2000s Sony MZ-R Aesthetic)           */}
+      {/* VIEW 2: LANGSPIELPLATTE / VINYL-PLATTENSPIELER (33⅓ RPM Hi-Fi Deck)   */}
+      {/* ===================================================================== */}
+      {viewMode === 'vinyl' && (
+        <div className="space-y-4">
+          <div className="relative rounded-3xl overflow-hidden border border-amber-400/35 bg-gradient-to-br from-[#21140d] via-[#130b14] to-[#0a0710] p-4 sm:p-6 shadow-[0_18px_50px_rgba(0,0,0,0.7)]">
+            {featuredCover && (
+              <div
+                className="absolute inset-0 bg-cover bg-center blur-3xl opacity-20 pointer-events-none"
+                style={{ backgroundImage: `url(${featuredCover})` }}
+              />
+            )}
+
+            <div className="relative z-10 flex flex-col md:flex-row items-center gap-6 sm:gap-8">
+              {/* Turntable Platter + Spinning 12" LP + Pivoting Tonearm */}
+              <div
+                className={`relative flex-shrink-0 flex items-center justify-center ${
+                  isFullscreen ? 'w-64 h-64 sm:w-72 sm:h-72' : 'w-52 h-52 sm:w-56 sm:h-56'
+                }`}
+              >
+                {/* Brushed Metal Strobe Platter Rim */}
+                <button
+                  type="button"
+                  onClick={() => handlePlayItem(featuredTrack)}
+                  aria-label={`Langspielplatte ${featuredTrack.title} abspielen`}
+                  className="relative w-full h-full rounded-full p-2 bg-gradient-to-br from-stone-600 via-stone-800 to-stone-950 border-2 border-amber-300/35 shadow-[0_20px_50px_rgba(0,0,0,0.75),inset_0_1px_2px_rgba(255,255,255,0.2)] group hover:scale-[1.01] transition-transform"
+                >
+                  {/* 12" Black Vinyl LP with Grooves & Rotating Cover Center Label */}
+                  <div
+                    className={`relative w-full h-full rounded-full vinyl-grooves border border-white/10 shadow-inner flex items-center justify-center overflow-hidden ${
+                      isFeaturedPlaying ? 'animate-spin' : ''
+                    }`}
+                    style={isFeaturedPlaying ? { animationDuration: '5.5s' } : undefined}
+                  >
+                    {/* Subtle glossy vinyl light reflection */}
+                    <div
+                      className="absolute inset-0 pointer-events-none opacity-30"
+                      style={{
+                        background:
+                          'conic-gradient(from 25deg, transparent 0deg, rgba(255,255,255,0.45) 28deg, transparent 58deg, transparent 180deg, rgba(255,255,255,0.35) 208deg, transparent 240deg)',
+                      }}
+                    />
+
+                    {/* Center Printed LP Label with Cover Art */}
+                    <div className="relative z-10 w-[40%] h-[40%] rounded-full overflow-hidden border-2 border-amber-200/70 shadow-lg bg-slate-900 flex items-center justify-center">
+                      {featuredCover ? (
+                        <img src={featuredCover} alt={featuredTrack.title} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-pink-700 via-amber-700 to-purple-900 flex items-center justify-center">
+                          <Music className="w-6 h-6 text-amber-100" />
+                        </div>
+                      )}
+                      {/* Center Spindle Hole */}
+                      <span className="absolute w-3 h-3 rounded-full bg-[#09070c] border border-slate-300/80 shadow-inner" />
+                    </div>
+                  </div>
+
+                  {/* Hover Play/Pause Overlay */}
+                  <div className="absolute inset-2 rounded-full bg-black/30 opacity-0 group-hover:opacity-100 transition flex items-center justify-center z-10">
+                    <span className="w-12 h-12 rounded-full bg-gradient-to-r from-pink-500 to-amber-400 text-slate-950 flex items-center justify-center shadow-xl">
+                      {isFeaturedPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
+                    </span>
+                  </div>
+                </button>
+
+                {/* Pivoting Metallic Tonearm (drops onto LP when playing, rests on stand when paused) */}
+                <div
+                  className="absolute -top-1 -right-2 z-20 pointer-events-none origin-[72%_18%] transition-transform duration-700 ease-out"
+                  style={{
+                    transform: isFeaturedPlaying ? 'rotate(24deg)' : 'rotate(2deg)',
+                  }}
+                >
+                  <div className="relative w-12 h-36 sm:h-40">
+                    {/* Gimbal Pivot Base */}
+                    <div className="absolute top-1 right-1 w-8 h-8 rounded-full bg-gradient-to-br from-slate-300 via-slate-500 to-slate-800 border border-white/40 shadow-lg flex items-center justify-center">
+                      <span className="w-3 h-3 rounded-full bg-amber-300/80 border border-black/60" />
+                    </div>
+                    {/* S-Shaped Tonearm Rod */}
+                    <div className="absolute top-7 right-4 w-1.5 h-24 sm:h-28 rounded-full bg-gradient-to-b from-slate-200 via-slate-400 to-slate-600 shadow-md rotate-[10deg]" />
+                    {/* Headshell & Stylus Cartridge */}
+                    <div className="absolute bottom-2 left-1.5 w-4 h-7 rounded-sm bg-gradient-to-b from-amber-300 to-amber-600 border border-black/60 shadow-lg rotate-[22deg]" />
+                  </div>
+                </div>
+
+                {/* Warm Strobe Pitch LED */}
+                <span
+                  className={`absolute bottom-2 left-2 z-20 px-2 py-0.5 rounded-full text-[8px] font-mono font-bold border ${
+                    isFeaturedPlaying
+                      ? 'bg-amber-500/25 border-amber-400/70 text-amber-200 shadow-[0_0_10px_rgba(245,158,11,0.5)]'
+                      : 'bg-black/60 border-white/15 text-slate-400'
+                  }`}
+                >
+                  33⅓ RPM
+                </span>
+              </div>
+
+              {/* Right: Sleeve Info + Analog Controls */}
+              <div className="flex-1 w-full min-w-0 space-y-3 text-center md:text-left">
+                <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-pink-500/20 border border-pink-400/50 text-pink-200">
+                    {featured.badge}
+                  </span>
+                  <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/15 border border-amber-400/35 text-amber-200">
+                    12&quot; LP · DIRECT DRIVE
+                  </span>
+                  {featuredTrack.release_year && (
+                    <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/5 border border-white/10 text-slate-300">
+                      {featuredTrack.release_year}
+                    </span>
+                  )}
+                </div>
+
+                <div>
+                  <h3 className="text-lg sm:text-2xl font-black text-amber-50 leading-tight truncate">
+                    {featuredTrack.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-amber-300/85 font-semibold truncate mt-0.5">
+                    {featuredTrack.artist}
+                    {featuredTrack.album ? ` · ${featuredTrack.album}` : ''}
+                  </p>
+                </div>
+
+                {/* Interactive LP Groove Progress Bar */}
+                {isFeaturedCurrent && liveDuration > 0 && (
+                  <div className="space-y-1">
+                    <div
+                      role="slider"
+                      tabIndex={0}
+                      aria-label="Nadel-Position auf der Platte wählen"
+                      aria-valuemin={0}
+                      aria-valuemax={Math.round(liveDuration)}
+                      aria-valuenow={Math.round(livePosition)}
+                      onClick={(e) => {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                        playVinylDropSound();
+                        requestSeek(ratio * liveDuration);
+                      }}
+                      className="h-2 rounded-full bg-stone-900 border border-amber-400/30 overflow-hidden cursor-pointer"
+                    >
+                      <div
+                        className="h-full bg-gradient-to-r from-pink-500 to-amber-400 transition-all duration-200"
+                        style={{ width: `${liveProgressPct}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-[10px] font-mono text-amber-300/75">
+                      <span>{formatDeckTime(livePosition)}</span>
+                      <span>{formatDeckTime(liveDuration)}</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Turntable Hardware Controls */}
+                <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap pt-1">
+                  <button
+                    type="button"
+                    onClick={() => stepActive(-1)}
+                    className="px-3 py-2 rounded-xl bg-stone-800/90 hover:bg-stone-700 border border-white/15 text-amber-100 text-xs font-mono font-bold flex items-center gap-1 transition"
+                    aria-label="Vorherige Platte"
+                  >
+                    <SkipBack className="w-3.5 h-3.5" />
+                    <span>PREV LP</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePlayItem(featuredTrack)}
+                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-amber-500 hover:from-pink-400 hover:to-amber-400 text-slate-950 text-xs font-mono font-black uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_20px_rgba(245,158,11,0.3)] transition active:scale-95"
+                  >
+                    {isFeaturedPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                    <span>{isFeaturedPlaying ? 'PAUSE' : 'PLAY LP'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stepActive(1)}
+                    className="px-3 py-2 rounded-xl bg-stone-800/90 hover:bg-stone-700 border border-white/15 text-amber-100 text-xs font-mono font-bold flex items-center gap-1 transition"
+                    aria-label="Nächste Platte"
+                  >
+                    <span>NEXT LP</span>
+                    <SkipForward className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onToggleFavorite(featuredTrack.id)}
+                    className={`p-2 rounded-xl border transition ${
+                      isFeaturedFav
+                        ? 'bg-pink-500/25 border-pink-400/70 text-pink-300'
+                        : 'bg-white/5 border-white/15 text-slate-300 hover:text-pink-300'
+                    }`}
+                    aria-label="Favorit umschalten"
+                  >
+                    <Heart className={`w-4 h-4 ${isFeaturedFav ? 'fill-current' : ''}`} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Vinyl Record Crate (Plattenkiste) */}
+          {items.length > 1 && (
+            <div className="flex gap-2.5 overflow-x-auto pb-2 snap-x">
+              {items.map((item, idx) => {
+                const tr = item.track;
+                const cov = normalizeCoverUrl(tr.cover_path, true);
+                const isSelected = idx === safeIdx;
+                return (
+                  <button
+                    key={`${tr.id}-${idx}`}
+                    type="button"
+                    onClick={() => {
+                      setActiveIdx(idx);
+                      handlePlayItem(tr);
+                    }}
+                    className={`snap-start w-32 flex-shrink-0 rounded-xl p-1.5 text-left transition border ${
+                      isSelected
+                        ? 'bg-amber-500/20 border-amber-400 shadow-[0_0_14px_rgba(245,158,11,0.3)]'
+                        : 'bg-stone-900/70 hover:bg-stone-800/80 border-amber-500/20'
+                    }`}
+                  >
+                    <div className="relative aspect-square rounded-lg overflow-hidden bg-slate-900 mb-1.5">
+                      {cov ? (
+                        <img src={cov} alt={tr.title} loading="lazy" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-amber-950/60">
+                          <Disc3 className="w-6 h-6 text-amber-300/70" />
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-[11px] font-bold text-amber-50 truncate">{tr.title}</p>
+                    <p className="text-[9px] text-amber-300/80 truncate">{tr.artist}</p>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* VIEW 3: MINIDISC HI-MD DECK (90s/2000s Sony MZ-R Aesthetic)           */}
       {/* ===================================================================== */}
       {viewMode === 'minidisc' && (
         <div className="space-y-4">

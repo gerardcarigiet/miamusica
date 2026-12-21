@@ -188,6 +188,13 @@ def _resolve_request_origin(request: Request) -> str:
     return f"https://{app_domain}" if app_domain else "http://localhost:3000"
 
 
+def _get_allowed_billing_countries() -> List[str]:
+    raw = (os.getenv("ALLOWED_BILLING_COUNTRIES") or os.getenv("ALLOWED_SIGNUP_COUNTRIES") or "CH,LI").strip().upper()
+    if not raw or raw in ("*", "ALL"):
+        return []
+    return [c.strip() for c in raw.split(",") if len(c.strip()) == 2 and c.strip().isalpha()]
+
+
 def _create_stripe_checkout_session(
     request: Request,
     user: User,
@@ -218,6 +225,10 @@ def _create_stripe_checkout_session(
         "metadata[family_id]": fid,
         "metadata[product]": product_key,
     }
+    allowed_countries = _get_allowed_billing_countries()
+    for idx, code in enumerate(allowed_countries):
+        form_data[f"shipping_address_collection[allowed_countries][{idx}]"] = code
+
     existing_customer_id = (getattr(user, "stripe_customer_id", None) or "").strip()
     if existing_customer_id:
         form_data["customer"] = existing_customer_id

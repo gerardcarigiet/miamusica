@@ -533,6 +533,8 @@ def test_stripe_family_trial_once_per_family_and_configurable(client: TestClient
     assert res_default.json()["trial_days"] == 0
     assert "subscription_data[trial_period_days]" not in called[-1]["data"]
     assert called[-1]["data"]["billing_address_collection"] == "required"
+    assert called[-1]["data"]["shipping_address_collection[allowed_countries][0]"] == "CH"
+    assert called[-1]["data"]["shipping_address_collection[allowed_countries][1]"] == "LI"
 
     # 1. Explicit STRIPE_FAMILY_TRIAL_DAYS=30 grants 30-day trial + upfront credit card collection
     monkeypatch.setenv("STRIPE_FAMILY_TRIAL_DAYS", "30")

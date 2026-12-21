@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import '@/app/globals.css';
 import Navbar from '@/components/Navbar';
 import AudioPlayer from '@/components/AudioPlayer';
+import CloudHandoffBanner from '@/components/CloudHandoffBanner';
 import MiaAssistantWidget from '@/components/MiaAssistantWidget';
 import UpdatePrompt from '@/components/UpdatePrompt';
 import FluidBackground from '@/components/FluidBackground';
@@ -168,6 +169,7 @@ export default function RootLayout({
               </div>
               <UpgradePromptModal />
               <AudioPlayer />
+              <CloudHandoffBanner />
               <ZenScreensaverOverlay />
               <ScreensaverMenuModal />
               <WurlitzerCoinOverlay />

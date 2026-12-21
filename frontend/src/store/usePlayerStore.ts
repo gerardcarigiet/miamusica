@@ -596,12 +596,21 @@ export const usePlayerStore = create<PlayerState>()(
         set({ repeatMode: nextMode });
       },
 
-      setCrossfadeDuration: (crossfadeDuration: number) => set({ crossfadeDuration }),
-      toggleDjEnabled: () => {
-        const { isDjEnabled } = get();
-        set({ isDjEnabled: !isDjEnabled });
+      setCrossfadeDuration: (crossfadeDuration: number) => {
+        const clamped = Math.max(0, Math.min(12, Math.round(crossfadeDuration)));
+        set({ crossfadeDuration: clamped });
+        scheduleSaveCloudPrefs({ crossfade_duration: clamped });
       },
-      setDjFrequency: (djFrequency: number) => set({ djFrequency }),
+      toggleDjEnabled: () => {
+        const next = !get().isDjEnabled;
+        set({ isDjEnabled: next });
+        scheduleSaveCloudPrefs({ is_dj_enabled: next });
+      },
+      setDjFrequency: (djFrequency: number) => {
+        const clamped = Math.max(1, Math.min(10, Math.round(djFrequency)));
+        set({ djFrequency: clamped });
+        scheduleSaveCloudPrefs({ dj_frequency: clamped });
+      },
       setShowVisualizer3D: (showVisualizer3D: boolean) => set({ showVisualizer3D }),
       setShowEqualizerModal: (showEqualizerModal: boolean) => set({ showEqualizerModal }),
       setEqEnabled: (eqEnabled: boolean) => {
@@ -711,8 +720,30 @@ export const usePlayerStore = create<PlayerState>()(
           };
           set((curr) => ({
             ...serverPrefs,
+            ...(typeof data.crossfade_duration === 'number' ? { crossfadeDuration: data.crossfade_duration } : {}),
+            ...(typeof data.is_dj_enabled === 'boolean' ? { isDjEnabled: data.is_dj_enabled } : {}),
+            ...(typeof data.dj_frequency === 'number' ? { djFrequency: data.dj_frequency } : {}),
             userAudioPrefsMap: { ...curr.userAudioPrefsMap, [key]: serverPrefs },
           }));
+          if (typeof window !== 'undefined') {
+            if (typeof data.skin === 'string' && data.skin) {
+              try {
+                localStorage.setItem('miamusica_skin_v1', data.skin);
+                document.documentElement.setAttribute('data-skin', data.skin);
+                window.dispatchEvent(new CustomEvent('miamusica:skin-synced', { detail: data.skin }));
+              } catch {
+                // ignore
+              }
+            }
+            if (typeof data.discover_view === 'string' && data.discover_view) {
+              try {
+                localStorage.setItem('miamusica_discover_view_v1', data.discover_view);
+                window.dispatchEvent(new CustomEvent('miamusica:discover-view-synced', { detail: data.discover_view }));
+              } catch {
+                // ignore
+              }
+            }
+          }
         } catch {
           // Offline / transient error: keep per-user cached prefs
         }
@@ -883,6 +914,25 @@ export const usePlayerStore = create<PlayerState>()(
     }
   )
 );
+
+let _cloudPrefsSaveTimer: ReturnType<typeof setTimeout> | null = null;
+let _cloudPrefsPending: Record<string, unknown> = {};
+export function scheduleSaveCloudPrefs(partial: Record<string, unknown>) {
+  if (typeof window === 'undefined') return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  _cloudPrefsPending = { ..._cloudPrefsPending, ...partial };
+  if (_cloudPrefsSaveTimer) clearTimeout(_cloudPrefsSaveTimer);
+  _cloudPrefsSaveTimer = setTimeout(() => {
+    const body = { ..._cloudPrefsPending };
+    _cloudPrefsPending = {};
+    fetch('/api/extras/audio-prefs', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(body),
+    }).catch(() => {});
+  }, 300);
+}
 
 let _audioPrefsSaveTimer: ReturnType<typeof setTimeout> | null = null;
 function scheduleSaveUserAudioPrefs(

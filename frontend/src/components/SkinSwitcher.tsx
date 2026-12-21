@@ -572,6 +572,12 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
       credentials: 'include',
       body: JSON.stringify({ skin: next }),
     }).catch(() => {});
+    fetch('/api/extras/audio-prefs', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ skin: next }),
+    }).catch(() => {});
   };
 
   const toggleUnlockAll = async () => {

@@ -146,6 +146,14 @@ export default function DiscoverStage({
     if (saved && ALL_DISCOVER_MODES.includes(saved)) {
       setViewMode(saved);
     }
+    const onViewSynced = (e: Event) => {
+      const next = (e as CustomEvent<string>).detail as DiscoverViewMode;
+      if (next && ALL_DISCOVER_MODES.includes(next)) {
+        setViewMode(next);
+      }
+    };
+    window.addEventListener('miamusica:discover-view-synced', onViewSynced);
+    return () => window.removeEventListener('miamusica:discover-view-synced', onViewSynced);
   }, []);
 
   useEffect(() => {
@@ -231,6 +239,12 @@ export default function DiscoverStage({
     setViewMode(mode);
     if (typeof window !== 'undefined') {
       localStorage.setItem(VIEW_STORAGE_KEY, mode);
+      fetch('/api/extras/audio-prefs', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ discover_view: mode }),
+      }).catch(() => {});
     }
   };
 

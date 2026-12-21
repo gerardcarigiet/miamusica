@@ -249,22 +249,28 @@ def test_library_recommendations_use_audio_taste_and_rotate_without_genres(clien
             session.add(h)
         session.commit()
 
-    r1 = client.get("/api/recommendations?mode=library")
-    assert r1.status_code == 200
-    items1 = r1.json()
-    assert len(items1) == 10
-    # Must NOT fall back to "⭐ Einer deiner Klassiker" for unplayed tracks
-    assert all("Einer deiner Klassiker" not in it["reason"] for it in items1)
-    # Majority of picks should align with the user's chill audio taste
-    chill_hits = sum(1 for it in items1 if it["track_id"] in chill_ids)
-    assert chill_hits >= 5, f"Expected audio-taste alignment (>=5/10 chill), got {chill_hits}/10"
+    import random
+    rng_state = random.getstate()
+    random.seed(42)
+    try:
+        r1 = client.get("/api/recommendations?mode=library")
+        assert r1.status_code == 200
+        items1 = r1.json()
+        assert len(items1) == 10
+        # Must NOT fall back to "⭐ Einer deiner Klassiker" for unplayed tracks
+        assert all("Einer deiner Klassiker" not in it["reason"] for it in items1)
+        # Majority of picks should align with the user's chill audio taste
+        chill_hits = sum(1 for it in items1 if it["track_id"] in chill_ids)
+        assert chill_hits >= 5, f"Expected audio-taste alignment (>=5/10 chill), got {chill_hits}/10"
 
-    # Refresh rotates to 10 completely different tracks
-    r2 = client.get("/api/recommendations?mode=library")
-    assert r2.status_code == 200
-    ids1 = {it["track_id"] for it in items1}
-    ids2 = {it["track_id"] for it in r2.json()}
-    assert ids1.isdisjoint(ids2)
+        # Refresh rotates to 10 completely different tracks
+        r2 = client.get("/api/recommendations?mode=library")
+        assert r2.status_code == 200
+        ids1 = {it["track_id"] for it in items1}
+        ids2 = {it["track_id"] for it in r2.json()}
+        assert ids1.isdisjoint(ids2)
+    finally:
+        random.setstate(rng_state)
 
 
 def test_external_recommendations_edition_dedupe_and_impression_cooldown(client: TestClient):

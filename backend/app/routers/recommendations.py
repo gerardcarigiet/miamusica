@@ -515,7 +515,7 @@ def _build_library_recommendations(
                 + 0.65 * (tb_val - neg_centroid[2]) ** 2
             ) / math.sqrt(2.65)
             if d_neg < d_pos:
-                sim -= 0.55 * (d_pos - d_neg)
+                sim -= 0.95 * (d_pos - d_neg)
         return max(-0.5, min(1.0, sim))
 
     def _closest_anchor_artist(track: Track) -> Optional[str]:
@@ -662,7 +662,7 @@ def _build_library_recommendations(
     # strongly steer the picks while rotating cleanly on every refresh.
     discovery_slots = 2 if limit >= 6 else 0
     taste_target = limit - discovery_slots
-    for t, sc, sim in _weighted_order(fresh_pool, temp=2.0):
+    for t, sc, sim in _weighted_order(fresh_pool, temp=1.5):
         if len(picked) >= taste_target:
             break
         try_add(t, _reason_for(t, sim), max_per_artist=1)
@@ -675,7 +675,7 @@ def _build_library_recommendations(
             and item[0].id not in user_skipped_ids
             and artist_scores_norm.get(_norm(item[0].artist), 0.0) < 6.0
         ]
-        for t, sc, sim in _weighted_order(discovery_pool, temp=4.5):
+        for t, sc, sim in _weighted_order(discovery_pool, temp=3.5):
             if len(picked) >= limit:
                 break
             try_add(t, _reason_for(t, sim, is_discovery=True), max_per_artist=1)

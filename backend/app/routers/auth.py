@@ -25,9 +25,13 @@ from app.services.tenant_service import (
     get_app_base_domain,
     build_family_workspace_url,
     get_family_member_count,
+    get_default_free_quota_bytes,
+    get_default_free_max_members,
+    check_family_member_limit,
     serialize_family_summary,
     should_enforce_quotas,
 )
+from app.services.plan_service import require_feature, user_has_feature, raise_upgrade_required
 from app.services.email_service import send_password_reset_email
 from app.auth import (
     DUMMY_PASSWORD_HASH,
@@ -226,8 +230,8 @@ def register_family(
             name=fam_name,
             slug=slug,
             plan="free",
-            storage_quota_bytes=DEFAULT_FREE_STORAGE_QUOTA_BYTES,
-            max_members=2,
+            storage_quota_bytes=get_default_free_quota_bytes(),
+            max_members=get_default_free_max_members(),
         )
         session.add(family)
         session.flush()
@@ -422,12 +426,15 @@ def create_family_user(
     admin: User = Depends(require_admin),
 ):
     fid = get_family_id(admin)
-    fam = get_or_create_family(session, fid)
-    if should_enforce_quotas() and get_family_member_count(session, fid) >= int(fam.max_members or 2):
-        raise HTTPException(
-            status_code=402,
-            detail="Mitglieder-Limit erreicht. Upgrade auf MiaMusica Family Cloud für bis zu 8 Familienmitglieder.",
+    allowed, plan_status = user_has_feature(session, admin, "family_multi_user")
+    if not allowed:
+        raise_upgrade_required(
+            code="FEATURE_UPGRADE_REQUIRED",
+            feature="family_multi_user",
+            plan=plan_status["plan"],
+            message="Mehrere Familienmitglieder erfordern MiaMusica Family Cloud.",
         )
+    check_family_member_limit(session, fid)
     uname = _validate_username(payload.username)
     pwd = validate_password_strength(payload.password, min_length=8)
     existing = session.exec(select(User).where(User.username == uname)).first()
@@ -732,8 +739,10 @@ def list_invites(
 def create_invite(
     payload: CreateInviteRequest,
     session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_feature("family_multi_user")),
 ):
+    fid = get_family_id(current_user)
+    check_family_member_limit(session, fid)
     role = "admin" if (current_user.role == "admin" and payload.role == "admin") else "family"
     max_uses = max(1, min(20, int(payload.max_uses or 1)))
     days = max(1, min(30, int(payload.expires_in_days or 7)))
@@ -821,12 +830,7 @@ def accept_invite(
             raise HTTPException(status_code=409, detail="Dieser Benutzername ist bereits vergeben.")
 
         inv_fid = int(getattr(inv, "family_id", 1) or 1)
-        fam = get_or_create_family(session, inv_fid)
-        if should_enforce_quotas() and get_family_member_count(session, inv_fid) >= int(fam.max_members or 2):
-            raise HTTPException(
-                status_code=402,
-                detail="Diese Familie hat das Mitglieder-Limit erreicht. Bitte auf Family Cloud upgraden.",
-            )
+        check_family_member_limit(session, inv_fid)
 
         new_user = User(
             family_id=inv_fid,

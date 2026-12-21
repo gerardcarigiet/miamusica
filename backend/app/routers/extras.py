@@ -925,7 +925,7 @@ async def _run_audio_analysis_job(family_id: int, track_ids: List[int]) -> None:
 async def start_library_analysis(
     force: bool = False,
     session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_feature("audio_analysis_mood_radar")),
 ):
     from app.auth import is_superadmin
     if not is_superadmin(current_user) and current_user.role != "admin":
@@ -983,7 +983,7 @@ def get_auto_harmonic_dj_mix(
     limit: int = 20,
     reshuffle: bool = False,
     session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_feature("sweet_fades_auto_dj")),
 ):
     """Build a harmonic Auto-DJ mix for the user — using seed_track_id or automatically picking a great seed."""
     from app.services.audio_analyzer import camelot_distance
@@ -1055,7 +1055,7 @@ def get_user_dna_mix(
     limit: int = 25,
     reshuffle: bool = False,
     session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_feature("audio_analysis_mood_radar")),
 ):
     """Return per-user Smart DNA Mix (unlocked after >= 10 signal points & >= 3 analyzed tracks)."""
     required_signals = 10
@@ -1148,7 +1148,7 @@ def get_harmonic_auto_dj_mix(
     track_id: int,
     limit: int = 20,
     session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_feature("sweet_fades_auto_dj")),
 ):
     """Build a harmonic Auto-DJ mix ordered by Camelot Wheel compatibility, BPM & energy."""
     from app.services.audio_analyzer import camelot_distance
@@ -1290,7 +1290,7 @@ def get_mood_radar_mix(
     user_id: Optional[int] = None,
     scope: str = "user",
     session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_feature("audio_analysis_mood_radar")),
 ):
     """Return tracks closest to the selected (energy, valence) point on the 2D Mood Radar.
     Defaults to user-personalized ranking (scope='user'); pass scope='family' for the whole library.
@@ -1359,7 +1359,7 @@ def get_music_dna(
     user_id: Optional[int] = None,
     scope: str = "user",
     session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_feature("audio_analysis_mood_radar")),
 ):
     """Return musical DNA profile — personalized per user by default, plus all family members' DNA."""
     fid = get_family_id(current_user)
@@ -1442,7 +1442,7 @@ def get_music_dna(
 @router.get("/sync-manifest")
 def get_https_sync_manifest(
     session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_feature("offline_batch")),
 ):
     """Lightweight HTTPS Delta-Sync manifest for the cross-platform Desktop App (macOS/Win/Linux)."""
     fid = get_family_id(current_user)
@@ -1475,17 +1475,26 @@ def get_plan_status(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    """Return active release mode (open_beta / freemium + 30-day reverse trial), features, and family quota."""
+    """Return active release mode (open_beta / freemium + 30-day reverse trial), features, billing, and family quota."""
     from app.models import Family
+    from app.routers.entitlements import get_public_billing_products
+
     fid = get_family_id(current_user)
     fam = session.get(Family, fid)
     status_data = get_user_plan_status(current_user, family=fam)
     status_data["family"] = serialize_family_summary(session, fid)
-    status_data["customer_portal_url"] = (
-        os.getenv("STRIPE_CUSTOMER_PORTAL_URL")
-        or os.getenv("LEMONSQUEEZY_CUSTOMER_PORTAL_URL")
-        or ""
-    ).strip() or None
+    static_portal_url = (os.getenv("STRIPE_CUSTOMER_PORTAL_URL") or "").strip() or None
+    has_stripe_key = bool((os.getenv("STRIPE_SECRET_KEY") or "").strip())
+    has_customer_id = bool(
+        (getattr(current_user, "stripe_customer_id", None) or "").strip()
+        or (fam and (getattr(fam, "stripe_customer_id", None) or "").strip())
+    )
+    status_data["customer_portal_url"] = static_portal_url
+    status_data["billing"] = {
+        "provider": "stripe",
+        "portal_available": bool((has_stripe_key and has_customer_id) or static_portal_url),
+        "products": get_public_billing_products(),
+    }
     return status_data
 
 

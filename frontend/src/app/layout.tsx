@@ -17,6 +17,9 @@ import ScreensaverMenuModal from '@/components/ScreensaverMenuModal';
 import WurlitzerCoinOverlay from '@/components/WurlitzerCoinOverlay';
 import FlightModeOverlay from '@/components/FlightModeOverlay';
 import AppFeedbackHost from '@/components/AppFeedbackHost';
+import UpgradePromptModal from '@/components/UpgradePromptModal';
+import TrialStatusBanner from '@/components/TrialStatusBanner';
+import { installFreemiumInterceptor } from '@/lib/freemiumEvents';
 import { applySkinToDocument, loadSavedSkin } from '@/components/SkinSwitcher';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useNavStore } from '@/store/useNavStore';
@@ -43,6 +46,7 @@ export default function RootLayout({
   const showStealthShell = isPublicAuthPage || isLoading || !user;
 
   useEffect(() => {
+    installFreemiumInterceptor();
     fetchUser();
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch((err) => {
@@ -145,11 +149,13 @@ export default function RootLayout({
                 <Navbar />
                 <main className="relative flex-1 w-full md:pl-60">
                   <div className="max-w-6xl w-full mx-auto px-3 py-3 md:p-6 pb-[calc(9.5rem+env(safe-area-inset-bottom))] md:pb-28">
+                    <TrialStatusBanner />
                     {children}
                   </div>
                 </main>
                 <MiaAssistantWidget />
               </div>
+              <UpgradePromptModal />
               <AudioPlayer />
               <ZenScreensaverOverlay />
               <ScreensaverMenuModal />

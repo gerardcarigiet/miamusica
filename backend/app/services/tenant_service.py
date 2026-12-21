@@ -11,11 +11,15 @@ from sqlmodel import Session, select
 
 from app.models import (
     DEFAULT_FREE_STORAGE_QUOTA_BYTES,
+    FAMILY_CLOUD_MAX_MEMBERS,
     FAMILY_CLOUD_STORAGE_QUOTA_BYTES,
+    FREEMIUM_FREE_MAX_MEMBERS,
+    FREEMIUM_FREE_STORAGE_QUOTA_BYTES,
     Family,
     Track,
     User,
 )
+from app.services.plan_service import get_release_mode, raise_upgrade_required
 
 
 RESERVED_FAMILY_SLUGS = {
@@ -112,6 +116,37 @@ def generate_unique_family_slug(session: Session, name: str) -> str:
     return f"{base}-{secrets.token_hex(4)}"
 
 
+def get_default_free_quota_bytes() -> int:
+    if get_release_mode() == "freemium":
+        return FREEMIUM_FREE_STORAGE_QUOTA_BYTES
+    return DEFAULT_FREE_STORAGE_QUOTA_BYTES
+
+
+def get_default_free_max_members(family_id: int = 0) -> int:
+    if get_release_mode() == "freemium":
+        return FREEMIUM_FREE_MAX_MEMBERS
+    return 8 if family_id == 1 else 2
+
+
+def get_effective_storage_quota_bytes(fam: Family) -> int:
+    if fam.plan == "family_cloud":
+        return int(fam.storage_quota_bytes or FAMILY_CLOUD_STORAGE_QUOTA_BYTES)
+    if get_release_mode() == "freemium":
+        stored = int(fam.storage_quota_bytes or FREEMIUM_FREE_STORAGE_QUOTA_BYTES)
+        return min(stored, FREEMIUM_FREE_STORAGE_QUOTA_BYTES)
+    return int(fam.storage_quota_bytes or DEFAULT_FREE_STORAGE_QUOTA_BYTES)
+
+
+def get_effective_max_members(fam: Family) -> int:
+    if fam.plan == "family_cloud":
+        if get_release_mode() == "freemium":
+            return FAMILY_CLOUD_MAX_MEMBERS
+        return int(fam.max_members or FAMILY_CLOUD_MAX_MEMBERS)
+    if get_release_mode() == "freemium":
+        return FREEMIUM_FREE_MAX_MEMBERS
+    return int(fam.max_members or 2)
+
+
 def get_or_create_family(session: Session, family_id: int) -> Family:
     fam = session.get(Family, family_id)
     if fam:
@@ -121,8 +156,8 @@ def get_or_create_family(session: Session, family_id: int) -> Family:
         name="Meine Familie",
         slug="default" if family_id == 1 else f"family-{family_id}",
         plan="free",
-        storage_quota_bytes=DEFAULT_FREE_STORAGE_QUOTA_BYTES,
-        max_members=8 if family_id == 1 else 2,
+        storage_quota_bytes=get_default_free_quota_bytes(),
+        max_members=get_default_free_max_members(family_id),
     )
     session.add(fam)
     session.commit()
@@ -154,6 +189,41 @@ def should_enforce_quotas() -> bool:
     return mode == "freemium"
 
 
+def check_family_member_limit(
+    session: Session,
+    family_id: int,
+    enforce: Optional[bool] = None,
+) -> Dict[str, Any]:
+    """Return family member count stats and raise 402 MEMBER_LIMIT_REACHED if limit is exceeded."""
+    fam = get_or_create_family(session, family_id)
+    members = get_family_member_count(session, family_id)
+    max_members = get_effective_max_members(fam)
+    active_enforce = should_enforce_quotas() if enforce is None else enforce
+
+    if active_enforce and members >= max_members:
+        raise_upgrade_required(
+            code="MEMBER_LIMIT_REACHED",
+            feature="family_multi_user",
+            plan=fam.plan,
+            message=(
+                f"Mitglieder-Limit erreicht ({members}/{max_members}). "
+                f"Upgrade auf MiaMusica Family Cloud für bis zu {FAMILY_CLOUD_MAX_MEMBERS} Familienmitglieder."
+            ),
+            extra={
+                "member_count": members,
+                "max_members": max_members,
+                "upgrade_product": "family_cloud",
+            },
+        )
+
+    return {
+        "family_id": fam.id,
+        "plan": fam.plan,
+        "member_count": members,
+        "max_members": max_members,
+    }
+
+
 def check_family_storage_quota(
     session: Session,
     family_id: int,
@@ -163,21 +233,22 @@ def check_family_storage_quota(
     """Return family storage stats and raise 402 if quota enforcement is active and exceeded."""
     fam = get_or_create_family(session, family_id)
     used = get_family_storage_usage_bytes(session, family_id)
-    quota = int(fam.storage_quota_bytes or DEFAULT_FREE_STORAGE_QUOTA_BYTES)
+    quota = get_effective_storage_quota_bytes(fam)
     projected = used + max(0, int(incoming_bytes or 0))
     active_enforce = should_enforce_quotas() if enforce is None else enforce
 
     if active_enforce and quota > 0 and projected > quota:
         used_gb = round(used / (1024 ** 3), 2)
         quota_gb = round(quota / (1024 ** 3), 2)
-        raise HTTPException(
-            status_code=402,
-            detail={
-                "code": "STORAGE_QUOTA_EXCEEDED",
-                "message": (
-                    f"Familienspeicher voll ({used_gb} GB / {quota_gb} GB). "
-                    "Upgrade auf MiaMusica Family Cloud (100 GB) für mehr Speicherplatz."
-                ),
+        raise_upgrade_required(
+            code="STORAGE_QUOTA_EXCEEDED",
+            feature="storage_quota",
+            plan=fam.plan,
+            message=(
+                f"Familienspeicher voll ({used_gb} GB / {quota_gb} GB). "
+                "Upgrade auf MiaMusica Family Cloud (100 GB) für mehr Speicherplatz."
+            ),
+            extra={
                 "storage_used_bytes": used,
                 "storage_quota_bytes": quota,
                 "incoming_bytes": incoming_bytes,
@@ -201,7 +272,7 @@ def apply_family_cloud_entitlement(session: Session, user: User, enabled: bool) 
     if enabled:
         fam.plan = "family_cloud"
         fam.storage_quota_bytes = FAMILY_CLOUD_STORAGE_QUOTA_BYTES
-        fam.max_members = 8
+        fam.max_members = FAMILY_CLOUD_MAX_MEMBERS
     else:
         # Only downgrade family if no other member holds active family_cloud
         other_paid = session.exec(
@@ -213,8 +284,8 @@ def apply_family_cloud_entitlement(session: Session, user: User, enabled: bool) 
         ).first()
         if not other_paid:
             fam.plan = "pro" if user.pro_studio else "free"
-            fam.storage_quota_bytes = DEFAULT_FREE_STORAGE_QUOTA_BYTES
-            fam.max_members = 2
+            fam.storage_quota_bytes = get_default_free_quota_bytes()
+            fam.max_members = get_default_free_max_members(fid)
     session.add(fam)
     session.commit()
     session.refresh(fam)
@@ -224,8 +295,9 @@ def apply_family_cloud_entitlement(session: Session, user: User, enabled: bool) 
 def serialize_family_summary(session: Session, family_id: int) -> Dict[str, Any]:
     fam = get_or_create_family(session, family_id)
     used = get_family_storage_usage_bytes(session, family_id)
-    quota = int(fam.storage_quota_bytes or DEFAULT_FREE_STORAGE_QUOTA_BYTES)
+    quota = get_effective_storage_quota_bytes(fam)
     members = get_family_member_count(session, family_id)
+    max_members = get_effective_max_members(fam)
     return {
         "id": fam.id,
         "name": fam.name,
@@ -236,5 +308,5 @@ def serialize_family_summary(session: Session, family_id: int) -> Dict[str, Any]
         "storage_quota_bytes": quota,
         "storage_used_pct": round((used / quota) * 100.0, 1) if quota > 0 else 0.0,
         "member_count": members,
-        "max_members": fam.max_members,
+        "max_members": max_members,
     }

@@ -1022,7 +1022,7 @@ _CUE_ANALYSIS_SEMAPHORE = asyncio.Semaphore(2)
 async def get_track_cue_points(
     track_id: int,
     session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_feature("sweet_fades_auto_dj")),
 ):
     """Return (and lazily compute + cache) radio cue-in / cue-out silence points for gapless transitions."""
     track = _get_family_track(session, track_id, current_user)

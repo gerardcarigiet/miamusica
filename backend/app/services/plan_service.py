@@ -124,27 +124,68 @@ def get_user_plan_status(user: User, family: Optional[Family] = None) -> Dict[st
     }
 
 
+def build_upgrade_required_detail(
+    code: str,
+    message: str,
+    *,
+    feature: Optional[str] = None,
+    plan: Optional[str] = None,
+    extra: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    detail: Dict[str, Any] = {
+        "code": code,
+        "feature": feature,
+        "plan": plan,
+        "message": message,
+    }
+    if extra:
+        detail.update(extra)
+    return detail
+
+
+def raise_upgrade_required(
+    code: str,
+    message: str,
+    *,
+    feature: Optional[str] = None,
+    plan: Optional[str] = None,
+    extra: Optional[Dict[str, Any]] = None,
+) -> None:
+    raise HTTPException(
+        status_code=402,
+        detail=build_upgrade_required_detail(
+            code=code,
+            message=message,
+            feature=feature,
+            plan=plan,
+            extra=extra,
+        ),
+    )
+
+
+def user_has_feature(session: Session, user: User, feature_key: str) -> tuple[bool, Dict[str, Any]]:
+    fam_id = int(getattr(user, "family_id", 1) or 1)
+    fam = session.get(Family, fam_id)
+    status = get_user_plan_status(user, family=fam)
+    return (feature_key in status["features"]), status
+
+
 def require_feature(feature_key: str):
     """FastAPI dependency that enforces Pro/Family feature access in freemium mode."""
     def _checker(
         session: Session = Depends(get_session),
         current_user: User = Depends(get_current_user),
     ) -> User:
-        fam_id = int(getattr(current_user, "family_id", 1) or 1)
-        fam = session.get(Family, fam_id)
-        status = get_user_plan_status(current_user, family=fam)
-        if feature_key not in status["features"]:
-            raise HTTPException(
-                status_code=402,
-                detail={
-                    "code": "FEATURE_UPGRADE_REQUIRED",
-                    "feature": feature_key,
-                    "plan": status["plan"],
-                    "message": (
-                        "Diese Pro-Funktion erfordert nach Ablauf der 30-Tage-Testphase "
-                        "MiaMusica Pro Studio oder Family Cloud."
-                    ),
-                },
+        allowed, status = user_has_feature(session, current_user, feature_key)
+        if not allowed:
+            raise_upgrade_required(
+                code="FEATURE_UPGRADE_REQUIRED",
+                feature=feature_key,
+                plan=status["plan"],
+                message=(
+                    "Diese Pro-Funktion erfordert nach Ablauf der 30-Tage-Testphase "
+                    "MiaMusica Pro Studio oder Family Cloud."
+                ),
             )
         return current_user
 

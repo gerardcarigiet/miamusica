@@ -15,6 +15,7 @@ from app.auth import DUMMY_PASSWORD_HASH, verify_password
 from app.security import SUBSONIC_AUTH_LIMITER, get_real_client_ip, sanitize_header_filename
 from app.routers.stream import resolve_file_path
 from app.services.tenant_service import get_family_id
+from app.services.plan_service import user_has_feature, raise_upgrade_required
 from app.utils.metadata import resolve_cover_bytes
 
 _CURRENT_SUBSONIC_REQUEST: ContextVar[Optional[Request]] = ContextVar("_CURRENT_SUBSONIC_REQUEST", default=None)
@@ -78,6 +79,14 @@ def authenticate_subsonic(
                 return None
         if verify_password(clean_p, user.hashed_password):
             SUBSONIC_AUTH_LIMITER.reset(rate_key)
+            allowed, plan_status = user_has_feature(session, user, "carplay_subsonic")
+            if not allowed:
+                raise_upgrade_required(
+                    code="FEATURE_UPGRADE_REQUIRED",
+                    feature="carplay_subsonic",
+                    plan=plan_status["plan"],
+                    message="CarPlay & Subsonic API erfordern nach der 30-Tage-Testphase MiaMusica Pro Studio oder Family Cloud.",
+                )
             return user
         SUBSONIC_AUTH_LIMITER.record(rate_key)
         return None
@@ -93,6 +102,14 @@ def authenticate_subsonic(
                 and hmac.compare_digest(expected_md5, t.lower())
             ):
                 SUBSONIC_AUTH_LIMITER.reset(rate_key)
+                allowed, plan_status = user_has_feature(session, user, "carplay_subsonic")
+                if not allowed:
+                    raise_upgrade_required(
+                        code="FEATURE_UPGRADE_REQUIRED",
+                        feature="carplay_subsonic",
+                        plan=plan_status["plan"],
+                        message="CarPlay & Subsonic API erfordern nach der 30-Tage-Testphase MiaMusica Pro Studio oder Family Cloud.",
+                    )
                 return user
         SUBSONIC_AUTH_LIMITER.record(rate_key)
         return None

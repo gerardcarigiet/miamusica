@@ -18,16 +18,30 @@ if str(BACKEND_ROOT) not in sys.path:
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session
+from sqlmodel import Session, select
 
+from app.auth import get_password_hash
 from app.database import engine, init_db
 from app.main import app
-from app.models import Track
+from app.models import Track, User
 
 
 @pytest.fixture(scope="module")
 def client():
     init_db()
+    with Session(engine) as session:
+        existing = session.exec(select(User).where(User.username == "testadmin")).first()
+        if existing is None:
+            session.add(
+                User(
+                    family_id=1,
+                    username="testadmin",
+                    hashed_password=get_password_hash(_TEST_ADMIN_PASS),
+                    role="admin",
+                    early_adopter=True,
+                )
+            )
+            session.commit()
     with TestClient(app) as c:
         yield c
 
@@ -177,8 +191,9 @@ def test_entitlements_skin_progression_and_instant_unlock(client):
     assert me["early_adopter"] is True
     assert me["billing_mode"] == "open_beta"
     assert isinstance(me["unlocked_skins"], list)
-    assert "single_skin" in me["catalog"]
-    assert "all_worlds_pass" in me["catalog"]
+    assert set(me["catalog"].keys()) == {"family_cloud", "family_cloud_yearly", "pro_studio", "supporter_coin"}
+    assert "single_skin" not in me["catalog"]
+    assert "all_worlds_pass" not in me["catalog"]
 
     # Sync offline plays
     sync_res = client.post("/api/entitlements/sync-plays", json={"skin_plays": 12})
@@ -201,81 +216,116 @@ def test_entitlements_skin_progression_and_instant_unlock(client):
 
     all_off = client.post("/api/entitlements/unlock-all-worlds", json={"enabled": False})
     assert all_off.status_code == 200
-    assert all_off.json()["all_worlds_pass"] is False
+    assert all_off.json()["ok"] is True
 
 
-def test_lemonsqueezy_checkout_url_and_verified_webhook(client, monkeypatch):
+def test_stripe_checkout_url_and_verified_webhook(client, monkeypatch):
     import hashlib
     import hmac
     import json
+    import time
 
     _login_admin(client)
     me = client.get("/api/entitlements/me").json()
     user_id = me["user_id"]
 
-    monkeypatch.setenv("LEMONSQUEEZY_WEBHOOK_SECRET", "test-ls-secret-123")
-    monkeypatch.setenv("LEMONSQUEEZY_CHECKOUT_SINGLE_SKIN", "https://miamusica.lemonsqueezy.com/buy/skin123")
-    monkeypatch.setenv("LEMONSQUEEZY_CHECKOUT_ALL_WORLDS", "https://miamusica.lemonsqueezy.com/buy/all456")
-    monkeypatch.setenv("LEMONSQUEEZY_PRODUCT_ID_SINGLE_SKIN", "prod_skin_123")
-    monkeypatch.setenv("LEMONSQUEEZY_PRODUCT_ID_ALL_WORLDS", "prod_all_456")
-    monkeypatch.setenv("LEMONSQUEEZY_PRODUCT_ID_FAMILY_CLOUD", "prod_fc_789")
+    webhook_secret = "whsec_core_api_test_123"
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_core_api_123")
+    monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", webhook_secret)
+    monkeypatch.setenv("STRIPE_PRICE_ID_FAMILY_CLOUD", "price_fc_core_123")
+    monkeypatch.setenv("STRIPE_PRICE_ID_FAMILY_CLOUD_YEARLY", "price_fcy_core_123")
+    monkeypatch.setenv("STRIPE_PRICE_ID_PRO_STUDIO", "price_pro_core_456")
+    monkeypatch.setenv("STRIPE_PRICE_ID_SUPPORTER_COIN", "price_coin_core_789")
 
-    # Checkout URL appends custom user_id, product & skin_id
-    co_res = client.post("/api/entitlements/checkout-url", json={"product": "single_skin", "skin_id": "kpop"})
-    assert co_res.status_code == 200
-    co_data = co_res.json()
-    assert co_data["configured"] is True
-    assert "checkout%5Bcustom%5D%5Bskin_id%5D=kpop" in co_data["checkout_url"]
-    assert f"checkout%5Bcustom%5D%5Buser_id%5D={user_id}" in co_data["checkout_url"]
-
-    # Invalid webhook signature is rejected
-    bad_wh = client.post(
+    # Legacy LemonSqueezy webhook route must be removed (404)
+    legacy_wh = client.post(
         "/api/entitlements/webhooks/lemonsqueezy",
         content=b"{}",
         headers={"X-Signature": "deadbeef", "Content-Type": "application/json"},
     )
+    assert legacy_wh.status_code == 404
+
+    # Mock Stripe Checkout Sessions API
+    captured = []
+
+    class _FakeStripeResp:
+        status_code = 200
+
+        def json(self):
+            return {"id": "cs_core_test_1", "url": "https://checkout.stripe.com/c/pay/cs_core_test_1"}
+
+    def _fake_post(url, data=None, auth=None, timeout=15):
+        captured.append({"url": url, "data": data})
+        return _FakeStripeResp()
+
+    monkeypatch.setattr("app.routers.entitlements.requests.post", _fake_post)
+
+    # Checkout URL creates a Stripe Checkout Session for pro_studio
+    co_res = client.post("/api/entitlements/checkout-url", json={"product": "pro_studio"})
+    assert co_res.status_code == 200, co_res.text
+    co_data = co_res.json()
+    assert co_data["configured"] is True
+    assert co_data["provider"] == "stripe"
+    assert co_data["checkout_url"] == "https://checkout.stripe.com/c/pay/cs_core_test_1"
+    assert captured[-1]["data"]["line_items[0][price]"] == "price_pro_core_456"
+    assert captured[-1]["data"]["metadata[user_id]"] == str(user_id)
+
+    # Invalid Stripe webhook signature is rejected
+    bad_wh = client.post(
+        "/api/entitlements/webhooks/stripe",
+        content=b"{}",
+        headers={"Stripe-Signature": "t=12345,v1=deadbeef", "Content-Type": "application/json"},
+    )
     assert bad_wh.status_code == 401
 
-    # Valid signed order_created webhook unlocks single skin + all_worlds_pass
-    def _send_ls_event(event_obj: dict):
+    def _send_stripe_event(event_obj: dict):
         raw = json.dumps(event_obj).encode("utf-8")
-        sig = hmac.new(b"test-ls-secret-123", raw, hashlib.sha256).hexdigest()
+        ts = str(int(time.time()))
+        sig = hmac.new(webhook_secret.encode("utf-8"), f"{ts}.".encode("utf-8") + raw, hashlib.sha256).hexdigest()
         return client.post(
-            "/api/entitlements/webhooks/lemonsqueezy",
+            "/api/entitlements/webhooks/stripe",
             content=raw,
-            headers={"X-Signature": sig, "Content-Type": "application/json"},
+            headers={"Stripe-Signature": f"t={ts},v1={sig}", "Content-Type": "application/json"},
         )
 
-    wh_skin = _send_ls_event({
-        "meta": {
-            "event_name": "order_created",
-            "custom_data": {"user_id": str(user_id), "product": "single_skin", "skin_id": "kpop"},
+    wh_pro = _send_stripe_event({
+        "id": f"evt_core_pro_{secrets.token_hex(6)}",
+        "type": "checkout.session.completed",
+        "data": {
+            "object": {
+                "id": "cs_core_pro",
+                "customer": "cus_core_test_1",
+                "mode": "payment",
+                "status": "complete",
+                "payment_status": "paid",
+                "client_reference_id": str(user_id),
+                "metadata": {"user_id": str(user_id), "product": "pro_studio"},
+            }
         },
-        "data": {"attributes": {"status": "paid", "first_order_item": {"product_id": "prod_skin_123"}}},
     })
-    assert wh_skin.status_code == 200, wh_skin.text
-    assert wh_skin.json()["updated"] is True
+    assert wh_pro.status_code == 200, wh_pro.text
+    assert wh_pro.json()["updated"] is True
 
-    wh_all = _send_ls_event({
-        "meta": {
-            "event_name": "order_created",
-            "custom_data": {"user_id": str(user_id), "product": "all_worlds_pass"},
+    wh_sub = _send_stripe_event({
+        "id": f"evt_core_fc_{secrets.token_hex(6)}",
+        "type": "checkout.session.completed",
+        "data": {
+            "object": {
+                "id": "cs_core_fc",
+                "customer": "cus_core_test_1",
+                "mode": "subscription",
+                "status": "complete",
+                "payment_status": "paid",
+                "client_reference_id": str(user_id),
+                "metadata": {"user_id": str(user_id), "product": "family_cloud"},
+            }
         },
-        "data": {"attributes": {"status": "paid", "first_order_item": {"product_id": "prod_all_456"}}},
     })
-    assert wh_all.status_code == 200
-
-    wh_sub = _send_ls_event({
-        "meta": {
-            "event_name": "subscription_created",
-            "custom_data": {"user_id": str(user_id), "product": "family_cloud"},
-        },
-        "data": {"attributes": {"status": "active", "product_id": "prod_fc_789"}},
-    })
-    assert wh_sub.status_code == 200
+    assert wh_sub.status_code == 200, wh_sub.text
+    assert wh_sub.json()["updated"] is True
 
     updated_me = client.get("/api/entitlements/me").json()
-    assert "kpop" in updated_me["unlocked_skins"]
+    assert updated_me["pro_studio"] is True
     assert updated_me["all_worlds_pass"] is True
     assert updated_me["family_cloud"] is True
 

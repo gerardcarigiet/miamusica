@@ -2,9 +2,9 @@ import hashlib
 import hmac
 import json
 import os
+import threading
 import time
-from typing import List, Optional
-from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+from typing import Dict, List, Optional
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -12,10 +12,11 @@ from pydantic import BaseModel
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from app.auth import get_current_user
+from app.auth import get_current_user, is_superadmin
 from app.database import get_session
-from app.models import PlayEvent, User
-from app.services.tenant_service import apply_family_cloud_entitlement
+from app.models import Family, PlayEvent, User
+from app.services.plan_service import get_user_plan_status
+from app.services.tenant_service import apply_family_cloud_entitlement, get_family_id
 
 router = APIRouter(prefix="/api/entitlements", tags=["entitlements"])
 
@@ -49,47 +50,67 @@ VALID_SKIN_IDS = {
 }
 
 IAP_CATALOG = {
-    "single_skin": {
-        "product_id": "miamusica_single_skin",
-        "label": "Wunsch-Welt sofort freischalten",
-        "price_chf": 1.90,
-        "type": "non_consumable",
-        "env_checkout_key": "LEMONSQUEEZY_CHECKOUT_SINGLE_SKIN",
-        "env_stripe_price_key": "STRIPE_PRICE_ID_SINGLE_SKIN",
+    "family_cloud": {
+        "product_id": "miamusica_family_cloud",
+        "label": "MiaMusica Family Cloud (100 GB · 6 Mitglieder)",
+        "price_chf": 6.90,
+        "interval": "month",
+        "type": "subscription",
+        "env_stripe_price_key": "STRIPE_PRICE_ID_FAMILY_CLOUD",
     },
-    "all_worlds_pass": {
-        "product_id": "miamusica_all_worlds_pass",
-        "label": "All-Worlds Pass (alle 25+ Welten)",
-        "price_chf": 7.90,
-        "type": "non_consumable",
-        "env_checkout_key": "LEMONSQUEEZY_CHECKOUT_ALL_WORLDS",
-        "env_stripe_price_key": "STRIPE_PRICE_ID_ALL_WORLDS",
+    "family_cloud_yearly": {
+        "product_id": "miamusica_family_cloud_yearly",
+        "label": "MiaMusica Family Cloud Jahresabo (100 GB · 6 Mitglieder)",
+        "price_chf": 69.00,
+        "interval": "year",
+        "type": "subscription",
+        "env_stripe_price_key": "STRIPE_PRICE_ID_FAMILY_CLOUD_YEARLY",
     },
     "pro_studio": {
         "product_id": "miamusica_pro_studio",
-        "label": "MiaMusica Digitizer Studio Pro",
+        "label": "MiaMusica Pro Studio (Einmalig)",
         "price_chf": 19.90,
+        "interval": "one_time",
         "type": "non_consumable",
-        "env_checkout_key": "LEMONSQUEEZY_CHECKOUT_PRO_STUDIO",
         "env_stripe_price_key": "STRIPE_PRICE_ID_PRO_STUDIO",
-    },
-    "family_cloud": {
-        "product_id": "miamusica_family_cloud",
-        "label": "MiaMusica Family Cloud (100 GB CH/EU)",
-        "price_chf": 6.90,
-        "type": "subscription",
-        "env_checkout_key": "LEMONSQUEEZY_CHECKOUT_FAMILY_CLOUD",
-        "env_stripe_price_key": "STRIPE_PRICE_ID_FAMILY_CLOUD",
     },
     "supporter_coin": {
         "product_id": "miamusica_supporter_coin",
         "label": "Goldene Jukebox-Münze (Supporter)",
         "price_chf": 2.00,
+        "interval": "one_time",
         "type": "consumable",
-        "env_checkout_key": "LEMONSQUEEZY_CHECKOUT_SUPPORTER_COIN",
         "env_stripe_price_key": "STRIPE_PRICE_ID_SUPPORTER_COIN",
     },
 }
+
+_FAMILY_CLOUD_PRODUCTS = {"family_cloud", "family_cloud_yearly"}
+
+# In-memory Stripe webhook idempotency cache (event_id -> processed_timestamp)
+_PROCESSED_STRIPE_EVENTS: Dict[str, float] = {}
+_STRIPE_EVENT_LOCK = threading.Lock()
+_STRIPE_EVENT_TTL_SEC = 86400 * 3
+_STRIPE_EVENT_MAX_ENTRIES = 5000
+
+
+def _is_duplicate_stripe_event(event_id: str) -> bool:
+    if not event_id:
+        return False
+    now = time.time()
+    with _STRIPE_EVENT_LOCK:
+        if len(_PROCESSED_STRIPE_EVENTS) > _STRIPE_EVENT_MAX_ENTRIES:
+            cutoff = now - _STRIPE_EVENT_TTL_SEC
+            expired = [k for k, ts in _PROCESSED_STRIPE_EVENTS.items() if ts < cutoff]
+            for k in expired:
+                _PROCESSED_STRIPE_EVENTS.pop(k, None)
+        return event_id in _PROCESSED_STRIPE_EVENTS
+
+
+def _mark_stripe_event_processed(event_id: str) -> None:
+    if not event_id:
+        return
+    with _STRIPE_EVENT_LOCK:
+        _PROCESSED_STRIPE_EVENTS[event_id] = time.time()
 
 
 def _get_billing_mode() -> str:
@@ -146,7 +167,6 @@ def _create_stripe_checkout_session(
     request: Request,
     user: User,
     product_key: str,
-    skin_id: Optional[str] = None,
 ) -> str:
     secret_key = (os.getenv("STRIPE_SECRET_KEY") or "").strip()
     price_id = _get_stripe_price_id(product_key)
@@ -155,7 +175,7 @@ def _create_stripe_checkout_session(
 
     is_sub = IAP_CATALOG[product_key]["type"] == "subscription"
     origin = _resolve_request_origin(request)
-    fid = str(getattr(user, "family_id", 1) or 1)
+    fid = str(get_family_id(user))
 
     form_data = {
         "mode": "subscription" if is_sub else "payment",
@@ -170,10 +190,12 @@ def _create_stripe_checkout_session(
         "metadata[family_id]": fid,
         "metadata[product]": product_key,
     }
-    if skin_id:
-        form_data["metadata[skin_id]"] = skin_id
-    if getattr(user, "email", None):
+    existing_customer_id = (getattr(user, "stripe_customer_id", None) or "").strip()
+    if existing_customer_id:
+        form_data["customer"] = existing_customer_id
+    elif getattr(user, "email", None):
         form_data["customer_email"] = user.email
+
     if is_sub:
         form_data["subscription_data[metadata][user_id]"] = str(user.id)
         form_data["subscription_data[metadata][username]"] = user.username
@@ -207,36 +229,30 @@ def _create_stripe_checkout_session(
 def _public_catalog() -> dict:
     out = {}
     for key, info in IAP_CATALOG.items():
-        checkout_base = (os.getenv(info["env_checkout_key"]) or "").strip()
         out[key] = {
             "product_id": info["product_id"],
             "label": info["label"],
             "price_chf": info["price_chf"],
+            "interval": info["interval"],
             "type": info["type"],
-            "checkout_configured": bool(checkout_base) or _is_stripe_configured(key),
+            "checkout_configured": _is_stripe_configured(key),
         }
     return out
 
 
-def _build_lemonsqueezy_checkout_url(
-    base_url: str,
-    user: User,
-    product_key: str,
-    skin_id: Optional[str] = None,
-) -> str:
-    parsed = urlparse(base_url)
-    params = dict(parse_qsl(parsed.query, keep_blank_values=True))
-    params["checkout[custom][user_id]"] = str(user.id)
-    params["checkout[custom][username]"] = user.username
-    params["checkout[custom][product]"] = product_key
-    if skin_id:
-        params["checkout[custom][skin_id]"] = skin_id
-    return urlunparse(parsed._replace(query=urlencode(params)))
+def get_public_billing_products() -> dict:
+    """Return the core 2+1 plan products for /api/extras/plan."""
+    catalog = _public_catalog()
+    return {
+        k: catalog[k]
+        for k in ("family_cloud", "family_cloud_yearly", "pro_studio")
+        if k in catalog
+    }
 
 
 def _get_family_world_entitlements(user: User, session: Session) -> tuple[List[str], bool]:
     """Aggregate unlocked skins and All-Worlds Pass across all members of the user's family."""
-    fid = int(getattr(user, "family_id", 1) or 1)
+    fid = get_family_id(user)
     family_users = session.exec(select(User).where(User.family_id == fid)).all()
     if not family_users:
         family_users = [user]
@@ -245,7 +261,7 @@ def _get_family_world_entitlements(user: User, session: Session) -> tuple[List[s
     seen = set()
     all_worlds = False
     for member in family_users:
-        if bool(member.all_worlds_pass):
+        if bool(member.all_worlds_pass) or bool(member.family_cloud) or bool(member.pro_studio):
             all_worlds = True
         for sid in _parse_unlocked_skins(member.unlocked_skins_json):
             if sid not in seen:
@@ -266,17 +282,28 @@ def _serialize_entitlements(user: User, session: Session) -> dict:
         session.commit()
         session.refresh(user)
 
+    fid = get_family_id(user)
+    fam = session.get(Family, fid)
+    plan_status = get_user_plan_status(user, family=fam)
     family_unlocked_skins, family_all_worlds = _get_family_world_entitlements(user, session)
+    effective_family_cloud = bool(user.family_cloud) or bool(fam and fam.plan == "family_cloud")
+    effective_pro_studio = bool(user.pro_studio)
+    effective_all_worlds = bool(
+        family_all_worlds
+        or effective_family_cloud
+        or effective_pro_studio
+        or plan_status.get("all_features_unlocked", False)
+    )
 
     return {
         "user_id": user.id,
         "username": user.username,
         "skin_plays": effective_plays,
         "unlocked_skins": family_unlocked_skins,
-        "all_worlds_pass": family_all_worlds,
+        "all_worlds_pass": effective_all_worlds,
         "early_adopter": bool(user.early_adopter),
-        "pro_studio": bool(user.pro_studio),
-        "family_cloud": bool(user.family_cloud),
+        "pro_studio": effective_pro_studio,
+        "family_cloud": effective_family_cloud,
         "billing_mode": _get_billing_mode(),
         "catalog": _public_catalog(),
     }
@@ -335,14 +362,8 @@ def get_checkout_url(
     if product_key not in IAP_CATALOG:
         raise HTTPException(status_code=400, detail="Unbekanntes Produkt.")
 
-    skin_id: Optional[str] = None
-    if product_key == "single_skin":
-        skin_id = (payload.skin_id or "").strip().lower()
-        if skin_id not in VALID_SKIN_IDS:
-            raise HTTPException(status_code=400, detail="Ungültige Themenwelt für Checkout.")
-
     if _is_stripe_configured(product_key):
-        checkout_url = _create_stripe_checkout_session(request, current_user, product_key, skin_id)
+        checkout_url = _create_stripe_checkout_session(request, current_user, product_key)
         return {
             "configured": True,
             "provider": "stripe",
@@ -350,20 +371,85 @@ def get_checkout_url(
             "checkout_url": checkout_url,
         }
 
-    base_url = (os.getenv(IAP_CATALOG[product_key]["env_checkout_key"]) or "").strip()
-    if not base_url:
+    return {
+        "configured": False,
+        "provider": "stripe",
+        "product": product_key,
+        "checkout_url": None,
+    }
+
+
+@router.post("/portal-url")
+def create_billing_portal_url(
+    request: Request,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Create a Stripe Billing Portal session for managing subscriptions/invoices."""
+    secret_key = (os.getenv("STRIPE_SECRET_KEY") or "").strip()
+    fid = get_family_id(current_user)
+    fam = session.get(Family, fid)
+    customer_id = (
+        (getattr(current_user, "stripe_customer_id", None) or "").strip()
+        or (getattr(fam, "stripe_customer_id", None) or "").strip()
+    )
+    static_portal_url = (os.getenv("STRIPE_CUSTOMER_PORTAL_URL") or "").strip() or None
+
+    if not secret_key:
+        if static_portal_url:
+            return {
+                "configured": True,
+                "provider": "stripe",
+                "portal_url": static_portal_url,
+            }
         return {
             "configured": False,
-            "provider": "stripe" if (os.getenv("STRIPE_SECRET_KEY") or "").strip() else "lemonsqueezy",
-            "product": product_key,
-            "checkout_url": None,
+            "portal_url": None,
+            "reason": "stripe_not_configured",
         }
 
+    if not customer_id:
+        if static_portal_url:
+            return {
+                "configured": True,
+                "provider": "stripe",
+                "portal_url": static_portal_url,
+            }
+        return {
+            "configured": False,
+            "portal_url": None,
+            "reason": "no_stripe_customer",
+        }
+
+    origin = _resolve_request_origin(request)
+    try:
+        resp = requests.post(
+            "https://api.stripe.com/v1/billing_portal/sessions",
+            data={
+                "customer": customer_id,
+                "return_url": f"{origin}/",
+            },
+            auth=(secret_key, ""),
+            timeout=15,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Stripe Billing Portal fehlgeschlagen: {e}")
+
+    if resp.status_code >= 400:
+        err_msg = "Stripe Billing Portal konnte nicht erstellt werden."
+        try:
+            err_msg = (resp.json().get("error") or {}).get("message") or err_msg
+        except Exception:
+            pass
+        raise HTTPException(status_code=502, detail=err_msg)
+
+    url = (resp.json() or {}).get("url")
+    if not url:
+        raise HTTPException(status_code=502, detail="Stripe hat keine Portal-URL zurückgegeben.")
     return {
         "configured": True,
-        "provider": "lemonsqueezy",
-        "product": product_key,
-        "checkout_url": _build_lemonsqueezy_checkout_url(base_url, current_user, product_key, skin_id),
+        "provider": "stripe",
+        "portal_url": url,
     }
 
 
@@ -380,6 +466,8 @@ def unlock_single_skin(
     billing_mode = _get_billing_mode()
     unlocked = _parse_unlocked_skins(current_user.unlocked_skins_json)
     family_unlocked, family_all_worlds = _get_family_world_entitlements(current_user, session)
+    fam = session.get(Family, get_family_id(current_user))
+    plan_status = get_user_plan_status(current_user, family=fam)
 
     if skin_id in family_unlocked or family_all_worlds:
         return {
@@ -388,22 +476,16 @@ def unlock_single_skin(
             "entitlements": _serialize_entitlements(current_user, session),
         }
 
-    from app.auth import is_superadmin
     if billing_mode != "open_beta" and not is_superadmin(current_user):
-        base_url = (os.getenv(IAP_CATALOG["single_skin"]["env_checkout_key"]) or "").strip()
-        checkout_url = (
-            _build_lemonsqueezy_checkout_url(base_url, current_user, "single_skin", skin_id)
-            if base_url
-            else None
-        )
         raise HTTPException(
             status_code=402,
             detail={
                 "code": "PAYMENT_REQUIRED",
-                "product_id": IAP_CATALOG["single_skin"]["product_id"],
+                "product_id": IAP_CATALOG["pro_studio"]["product_id"],
                 "skin_id": skin_id,
-                "price_chf": IAP_CATALOG["single_skin"]["price_chf"],
-                "checkout_url": checkout_url,
+                "price_chf": IAP_CATALOG["pro_studio"]["price_chf"],
+                "upgrade_product": "pro_studio",
+                "message": "Alle 25+ Themenwelten sind in MiaMusica Pro Studio oder Family Cloud enthalten.",
             },
         )
 
@@ -429,27 +511,28 @@ def unlock_all_worlds(
 ):
     billing_mode = _get_billing_mode()
     _, family_all_worlds = _get_family_world_entitlements(current_user, session)
+    fam = session.get(Family, get_family_id(current_user))
+    plan_status = get_user_plan_status(current_user, family=fam)
 
-    from app.auth import is_superadmin
-    if payload.enabled and billing_mode != "open_beta" and not family_all_worlds and not is_superadmin(current_user):
-        base_url = (os.getenv(IAP_CATALOG["all_worlds_pass"]["env_checkout_key"]) or "").strip()
-        checkout_url = (
-            _build_lemonsqueezy_checkout_url(base_url, current_user, "all_worlds_pass")
-            if base_url
-            else None
-        )
+    if (
+        payload.enabled
+        and billing_mode != "open_beta"
+        and not family_all_worlds
+        and not is_superadmin(current_user)
+    ):
         raise HTTPException(
             status_code=402,
             detail={
                 "code": "PAYMENT_REQUIRED",
-                "product_id": IAP_CATALOG["all_worlds_pass"]["product_id"],
-                "price_chf": IAP_CATALOG["all_worlds_pass"]["price_chf"],
-                "checkout_url": checkout_url,
+                "product_id": IAP_CATALOG["pro_studio"]["product_id"],
+                "price_chf": IAP_CATALOG["pro_studio"]["price_chf"],
+                "upgrade_product": "pro_studio",
+                "message": "Alle 25+ Themenwelten sind in MiaMusica Pro Studio oder Family Cloud enthalten.",
             },
         )
 
     if not payload.enabled and current_user.role == "admin":
-        fid = int(getattr(current_user, "family_id", 1) or 1)
+        fid = get_family_id(current_user)
         for member in session.exec(select(User).where(User.family_id == fid)).all():
             member.all_worlds_pass = False
             session.add(member)
@@ -465,169 +548,6 @@ def unlock_all_worlds(
         "all_worlds_pass": bool(entitlements["all_worlds_pass"]),
         "billing_mode": billing_mode,
         "entitlements": entitlements,
-    }
-
-
-def _resolve_verified_webhook_product(attributes: dict) -> tuple[Optional[str], bool]:
-    """Map verified Lemon Squeezy product_id/variant_id to an internal catalog key.
-
-    Never trust client-controllable `custom_data.product` from checkout query params.
-    Returns (product_key_or_none, has_any_configured_mapping).
-    """
-    mapping_specs = [
-        ("single_skin", "LEMONSQUEEZY_PRODUCT_ID_SINGLE_SKIN", "LEMONSQUEEZY_VARIANT_ID_SINGLE_SKIN"),
-        ("all_worlds_pass", "LEMONSQUEEZY_PRODUCT_ID_ALL_WORLDS", "LEMONSQUEEZY_VARIANT_ID_ALL_WORLDS"),
-        ("pro_studio", "LEMONSQUEEZY_PRODUCT_ID_PRO_STUDIO", "LEMONSQUEEZY_VARIANT_ID_PRO_STUDIO"),
-        ("family_cloud", "LEMONSQUEEZY_PRODUCT_ID_FAMILY_CLOUD", "LEMONSQUEEZY_VARIANT_ID_FAMILY_CLOUD"),
-    ]
-    product_map: dict[str, str] = {}
-    variant_map: dict[str, str] = {}
-    for key, p_env, v_env in mapping_specs:
-        pv = (os.getenv(p_env) or "").strip()
-        vv = (os.getenv(v_env) or "").strip()
-        if pv:
-            product_map[pv] = key
-        if vv:
-            variant_map[vv] = key
-
-    if not product_map and not variant_map:
-        return None, False
-
-    first_item = attributes.get("first_order_item") or {}
-    if not isinstance(first_item, dict):
-        first_item = {}
-
-    candidate_variants = [
-        str(first_item.get("variant_id") or "").strip(),
-        str(attributes.get("variant_id") or "").strip(),
-    ]
-    for cv in candidate_variants:
-        if cv and cv in variant_map:
-            return variant_map[cv], True
-
-    candidate_products = [
-        str(first_item.get("product_id") or "").strip(),
-        str(attributes.get("product_id") or "").strip(),
-    ]
-    for cp in candidate_products:
-        if cp and cp in product_map:
-            return product_map[cp], True
-
-    return None, True
-
-
-@router.post("/webhooks/lemonsqueezy")
-async def lemonsqueezy_webhook(
-    request: Request,
-    session: Session = Depends(get_session),
-):
-    """
-    Verified Lemon Squeezy webhook handler (HMAC-SHA256 via X-Signature).
-    Grants or revokes user entitlements strictly from verified product_id/variant_id.
-    """
-    secret = (os.getenv("LEMONSQUEEZY_WEBHOOK_SECRET") or "").strip()
-    if not secret:
-        raise HTTPException(status_code=503, detail="Lemon Squeezy webhook secret not configured.")
-
-    raw_body = await request.body()
-    provided_sig = (request.headers.get("x-signature") or "").strip()
-    expected_sig = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
-    if not provided_sig or not hmac.compare_digest(provided_sig, expected_sig):
-        raise HTTPException(status_code=401, detail="Invalid webhook signature.")
-
-    try:
-        payload = json.loads(raw_body.decode("utf-8"))
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid JSON payload.")
-
-    meta = payload.get("meta") or {}
-    allow_test_mode = (os.getenv("LEMONSQUEEZY_ALLOW_TEST_MODE") or "").strip().lower() in ("1", "true", "yes")
-    if bool(meta.get("test_mode")) and not allow_test_mode:
-        raise HTTPException(status_code=400, detail="Test mode webhooks are rejected.")
-
-    event_name = (meta.get("event_name") or "").strip().lower()
-    custom_data = meta.get("custom_data") or {}
-    attributes = (payload.get("data") or {}).get("attributes") or {}
-    status_val = (attributes.get("status") or "").strip().lower()
-
-    verified_product, has_mapping = _resolve_verified_webhook_product(attributes)
-    if not has_mapping:
-        raise HTTPException(status_code=503, detail="Lemon Squeezy product/variant IDs not configured.")
-
-    user: Optional[User] = None
-    raw_user_id = custom_data.get("user_id")
-    if raw_user_id is not None and str(raw_user_id).isdigit():
-        user = session.get(User, int(raw_user_id))
-    if user is None and custom_data.get("username"):
-        uname = str(custom_data["username"]).strip().lower()
-        user = session.exec(select(User).where(User.username == uname)).first()
-
-    if user is None:
-        return {"ok": True, "ignored": True, "reason": "user_not_found"}
-
-    product = verified_product or ""
-    if not product:
-        return {"ok": True, "ignored": True, "reason": "unknown_product_id"}
-
-    skin_id = str(custom_data.get("skin_id") or "").strip().lower()
-    changed = False
-
-    if event_name == "order_created" and status_val == "paid":
-        if product == "all_worlds_pass":
-            user.all_worlds_pass = True
-            changed = True
-        elif product == "single_skin" and skin_id in VALID_SKIN_IDS:
-            unlocked = _parse_unlocked_skins(user.unlocked_skins_json)
-            if skin_id not in unlocked:
-                unlocked.append(skin_id)
-                user.unlocked_skins_json = json.dumps(unlocked)
-                changed = True
-        elif product == "pro_studio":
-            user.pro_studio = True
-            changed = True
-        elif product == "family_cloud":
-            user.family_cloud = True
-            apply_family_cloud_entitlement(session, user, True)
-            changed = True
-    elif event_name == "order_refunded":
-        if product == "all_worlds_pass":
-            user.all_worlds_pass = False
-            changed = True
-        elif product == "single_skin" and skin_id in VALID_SKIN_IDS:
-            unlocked = [s for s in _parse_unlocked_skins(user.unlocked_skins_json) if s != skin_id]
-            user.unlocked_skins_json = json.dumps(unlocked)
-            changed = True
-        elif product == "pro_studio":
-            user.pro_studio = False
-            changed = True
-        elif product == "family_cloud":
-            user.family_cloud = False
-            apply_family_cloud_entitlement(session, user, False)
-            changed = True
-    elif event_name in ("subscription_created", "subscription_updated", "subscription_resumed") and product == "family_cloud":
-        if status_val in ("active", "on_trial"):
-            user.family_cloud = True
-            apply_family_cloud_entitlement(session, user, True)
-            changed = True
-        elif status_val in ("expired", "unpaid"):
-            user.family_cloud = False
-            apply_family_cloud_entitlement(session, user, False)
-            changed = True
-    elif event_name == "subscription_expired" and product == "family_cloud":
-        user.family_cloud = False
-        apply_family_cloud_entitlement(session, user, False)
-        changed = True
-
-    if changed:
-        session.add(user)
-        session.commit()
-
-    return {
-        "ok": True,
-        "event": event_name,
-        "user_id": user.id,
-        "product": product,
-        "updated": changed,
     }
 
 
@@ -669,7 +589,8 @@ async def stripe_webhook(
 ):
     """
     Verified Stripe webhook handler (HMAC-SHA256 via Stripe-Signature).
-    Grants or revokes user & family entitlements from Checkout and Subscription events.
+    Idempotent by Stripe event.id; grants or revokes user & family entitlements
+    from Checkout and Subscription events without ever deleting user music.
     """
     secret = (os.getenv("STRIPE_WEBHOOK_SECRET") or "").strip()
     if not secret:
@@ -685,9 +606,20 @@ async def stripe_webhook(
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid JSON payload.")
 
+    event_id = str(event.get("id") or "").strip()
+    if event_id and _is_duplicate_stripe_event(event_id):
+        return {
+            "ok": True,
+            "provider": "stripe",
+            "event_id": event_id,
+            "duplicate": True,
+            "updated": False,
+        }
+
     event_type = (event.get("type") or "").strip().lower()
-    obj = ((event.get("data") or {}).get("object") or {})
+    obj = (event.get("data") or {}).get("object") or {}
     metadata = obj.get("metadata") or {}
+    customer_id = str(obj.get("customer") or "").strip()
 
     user: Optional[User] = None
     raw_user_id = metadata.get("user_id") or obj.get("client_reference_id")
@@ -696,17 +628,31 @@ async def stripe_webhook(
     if user is None and metadata.get("username"):
         uname = str(metadata["username"]).strip().lower()
         user = session.exec(select(User).where(User.username == uname)).first()
+    if user is None and customer_id:
+        user = session.exec(select(User).where(User.stripe_customer_id == customer_id)).first()
+    if user is None and customer_id:
+        fam_by_cust = session.exec(select(Family).where(Family.stripe_customer_id == customer_id)).first()
+        if fam_by_cust:
+            user = session.exec(
+                select(User).where(User.family_id == fam_by_cust.id).order_by(User.id.asc())
+            ).first()
     if user is None:
-        cust_email = (obj.get("customer_email") or (obj.get("customer_details") or {}).get("email") or "").strip().lower()
+        cust_email = (
+            obj.get("customer_email")
+            or (obj.get("customer_details") or {}).get("email")
+            or ""
+        ).strip().lower()
         if cust_email:
             user = session.exec(select(User).where(User.email == cust_email)).first()
 
     if user is None:
+        if event_id:
+            _mark_stripe_event_processed(event_id)
         return {"ok": True, "ignored": True, "reason": "user_not_found"}
 
     product = ""
     # Prefer verified Stripe Price ID from subscription items when present
-    items_data = ((obj.get("items") or {}).get("data") or [])
+    items_data = (obj.get("items") or {}).get("data") or []
     if isinstance(items_data, list):
         for item in items_data:
             price_obj = (item or {}).get("price") or {}
@@ -722,42 +668,50 @@ async def stripe_webhook(
             product = "family_cloud"
 
     if not product:
+        if event_id:
+            _mark_stripe_event_processed(event_id)
         return {"ok": True, "ignored": True, "reason": "unknown_product"}
 
-    skin_id = str(metadata.get("skin_id") or "").strip().lower()
     changed = False
+
+    # Persist Stripe Customer ID on User (and Family for Family Cloud) for Billing Portal
+    if customer_id and user.stripe_customer_id != customer_id:
+        user.stripe_customer_id = customer_id
+        changed = True
+    if customer_id and product in _FAMILY_CLOUD_PRODUCTS:
+        fam = session.get(Family, get_family_id(user))
+        if fam and fam.stripe_customer_id != customer_id:
+            fam.stripe_customer_id = customer_id
+            session.add(fam)
 
     if event_type == "checkout.session.completed":
         payment_status = (obj.get("payment_status") or "").strip().lower()
         session_status = (obj.get("status") or "").strip().lower()
         if payment_status in ("paid", "no_payment_required") or session_status == "complete":
-            if product == "all_worlds_pass":
+            if product == "pro_studio":
+                user.pro_studio = True
                 user.all_worlds_pass = True
                 changed = True
-            elif product == "single_skin" and skin_id in VALID_SKIN_IDS:
-                unlocked = _parse_unlocked_skins(user.unlocked_skins_json)
-                if skin_id not in unlocked:
-                    unlocked.append(skin_id)
-                    user.unlocked_skins_json = json.dumps(unlocked)
-                    changed = True
-            elif product == "pro_studio":
-                user.pro_studio = True
-                changed = True
-            elif product == "family_cloud":
+            elif product in _FAMILY_CLOUD_PRODUCTS:
                 user.family_cloud = True
+                user.all_worlds_pass = True
                 apply_family_cloud_entitlement(session, user, True)
                 changed = True
-    elif event_type in ("customer.subscription.created", "customer.subscription.updated") and product == "family_cloud":
+    elif (
+        event_type in ("customer.subscription.created", "customer.subscription.updated")
+        and product in _FAMILY_CLOUD_PRODUCTS
+    ):
         sub_status = (obj.get("status") or "").strip().lower()
         if sub_status in ("active", "trialing"):
             user.family_cloud = True
+            user.all_worlds_pass = True
             apply_family_cloud_entitlement(session, user, True)
             changed = True
         elif sub_status in ("canceled", "unpaid", "incomplete_expired"):
             user.family_cloud = False
             apply_family_cloud_entitlement(session, user, False)
             changed = True
-    elif event_type == "customer.subscription.deleted" and product == "family_cloud":
+    elif event_type == "customer.subscription.deleted" and product in _FAMILY_CLOUD_PRODUCTS:
         user.family_cloud = False
         apply_family_cloud_entitlement(session, user, False)
         changed = True
@@ -766,10 +720,14 @@ async def stripe_webhook(
         session.add(user)
         session.commit()
 
+    if event_id:
+        _mark_stripe_event_processed(event_id)
+
     return {
         "ok": True,
         "provider": "stripe",
         "event": event_type,
+        "event_id": event_id or None,
         "user_id": user.id,
         "product": product,
         "updated": changed,

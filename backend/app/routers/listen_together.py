@@ -9,6 +9,7 @@ from app.database import get_session, engine
 from app.models import Track, User
 from app.auth import get_current_user, SECRET_KEY, ALGORITHM
 from app.services.tenant_service import get_family_id
+from app.services.plan_service import require_feature, user_has_feature
 
 router = APIRouter(prefix="/api/together", tags=["together"])
 
@@ -164,8 +165,12 @@ async def together_websocket(websocket: WebSocket, code: str):
     c = code.upper()
     with Session(engine) as db:
         user = _authenticate_websocket(websocket, db)
+        allowed = user_has_feature(db, user, "listen_together")[0] if user is not None else False
     if user is None:
         await websocket.close(code=4401)
+        return
+    if not allowed:
+        await websocket.close(code=4402)
         return
 
     _cleanup_sessions()
@@ -263,7 +268,7 @@ def list_sessions(
 def create_session(
     payload: CreateSessionRequest,
     db: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_feature("listen_together")),
 ):
     _cleanup_sessions()
     # Close any existing session hosted by the same user
@@ -295,7 +300,7 @@ def create_session(
 def join_session(
     code: str,
     db: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_feature("listen_together")),
 ):
     _cleanup_sessions()
     s = _SESSIONS.get(code.upper())

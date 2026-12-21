@@ -13,6 +13,7 @@ from app.models import Track, User, Favorite, ImportJob
 from app.auth import get_current_user, require_admin
 from app.security import validate_public_http_url, safe_fetch_bytes
 from app.services.tenant_service import get_family_id, check_family_storage_quota
+from app.services.plan_service import require_feature
 from app.services.storage_service import storage_backend
 from app.utils.metadata import sync_metadata_to_file
 from app.services.cd_ripper import (
@@ -768,7 +769,7 @@ def run_cd_rip_batch(
 def detect_cd_drives(
     lookup_metadata: bool = True,
     session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_feature("cd_batch_rip")),
 ):
     """Detect inserted Audio CDs, fetch metadata via MusicBrainz, and compare against library quality."""
     from app.auth import is_superadmin
@@ -811,7 +812,7 @@ def start_cd_rip(
     payload: CDRipRequest,
     background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_feature("cd_batch_rip")),
 ):
     """Queue and start ripping selected tracks from an inserted Audio CD."""
     from app.auth import is_superadmin

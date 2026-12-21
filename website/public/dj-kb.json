@@ -45,7 +45,7 @@
           { "type": "scrollTo", "label": "Alle 3 Wege ansehen", "target": "#starten" }
         ],
         "followUps": [
-          { "label": "💰 Was kostet es nach der Beta?", "intent": "pricing_beta" },
+          { "label": "💰 Preise & 30-Tage-Test", "intent": "pricing_beta" },
           { "label": "🚗 CarPlay einrichten", "intent": "carplay_setup" }
         ]
       },
@@ -126,12 +126,12 @@
     },
     {
       "id": "pricing_beta",
-      "title": "💰 Kosten, Open Beta & Abo",
-      "keywords": ["kosten", "kostet", "preis", "preise", "gratis", "kostenlos", "abo", "beta", "open beta", "chf", "euro", "zahlen", "bezahlen", "freemium", "teuer", "kreditkarte"],
-      "text": "Aktuell in der **Open Beta** ist **alles komplett kostenlos** — ohne Kreditkarte.\n\n**Nach der Open Beta:**\n• **Desktop-App & Self-Hosting (Docker):** dauerhaft kostenlos & Open Source (AGPL-3.0).\n• **Family Cloud (optionales Hosting):** fair & transparent für alle, die keinen eigenen Server betreiben möchten — Frühnutzer der Open Beta erhalten dauerhafte Vorteile. Ein Wechsel zu lokal oder Self-Hosting ist jederzeit möglich.",
+      "title": "💰 Preise, 30-Tage-Test & Lizenz",
+      "keywords": ["kosten", "kostet", "preis", "preise", "gratis", "kostenlos", "abo", "beta", "open beta", "chf", "euro", "zahlen", "bezahlen", "freemium", "teuer", "kreditkarte", "testphase", "trial"],
+      "text": "Du startest **30 Tage kostenlos & ohne Kreditkarte** (inkl. 3 GB Cloud & allen Pro-Funktionen) — danach wechselt dein Konto automatisch auf den **kostenlosen Free-Plan**.\n\n**Alle 3 Optionen auf einen Blick:**\n• **Free / Self-Hosting (CHF 0):** 3 GB Cloud (1 Nutzer) oder unbegrenzt selbst gehostet per Docker & Desktop-App (AGPL-3.0).\n• **Family Cloud (CH & LI):** **CHF 6.90/Mt.** oder **CHF 69.–/Jahr** — 100 GB Schweizer Cloud (Infomaniak CH), bis 6 Mitglieder, alle 25+ Welten & Pro-Features (30 Tage gratis über Stripe, jederzeit kündbar).\n• **Pro Studio (Einmalkauf):** **CHF 19.90 einmalig** (kein Abo) für Self-Hoster & Desktop-Fans.",
       "actions": [
-        { "type": "link", "label": "🚀 Kostenlos starten", "url": "https://app.miamusica.io/signup" },
-        { "type": "link", "label": "⬇️ Desktop-App laden", "url": "https://github.com/gerardcarigiet/miamusica/releases/latest" }
+        { "type": "link", "label": "🚀 30 Tage kostenlos testen", "url": "https://app.miamusica.io/signup" },
+        { "type": "scrollTo", "label": "Preise ansehen", "target": "#preise" }
       ],
       "followUps": [
         { "label": "💡 Warum eigene Sammlung?", "intent": "savings_calc" },

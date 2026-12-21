@@ -5,9 +5,9 @@
 # 🎵 MiaMusica — Private Family Hi-Fi Studio
 
 > **Your own music — forever.**  
-> A self-hosted music platform for families & collectors featuring a retro Wurlitzer jukebox, mini-LP changer, local audio analysis (BPM, key, waveform), direct audio CD ripping, a cross-platform desktop hub (macOS / Windows / Linux), and Apple CarPlay / Subsonic support.
+> A self-hosted music platform for families & collectors featuring a 50s retro jukebox, mini-LP changer, local audio analysis (BPM, key, waveform), direct audio CD ripping, a cross-platform desktop hub (macOS / Windows / Linux), and Apple CarPlay / Subsonic support.
 >
-> **🎉 Open Beta:** Everything is currently **completely free** — no credit card, no cloud lock-in. **The desktop app and self-hosting (Docker) stay free forever (Open Source, AGPL-3.0).** An optional hosted Family Cloud is available for anyone without their own server (free during Open Beta, then a fair hosting fee; early adopters receive permanent perks).
+> **🎁 30-day free trial · Free forever when self-hosted:** **The desktop app and self-hosting (Docker) stay free forever (Open Source, AGPL-3.0).** For families in Switzerland & Liechtenstein without their own server, an optional **Family Cloud** is available (100 GB Swiss Cloud, up to 6 members, 30-day free trial, then CHF 6.90/mo or CHF 69/yr), plus a one-time **Pro Studio** unlock (CHF 19.90) for self-hosters.
 
 ### ⬇️ Download Desktop App (macOS · Windows · Linux)
 
@@ -18,7 +18,7 @@
 ## Highlights
 
 - **Family Library & Privacy:** 100% self-hosted, stealth login landing screen, first-run setup wizard, invite links & local QR codes, shared & private playlists, deletion protection, and strict multi-tenant family isolation.
-- **Retro Jukebox & Mini-LP Changer:** Fullscreen Wurlitzer jukebox with mechanical mini-LP swap animation, dual VU meters, lazy-loaded 3D WebGL visualizer & live karaoke.
+- **50s Retro Jukebox & Mini-LP Changer:** Fullscreen 50s retro jukebox with mechanical mini-LP swap animation, dual VU meters, lazy-loaded 3D WebGL visualizer & live karaoke.
 - **Local Audio Intelligence (No Cloud AI):** Automatic BPM, Camelot key, energy, mood/valence, LUFS loudness & 80-bar waveform analysis, 2D Mood Radar, Music DNA, Harmonic Auto-DJ & Plexamp-inspired *Sweet Fades*.
 - **Family Experience:** *Listen Together* (synchronized playback across devices), *MiaMusica Connect* (control the living-room PC from your phone), family memories (*Music Diary*), 1-click family tips, guest party queue, sleep timer with smooth fade-out & MiaMusica Wrapped.
 - **Desktop Hub (`desktop/`):** Native app for **macOS, Windows & Linux** with auto-watch folder (HTTPS delta sync), menu bar / tray icon, global media keys & direct audio CD ripper with batch mode.
@@ -42,7 +42,7 @@ docker compose up -d --build
 
 On first visit, the **First-Run Setup Wizard** starts automatically to configure your family/server name and create the initial admin account.
 
-> **Note for production:** Set a strong `POSTGRES_PASSWORD`, `SECRET_KEY`, and `DATABASE_URL` in `.env`. If you enable `ALLOW_PUBLIC_SIGNUP=true`, also configure `ENFORCE_STORAGE_QUOTAS=true` and `LEMONSQUEEZY_PRODUCT_ID_*` before switching `BILLING_MODE=paid`.
+> **Note for production:** Set a strong `POSTGRES_PASSWORD`, `SECRET_KEY`, and `DATABASE_URL` in `.env`. If you enable `ALLOW_PUBLIC_SIGNUP=true`, also configure `ENFORCE_STORAGE_QUOTAS=true` and your `STRIPE_*` keys before enabling paid plans.
 
 ---
 

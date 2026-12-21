@@ -5,9 +5,9 @@
 # 🎵 MiaMusica — Private Family Hi-Fi Studio
 
 > **Deine eigene Musik — für immer.**  
-> Selbstgehostete Musik-Plattform für Familien & Musiksammler mit Retro-Wurlitzer-Jukebox, Mini-LP-Wechsler, lokaler Song-Analyse (BPM, Tonart, Wellenform), CD-Direktimport, Desktop-Zentrale (macOS / Windows / Linux) und Apple CarPlay / Subsonic-Unterstützung.
+> Selbstgehostete Musik-Plattform für Familien & Musiksammler mit 50s-Retro-Jukebox, Mini-LP-Wechsler, lokaler Song-Analyse (BPM, Tonart, Wellenform), CD-Direktimport, Desktop-Zentrale (macOS / Windows / Linux) und Apple CarPlay / Subsonic-Unterstützung.
 >
-> **🎉 Open Beta:** Aktuell ist **alles komplett kostenlos** nutzbar — ohne Kreditkarte, ohne Cloud-Zwang. **Desktop-App und Self-Hosting (Docker) bleiben dauerhaft kostenlos (Open Source, AGPL-3.0).** Optional gibt es die gehostete Family Cloud für alle ohne eigenen Server (in der Open Beta gratis, danach gegen einen fairen Hosting-Beitrag; Frühnutzer erhalten dauerhafte Vorteile).
+> **🎁 30 Tage kostenlos testen · Dauerhaft kostenlos selbst hosten:** **Desktop-App und Self-Hosting (Docker) sind dauerhaft kostenlos & Open Source (AGPL-3.0).** Für Familien in der Schweiz & Liechtenstein ohne eigenen Server gibt es optional die **Family Cloud** (100 GB Schweizer Cloud, bis 6 Mitglieder, 30 Tage gratis testen, danach CHF 6.90/Mt. oder CHF 69.–/Jahr) sowie **Pro Studio** als Einmalkauf (CHF 19.90) für Self-Hoster.
 
 ### ⬇️ Desktop-App herunterladen (macOS · Windows · Linux)
 
@@ -18,7 +18,7 @@
 ## Highlights
 
 - **Familien-Mediathek & Privatsphäre:** 100 % selbstgehostet, unscheinbare Stealth-Login-Startseite, First-Run Setup-Assistent, Einladungslinks & lokale QR-Codes, geteilte & private Playlists, Löschschutz.
-- **Retro-Jukebox & Mini-LP-Wechsler:** Vollbild-Wurlitzer-Jukebox mit mechanischer Mini-LP-Wechselanimation, Dual-VU-Metern, 3D-Visualizer & Live-Karaoke.
+- **50s-Retro-Jukebox & Mini-LP-Wechsler:** Vollbild-50s-Jukebox mit mechanischer Mini-LP-Wechselanimation, Dual-VU-Metern, 3D-Visualizer & Live-Karaoke.
 - **Lokale Audio-Intelligenz (ohne Cloud-KI):** Automatische BPM-, Tonart- (Camelot), Energie-, Stimmungs-, LUFS-Lautheits- & 80-Balken-Wellenform-Analyse, 2D-Stimmungs-Radar, Musik-DNA, Harmonischer Auto-DJ & Plexamp-inspirierte *Sweet Fades*.
 - **Familien-Erlebnis:** *Listen Together* (synchron auf mehreren Geräten hören), *MiaMusica Connect* (Handy steuert Wohnzimmer-PC), Familien-Erinnerungen (*Musik-Tagebuch*), 1-Klick-Familien-Tipps, Party-Queue, Schlaf-Timer mit sanftem Ausblenden & MiaMusica Wrapped.
 - **Desktop-Zentrale (`desktop/`):** Native App für **macOS, Windows & Linux** mit Auto-Watch-Folder (HTTPS-Delta-Sync), Menüleisten-/Tray-Icon, globalen Medientasten & direktem Audio-CD-Ripper inkl. Stapelmodus.

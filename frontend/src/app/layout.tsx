@@ -43,7 +43,8 @@ export default function RootLayout({
     pathname === '/share' ||
     pathname === '/signage' ||
     pathname === '/impressum' ||
-    pathname === '/datenschutz';
+    pathname === '/datenschutz' ||
+    pathname === '/agb';
   const showStealthShell = isPublicAuthPage || isLoading || !user;
 
   useEffect(() => {

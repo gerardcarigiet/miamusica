@@ -418,7 +418,7 @@ export default function BillingModal({
                           </span>
                         </div>
                         <p className="text-[11px] text-amber-200/80 mt-0.5">
-                          CH/EU-Cloud &amp; alle Pro-Features für die Familie
+                          Schweizer Cloud &amp; alle Pro-Features für die Familie
                         </p>
                       </div>
                     </div>
@@ -481,7 +481,7 @@ export default function BillingModal({
                     <ul className="space-y-2 text-xs text-slate-200 pt-0.5">
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
-                        <span>100 GB CH/EU-Cloud inkl. automatischer Backups</span>
+                        <span>100 GB Schweizer Cloud inkl. automatischer Backups</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />

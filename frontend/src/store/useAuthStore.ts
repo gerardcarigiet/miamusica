@@ -4,7 +4,7 @@ import axios from 'axios';
 import { usePlayerStore } from './usePlayerStore';
 import { isNativeIosApp } from '@/lib/platform';
 
-const PUBLIC_PATHS = ['/login', '/signup', '/invite', '/share', '/party', '/signage', '/impressum', '/datenschutz'];
+const PUBLIC_PATHS = ['/login', '/signup', '/invite', '/share', '/party', '/signage', '/impressum', '/datenschutz', '/agb'];
 const AUTH_401_EXEMPT_PREFIXES = [
   '/api/auth/login',
   '/api/auth/me',

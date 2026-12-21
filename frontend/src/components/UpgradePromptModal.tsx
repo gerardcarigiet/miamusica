@@ -34,7 +34,7 @@ const FEATURE_COPY: Record<string, FeatureCopy> = {
     benefits: [
       'Synchronisierte Wiedergabe auf beliebig vielen Geräten',
       'Gemeinsame Warteschlange für Familie & Gäste',
-      'Inkl. 100 GB CH/EU-Cloud & bis zu 6 Familienmitglieder',
+      'Inkl. 100 GB Schweizer Cloud & bis zu 6 Familienmitglieder',
     ],
   },
   carplay_subsonic: {
@@ -43,7 +43,7 @@ const FEATURE_COPY: Record<string, FeatureCopy> = {
     benefits: [
       'Volle Subsonic-API-Unterstützung für CarPlay & externe Player',
       'Sicherer Zugriff auf deine Musik von überall',
-      'Inkl. 100 GB CH/EU-Cloud & alle 25+ Themenwelten',
+      'Inkl. 100 GB Schweizer Cloud & alle 25+ Themenwelten',
     ],
   },
   audio_analysis_mood_radar: {
@@ -60,7 +60,7 @@ const FEATURE_COPY: Record<string, FeatureCopy> = {
     subtitle: 'Jedes Familienmitglied erhält eigene Favoriten, Playlists und Themenwelten in einer gemeinsamen Cloud.',
     benefits: [
       'Bis zu 6 separate Profile mit QR-Einladung',
-      '100 GB gemeinsamer CH/EU-Cloud-Speicher inkl. Backups',
+      '100 GB gemeinsamer Schweizer Cloud-Speicher inkl. Backups',
       'Listen Together, Familien-Tipps & alle 25+ Themenwelten',
     ],
   },
@@ -97,7 +97,7 @@ const FEATURE_COPY: Record<string, FeatureCopy> = {
     benefits: [
       'Komplette Alben & Playlists in einem Schritt offline speichern',
       'Automatischer Flugmodus ohne Unterbrechung',
-      'Inkl. 100 GB CH/EU-Cloud & bis zu 6 Familienmitglieder',
+      'Inkl. 100 GB Schweizer Cloud & bis zu 6 Familienmitglieder',
     ],
   },
   family_tips_memories: {
@@ -106,7 +106,7 @@ const FEATURE_COPY: Record<string, FeatureCopy> = {
     benefits: [
       'Persönliche Song-Empfehlungen & Erinnerungen innerhalb der Familie',
       'Bis zu 6 Familienmitglieder in deiner geschützten Mediathek',
-      '100 GB CH/EU-Cloud inkl. aller 25+ Themenwelten',
+      '100 GB Schweizer Cloud inkl. aller 25+ Themenwelten',
     ],
   },
 };
@@ -114,9 +114,9 @@ const FEATURE_COPY: Record<string, FeatureCopy> = {
 const CODE_COPY: Record<string, FeatureCopy> = {
   STORAGE_QUOTA_EXCEEDED: {
     title: 'Cloud-Speicherplatz erreicht',
-    subtitle: 'Dein aktuelles Speicher-Kontingent ist voll — erweitere auf 100 GB CH/EU Family Cloud.',
+    subtitle: 'Dein aktuelles Speicher-Kontingent ist voll — erweitere auf 100 GB Schweizer Family Cloud.',
     benefits: [
-      '100 GB privater Musik-Speicher in der Schweiz / EU inkl. Backups',
+      '100 GB privater Musik-Speicher in der Schweiz inkl. Backups',
       'Bis zu 6 Familienmitglieder mit eigenen Profilen & Playlists',
       'Alle Pro-Features, CarPlay/Subsonic & alle 25+ Themenwelten',
     ],
@@ -126,7 +126,7 @@ const CODE_COPY: Record<string, FeatureCopy> = {
     subtitle: 'Lade bis zu 6 Familienmitglieder mit eigenem Profil in deine gemeinsame Mediathek ein.',
     benefits: [
       'Bis zu 6 Familienmitglieder statt 1 Nutzer',
-      '100 GB gemeinsamer CH/EU-Cloud-Speicher',
+      '100 GB gemeinsamer Schweizer Cloud-Speicher',
       'Listen Together, Familien-Tipps & alle Pro-Features inklusive',
     ],
   },
@@ -134,9 +134,9 @@ const CODE_COPY: Record<string, FeatureCopy> = {
 
 const DEFAULT_COPY: FeatureCopy = {
   title: 'MiaMusica Pro & Family Cloud',
-  subtitle: 'Schalte diese Funktion zusammen mit 100 GB CH/EU-Cloud und allen Pro-Features frei.',
+  subtitle: 'Schalte diese Funktion zusammen mit 100 GB Schweizer Cloud und allen Pro-Features frei.',
   benefits: [
-    '100 GB CH/EU-Cloud inkl. Backups & bis zu 6 Familienmitglieder',
+    '100 GB Schweizer Cloud inkl. Backups & bis zu 6 Familienmitglieder',
     'Alle Pro-Features: CarPlay/Subsonic, Listen Together, Mood-Radar & mehr',
     'Alle 25+ Themenwelten sofort freigeschaltet',
   ],

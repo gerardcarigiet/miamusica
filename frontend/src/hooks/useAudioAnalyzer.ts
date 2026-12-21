@@ -41,6 +41,10 @@ export function applyAudioProcessing(
   }
 
   if (audio.__compressorNode && audio.__makeupGainNode) {
+    // Prevent digital clipping when user boosts EQ bands (gentle automatic headroom attenuation)
+    const maxEqBoostDb = eqEnabled ? Math.max(0, ...eqBands) : 0;
+    const eqHeadroomGain = maxEqBoostDb > 0 ? Math.pow(10, (-maxEqBoostDb * 0.45) / 20) : 1.0;
+
     if (normalizeVolume) {
       // Gentle ReplayGain-style loudness leveling
       audio.__compressorNode.threshold.setTargetAtTime(-20, now, 0.05);
@@ -48,12 +52,12 @@ export function applyAudioProcessing(
       audio.__compressorNode.ratio.setTargetAtTime(4, now, 0.05);
       audio.__compressorNode.attack.setTargetAtTime(0.01, now, 0.05);
       audio.__compressorNode.release.setTargetAtTime(0.25, now, 0.05);
-      audio.__makeupGainNode.gain.setTargetAtTime(1.18, now, 0.05);
+      audio.__makeupGainNode.gain.setTargetAtTime(1.18 * eqHeadroomGain, now, 0.05);
     } else {
-      // Neutral bypass
+      // Neutral bypass (with anti-clipping headroom when EQ boosts are active)
       audio.__compressorNode.threshold.setTargetAtTime(0, now, 0.05);
       audio.__compressorNode.ratio.setTargetAtTime(1, now, 0.05);
-      audio.__makeupGainNode.gain.setTargetAtTime(1.0, now, 0.05);
+      audio.__makeupGainNode.gain.setTargetAtTime(eqHeadroomGain, now, 0.05);
     }
   }
 }

@@ -30,6 +30,31 @@ function isSafariBrowser(): boolean {
   return /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox|FxiOS/i.test(ua);
 }
 
+function isConsecutiveAlbumPair(a: Track | null | undefined, b: Track | null | undefined): boolean {
+  if (!a || !b || a.id === b.id) return false;
+  const albA = (a.album || '').trim().toLowerCase();
+  const albB = (b.album || '').trim().toLowerCase();
+  if (!albA || albA !== albB || albA === 'unknown album' || albA === 'singles' || albA === 'web radio') {
+    return false;
+  }
+  const discA = a.disc_number ?? 1;
+  const discB = b.disc_number ?? 1;
+  if (discA !== discB) return false;
+  return typeof a.track_number === 'number' && typeof b.track_number === 'number' && b.track_number === a.track_number + 1;
+}
+
+function resolveMediaSessionArtworkUrl(coverPath?: string | null): string {
+  if (!coverPath) return '/icon-512.png';
+  const normalized =
+    coverPath.startsWith('/api/covers/') || coverPath.startsWith('http') || coverPath.startsWith('/')
+      ? coverPath
+      : `/api/covers/${coverPath}`;
+  if (typeof window !== 'undefined' && normalized.startsWith('/')) {
+    return `${window.location.origin}${normalized}`;
+  }
+  return normalized;
+}
+
 /**
  * Process Layer: Pure audio playback engine decoupled from presentation UI.
  * Handles dual-deck A/B HTML5 <audio> playback with Equal-Power crossfade,
@@ -1235,13 +1260,13 @@ export function useAudioEngine() {
   // Setup MediaSession API for lockscreen controls
   useEffect(() => {
     if ('mediaSession' in navigator && currentTrack) {
-      const coverUrl = currentTrack.cover_path ? currentTrack.cover_path : '/icon-512.png';
+      const coverUrl = resolveMediaSessionArtworkUrl(currentTrack.cover_path);
 
       navigator.mediaSession.metadata = new MediaMetadata({
         title: currentTrack.title,
         artist: currentTrack.artist,
         album: currentTrack.album,
-        artwork: [{ src: coverUrl, sizes: '512x512', type: 'image/png' }],
+        artwork: [{ src: coverUrl, sizes: '512x512' }],
       });
 
       const syncPlayAfterStoreStep = (prevId: number | null) => {
@@ -1435,8 +1460,9 @@ export function useAudioEngine() {
       }
 
       if (syncUrl) {
-        const nextCueIntro = getTrackCuePoints(nextTrack).intro_start_sec;
-        applyAudioSource(nextTrack.id, syncUrl, true, crossfadeDuration > 0, nextCueIntro);
+        const albumFlow = isConsecutiveAlbumPair(activeTrack, nextTrack);
+        const nextCueIntro = albumFlow ? 0 : getTrackCuePoints(nextTrack).intro_start_sec;
+        applyAudioSource(nextTrack.id, syncUrl, true, crossfadeDuration > 0 && !albumFlow, nextCueIntro);
       }
     }
   };
@@ -1677,10 +1703,14 @@ export function useAudioEngine() {
         });
     }
 
+    // Preserve artist-intended gapless transitions when playing consecutive tracks of the same album in order
+    const isAlbumFlow = isConsecutiveAlbumPair(currentTrack, upcomingTrack);
+
     const canCrossfadeTrack = Boolean(
       currentTrack &&
         upcomingTrack &&
         upcomingTrack.id !== currentTrack.id &&
+        !isAlbumFlow &&
         !isVirtualRadioTrack(currentTrack) &&
         !isVirtualRadioTrack(upcomingTrack) &&
         repeatMode !== 'one' &&
@@ -1726,6 +1756,7 @@ export function useAudioEngine() {
     if (
       !ios &&
       !safari &&
+      !isAlbumFlow &&
       outroStart &&
       dur > 15 &&
       repeatMode !== 'one' &&
@@ -1909,6 +1940,24 @@ export function useAudioEngine() {
     if (audioRef.current) {
       audioRef.current.currentTime = newTime;
       setCurrentTime(newTime);
+      if (
+        'mediaSession' in navigator &&
+        typeof navigator.mediaSession.setPositionState === 'function' &&
+        Number.isFinite(audioRef.current.duration) &&
+        audioRef.current.duration > 0 &&
+        newTime >= 0 &&
+        newTime <= audioRef.current.duration
+      ) {
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: audioRef.current.duration,
+            playbackRate: 1,
+            position: newTime,
+          });
+        } catch {
+          // ignore transient position mismatch
+        }
+      }
     }
   };
 

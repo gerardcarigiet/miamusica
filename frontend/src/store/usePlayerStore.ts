@@ -432,10 +432,14 @@ export const usePlayerStore = create<PlayerState>()(
 
       playPrevious: () => {
         const { queue, queueIndex, manualQueueCount, isShuffle, currentTrack, currentTime, duration } = get();
+        if (!currentTrack) return;
+        // Standard audiophile/CD behavior: if >3s into the song (or on the first track), restart from 0:00
+        if (!isVirtualRadioTrack(currentTrack) && (currentTime > 3 || queueIndex <= 0)) {
+          set({ currentTime: 0, seekRequestTime: 0, isPlaying: true });
+          return;
+        }
         if (queue.length > 0 && queueIndex > 0) {
-          if (currentTrack) {
-            sendPlaybackEvent(currentTrack, currentTime, duration, 'switch');
-          }
+          sendPlaybackEvent(currentTrack, currentTime, duration, 'switch');
           resetPlaybackSession('queue');
           const prevIndex = queueIndex - 1;
           set({

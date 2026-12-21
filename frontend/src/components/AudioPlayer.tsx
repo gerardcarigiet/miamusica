@@ -225,6 +225,19 @@ export default function AudioPlayer() {
           const st = usePlayerStore.getState();
           seekTo(Math.max(0, st.currentTime - 10));
         }
+      } else if (e.code === 'ArrowUp') {
+        e.preventDefault();
+        const curVol = usePlayerStore.getState().volume;
+        setVolume(Math.min(1, Math.round((curVol + 0.05) * 100) / 100));
+      } else if (e.code === 'ArrowDown') {
+        e.preventDefault();
+        const curVol = usePlayerStore.getState().volume;
+        setVolume(Math.max(0, Math.round((curVol - 0.05) * 100) / 100));
+      } else if (e.key === 'l' || e.key === 'L') {
+        if (currentTrack && currentTrack.album !== 'Web Radio' && currentTrack.id < 998000) {
+          e.preventDefault();
+          setShowLyrics((v) => !v);
+        }
       } else if (e.key === 'm' || e.key === 'M') {
         e.preventDefault();
         const curVol = usePlayerStore.getState().volume;
@@ -323,7 +336,7 @@ export default function AudioPlayer() {
         touchStartXRef.current = null;
         if (Math.abs(deltaX) > 65) {
           if (deltaX < 0) {
-            playNext();
+            handleTrackEnded();
           } else {
             playPrevious();
           }
@@ -535,7 +548,7 @@ export default function AudioPlayer() {
           >
             <div
               className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full vinyl-grooves border border-cyan-400/60 flex items-center justify-center shadow-[0_0_12px_rgba(0,240,255,0.6)] group-hover:scale-105 transition-transform ${
-                isPlaying ? 'animate-[spin_3s_linear_infinite]' : 'animate-[spin_12s_linear_infinite]'
+                isPlaying ? 'animate-[spin_3s_linear_infinite]' : ''
               }`}
             >
               <div className="w-3.5 h-3.5 rounded-full bg-pink-500 border border-zinc-950 flex items-center justify-center shadow-[0_0_8px_#ff007f]">

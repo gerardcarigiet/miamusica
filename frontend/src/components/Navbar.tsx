@@ -42,6 +42,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import BillingModal from './BillingModal';
+import { subscribeOpenBillingModal } from '@/lib/freemiumEvents';
 import WhatsNewModal from '@/components/WhatsNewModal';
 import ProfileModal from '@/components/ProfileModal';
 import FeatureSuggestionsModal from '@/components/FeatureSuggestionsModal';
@@ -72,6 +73,7 @@ export default function Navbar() {
   const closeProfileModal = useNavStore((s) => s.closeProfileModal);
   const isProfileOpen = showProfileModal || profileModalTab !== null;
   const [showBillingModal, setShowBillingModal] = useState(false);
+  const [billingCheckoutStatus, setBillingCheckoutStatus] = useState<'success' | 'cancel' | null>(null);
   const [showExtrasMenu, setShowExtrasMenu] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showCoinDrop, setShowCoinDrop] = useState(false);
@@ -83,6 +85,15 @@ export default function Navbar() {
   const resetImportQueue = useImportQueueStore((s) => s.reset);
 
   const activeImportQueueCount = 0;
+
+  useEffect(() => {
+    return subscribeOpenBillingModal((options) => {
+      if (options?.checkoutStatus !== undefined) {
+        setBillingCheckoutStatus(options.checkoutStatus);
+      }
+      setShowBillingModal(true);
+    });
+  }, []);
 
   useEffect(() => {
     const bridge = typeof window !== 'undefined' ? (window as any).miamusicaDesktop : null;
@@ -610,7 +621,12 @@ export default function Navbar() {
       />
       <BillingModal
         isOpen={showBillingModal}
-        onClose={() => setShowBillingModal(false)}
+        onClose={() => {
+          setShowBillingModal(false);
+          setBillingCheckoutStatus(null);
+        }}
+        checkoutStatus={billingCheckoutStatus}
+        onClearCheckoutStatus={() => setBillingCheckoutStatus(null)}
       />
     </>
   );

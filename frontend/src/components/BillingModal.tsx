@@ -2,7 +2,21 @@
 
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { X, HardDrive, Users, Sparkles, Check, ExternalLink, Crown } from 'lucide-react';
+import {
+  X,
+  HardDrive,
+  Users,
+  Sparkles,
+  Check,
+  ExternalLink,
+  Crown,
+  Server,
+  ShieldCheck,
+  CheckCircle2,
+  CreditCard,
+  Clock,
+} from 'lucide-react';
+import { isSafeHttpsUrl } from '@/lib/freemiumEvents';
 
 interface FamilySummary {
   id: number;
@@ -16,22 +30,43 @@ interface FamilySummary {
   max_members: number;
 }
 
+interface BillingProductInfo {
+  price_chf: number;
+  interval: string;
+  configured: boolean;
+}
+
+interface BillingInfo {
+  provider: string;
+  portal_available: boolean;
+  products?: {
+    family_cloud?: BillingProductInfo;
+    family_cloud_yearly?: BillingProductInfo;
+    pro_studio?: BillingProductInfo;
+  };
+}
+
 interface PlanStatus {
-  mode: string;
-  plan: string;
+  mode: 'open_beta' | 'freemium' | string;
+  plan: 'open_beta' | 'reverse_trial' | 'free' | 'pro' | 'family_cloud' | string;
   badge: string;
   notice: string;
   all_features_unlocked: boolean;
   trial_days_remaining: number | null;
   features: string[];
   family?: FamilySummary;
+  billing?: BillingInfo;
   customer_portal_url?: string | null;
 }
 
 interface BillingModalProps {
   isOpen: boolean;
   onClose: () => void;
+  checkoutStatus?: 'success' | 'cancel' | null;
+  onClearCheckoutStatus?: () => void;
 }
+
+type CheckoutProduct = 'family_cloud' | 'family_cloud_yearly' | 'pro_studio';
 
 function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '0 MB';
@@ -41,17 +76,38 @@ function formatBytes(bytes: number): string {
   return `${mb.toFixed(1)} MB`;
 }
 
-export default function BillingModal({ isOpen, onClose }: BillingModalProps) {
+function formatChf(value: number, wholeIfInteger = false): string {
+  if (wholeIfInteger && Number.isInteger(value)) {
+    return `${value}.–`;
+  }
+  return value.toFixed(2);
+}
+
+export default function BillingModal({
+  isOpen,
+  onClose,
+  checkoutStatus = null,
+  onClearCheckoutStatus,
+}: BillingModalProps) {
   const [plan, setPlan] = useState<PlanStatus | null>(null);
   const [loading, setLoading] = useState(false);
-  const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
+  const [billingInterval, setBillingInterval] = useState<'monthly' | 'yearly'>('yearly');
+  const [checkoutLoading, setCheckoutLoading] = useState<CheckoutProduct | null>(null);
+  const [portalLoading, setPortalLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [showSuccessBanner, setShowSuccessBanner] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
     let active = true;
     setLoading(true);
     setStatusMessage(null);
+
+    const urlHasSuccess =
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('checkout') === 'success';
+    setShowSuccessBanner(checkoutStatus === 'success' || urlHasSuccess);
+
     axios
       .get('/api/extras/plan', { withCredentials: true })
       .then((res) => {
@@ -63,10 +119,11 @@ export default function BillingModal({ isOpen, onClose }: BillingModalProps) {
       .finally(() => {
         if (active) setLoading(false);
       });
+
     return () => {
       active = false;
     };
-  }, [isOpen]);
+  }, [isOpen, checkoutStatus]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -79,16 +136,21 @@ export default function BillingModal({ isOpen, onClose }: BillingModalProps) {
 
   if (!isOpen) return null;
 
-  const isSafeHttpsUrl = (raw?: string | null): raw is string => {
-    if (!raw) return false;
-    try {
-      return new URL(raw).protocol === 'https:';
-    } catch {
-      return false;
-    }
-  };
+  const isOpenBeta = plan?.mode === 'open_beta';
+  const currentPlan = plan?.plan || 'free';
+  const isFamilyCloudActive = currentPlan === 'family_cloud';
+  const isProStudioActive = currentPlan === 'pro';
+  const isFreeActive = currentPlan === 'free';
+  const isReverseTrial = currentPlan === 'reverse_trial';
 
-  const handleCheckout = async (product: 'family_cloud') => {
+  const monthlyPrice = plan?.billing?.products?.family_cloud?.price_chf ?? 6.9;
+  const yearlyPrice = plan?.billing?.products?.family_cloud_yearly?.price_chf ?? 69;
+  const proStudioPrice = plan?.billing?.products?.pro_studio?.price_chf ?? 19.9;
+
+  const selectedCloudProduct: CheckoutProduct =
+    billingInterval === 'yearly' ? 'family_cloud_yearly' : 'family_cloud';
+
+  const handleCheckout = async (product: CheckoutProduct) => {
     setCheckoutLoading(product);
     setStatusMessage(null);
     try {
@@ -101,15 +163,50 @@ export default function BillingModal({ isOpen, onClose }: BillingModalProps) {
         window.open(res.data.checkout_url, '_blank', 'noopener,noreferrer');
       } else {
         setStatusMessage(
-          plan?.mode === 'open_beta'
+          isOpenBeta
             ? 'Während der Open Beta sind alle Funktionen bereits kostenlos freigeschaltet!'
-            : 'Der Online-Checkout ist aktuell noch nicht verfügbar. Bitte versuche es später erneut.'
+            : 'Der Online-Checkout ist aktuell noch nicht konfiguriert. Bitte versuche es später erneut.'
         );
       }
     } catch (err: any) {
-      setStatusMessage(err?.response?.data?.detail || 'Checkout konnte nicht gestartet werden.');
+      const detail = err?.response?.data?.detail;
+      const msg =
+        typeof detail === 'string'
+          ? detail
+          : typeof detail?.message === 'string'
+          ? detail.message
+          : 'Checkout konnte nicht gestartet werden.';
+      setStatusMessage(msg);
     } finally {
       setCheckoutLoading(null);
+    }
+  };
+
+  const handleOpenPortal = async () => {
+    setPortalLoading(true);
+    setStatusMessage(null);
+    try {
+      const res = await axios.post('/api/entitlements/portal-url', {}, { withCredentials: true });
+      if (res.data?.configured && isSafeHttpsUrl(res.data?.portal_url)) {
+        window.open(res.data.portal_url, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      if (isSafeHttpsUrl(plan?.customer_portal_url)) {
+        window.open(plan.customer_portal_url, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      setStatusMessage(
+        res.data?.reason ||
+          'Für diesen Account ist aktuell noch kein Stripe-Kundenportal hinterlegt.'
+      );
+    } catch {
+      if (isSafeHttpsUrl(plan?.customer_portal_url)) {
+        window.open(plan.customer_portal_url, '_blank', 'noopener,noreferrer');
+      } else {
+        setStatusMessage('Das Kundenportal konnte gerade nicht geöffnet werden.');
+      }
+    } finally {
+      setPortalLoading(false);
     }
   };
 
@@ -118,26 +215,42 @@ export default function BillingModal({ isOpen, onClose }: BillingModalProps) {
   const barColor =
     pct >= 85 ? 'bg-rose-500' : pct >= 70 ? 'bg-amber-400' : 'bg-emerald-400';
 
+  const showPortalSection = Boolean(
+    plan?.billing?.portal_available ||
+      isSafeHttpsUrl(plan?.customer_portal_url) ||
+      isFamilyCloudActive ||
+      isProStudioActive
+  );
+
   return (
     <div
       className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="billing-modal-title"
     >
       <div
-        className="w-full max-w-2xl rounded-2xl border border-slate-700/80 bg-slate-950/95 text-slate-100 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+        className="w-full max-w-3xl rounded-2xl border border-slate-700/80 bg-slate-950/95 text-slate-100 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <Crown className="w-5 h-5 text-amber-400" />
-            <div>
-              <h2 className="text-base font-bold text-white">Family Cloud &amp; Speicher</h2>
-              <p className="text-xs text-slate-400">
-                {fam ? `${fam.name} · ${fam.member_count} / ${fam.max_members} Mitglieder` : 'MiaMusica Workspace'}
+        {/* Top Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Crown className="w-5 h-5 text-amber-400 shrink-0" />
+            <div className="min-w-0">
+              <h2 id="billing-modal-title" className="text-base font-bold text-white truncate">
+                Abo, Pläne &amp; Familienspeicher
+              </h2>
+              <p className="text-xs text-slate-400 truncate">
+                {fam
+                  ? `${fam.name} · ${fam.member_count} / ${fam.max_members} Mitglieder`
+                  : 'MiaMusica Workspace'}
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
             aria-label="Schliessen"
@@ -148,16 +261,55 @@ export default function BillingModal({ isOpen, onClose }: BillingModalProps) {
 
         <div className="p-5 space-y-5 overflow-y-auto">
           {loading ? (
-            <div className="py-10 text-center text-sm text-slate-400">Lade Plan & Speicher...</div>
+            <div className="py-12 text-center text-sm text-slate-400">
+              Lade Plan &amp; Speicher...
+            </div>
           ) : (
             <>
+              {/* Checkout Success Banner */}
+              {showSuccessBanner && (
+                <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+                    <div className="text-xs text-emerald-100 space-y-0.5">
+                      <p className="font-bold text-emerald-50">
+                        Willkommen in der Family Cloud!
+                      </p>
+                      <p className="text-emerald-200/90 leading-relaxed">
+                        Vielen Dank für deine Unterstützung. Dein Upgrade wurde erfolgreich gestartet und wird innerhalb weniger Augenblicke vollständig aktiviert.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowSuccessBanner(false);
+                      onClearCheckoutStatus?.();
+                    }}
+                    className="p-1 rounded-lg text-emerald-200/70 hover:text-white hover:bg-emerald-500/20 transition"
+                    aria-label="Bestätigung schliessen"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
               {/* Active Plan & Storage Bar */}
               <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    {plan?.badge || 'MiaMusica'}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      {plan?.badge || 'MiaMusica'}
+                    </span>
+                    {isReverseTrial && typeof plan?.trial_days_remaining === 'number' && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-500/15 text-indigo-200 border border-indigo-400/30">
+                        <Clock className="w-3.5 h-3.5 text-indigo-300" />
+                        Noch {Math.max(0, Math.ceil(plan.trial_days_remaining))}{' '}
+                        {Math.ceil(plan.trial_days_remaining) === 1 ? 'Tag' : 'Tage'} Pro-Testphase
+                      </span>
+                    )}
+                  </div>
                   {fam && (
                     <span className="inline-flex items-center gap-1.5 text-xs text-slate-300">
                       <Users className="w-3.5 h-3.5 text-sky-400" />
@@ -197,64 +349,246 @@ export default function BillingModal({ isOpen, onClose }: BillingModalProps) {
                 </div>
               )}
 
-              {/* Optional Hosting Card */}
-              <div className="grid grid-cols-1 gap-4">
-                <div className="rounded-xl border border-amber-500/40 bg-gradient-to-b from-amber-500/10 to-slate-900/70 p-4 flex flex-col justify-between gap-4">
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="text-sm font-bold text-white">MiaMusica Family Cloud (optional)</h3>
-                      <span className="text-sm font-bold text-amber-300">Open Beta · gratis</span>
+              {/* 2 Main Plan Cards: Free vs Family Cloud */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Plan 1: MiaMusica Free */}
+                <div
+                  className={`rounded-xl border p-4 flex flex-col justify-between gap-4 ${
+                    isFreeActive
+                      ? 'border-cyan-500/45 bg-slate-900/85'
+                      : 'border-slate-800 bg-slate-900/60'
+                  }`}
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-bold text-white">MiaMusica Free</h3>
+                        <p className="text-[11px] text-slate-400 mt-0.5">
+                          Für immer kostenlos · kein Abo
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-lg font-extrabold text-white">CHF 0</span>
+                        <p className="text-[10px] text-slate-400">für immer</p>
+                      </div>
                     </div>
-                    <p className="text-[11px] text-amber-200/80">
-                      Optionales CH/EU-Hosting · bis 8 Mitglieder · finaler Hosting-Beitrag folgt nach der Open Beta (Frühnutzer erhalten dauerhafte Vorteile)
-                    </p>
-                    <ul className="space-y-1.5 text-xs text-slate-200 pt-1">
-                      <li className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        Eigene, isolierte Familien-Mediathek inkl. Backups in CH/EU
+
+                    <ul className="space-y-2 text-xs text-slate-200 pt-1">
+                      <li className="flex items-start gap-2">
+                        <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                        <span>Eigene Musik immer kostenlos abspielbar</span>
                       </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        Bis zu 8 Familienmitglieder, QR-Einladungen &amp; Listen Together
+                      <li className="flex items-start gap-2">
+                        <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                        <span>3 GB privater Cloud-Speicher</span>
                       </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        Kein Lock-in — jederzeit lokal oder auf eigenem Server nutzbar
+                      <li className="flex items-start gap-2">
+                        <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                        <span>1 Nutzer inkl. Offline-Wiedergabe</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                        <span>Self-Hosting (Docker &amp; Desktop) unbegrenzt</span>
                       </li>
                     </ul>
                   </div>
+
+                  <div className="pt-2">
+                    <div
+                      className={`w-full py-2 px-3 rounded-lg border text-center text-xs font-semibold ${
+                        isFreeActive
+                          ? 'border-cyan-500/40 bg-cyan-500/10 text-cyan-200'
+                          : 'border-slate-800 bg-slate-950/60 text-slate-400'
+                      }`}
+                    >
+                      {isFreeActive ? 'Aktueller Plan' : 'Dauerhaft inklusive'}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Plan 2: Family Cloud (Recommended) */}
+                <div className="rounded-xl border border-amber-500/50 bg-gradient-to-b from-amber-500/12 via-slate-900/85 to-slate-900/80 p-4 flex flex-col justify-between gap-4 shadow-[0_0_28px_rgba(245,158,11,0.1)]">
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-sm font-bold text-white">Family Cloud</h3>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-amber-400 text-slate-950">
+                            Empfohlen
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-amber-200/80 mt-0.5">
+                          CH/EU-Cloud &amp; alle Pro-Features für die Familie
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Monthly / Yearly Toggle */}
+                    <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-950/80 border border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => setBillingInterval('monthly')}
+                        className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold transition ${
+                          billingInterval === 'monthly'
+                            ? 'bg-slate-800 text-white shadow'
+                            : 'text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        Monatlich
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBillingInterval('yearly')}
+                        className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition ${
+                          billingInterval === 'yearly'
+                            ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40 shadow'
+                            : 'text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        <span>Jährlich</span>
+                        <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">
+                          2 Monate gratis
+                        </span>
+                      </button>
+                    </div>
+
+                    {/* Price Display */}
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div>
+                        {billingInterval === 'yearly' ? (
+                          <>
+                            <span className="text-xl font-extrabold text-white">
+                              CHF {formatChf(yearlyPrice, true)}
+                            </span>
+                            <span className="text-xs text-slate-400 ml-1">/ Jahr</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-xl font-extrabold text-white">
+                              CHF {formatChf(monthlyPrice)}
+                            </span>
+                            <span className="text-xs text-slate-400 ml-1">/ Mt.</span>
+                          </>
+                        )}
+                      </div>
+                      {billingInterval === 'yearly' && (
+                        <span className="text-[11px] text-emerald-300 font-medium">
+                          nur CHF {(yearlyPrice / 12).toFixed(2)}/Mt.
+                        </span>
+                      )}
+                    </div>
+
+                    <ul className="space-y-2 text-xs text-slate-200 pt-0.5">
+                      <li className="flex items-start gap-2">
+                        <Check className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                        <span>100 GB CH/EU-Cloud inkl. automatischer Backups</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Check className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                        <span>Bis zu 6 Familienmitglieder mit eigenem Profil</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Check className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                        <span>Alle Pro-Features &amp; alle 25+ Welten inklusive</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <Check className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                        <span>CarPlay / Subsonic &amp; Listen Together</span>
+                      </li>
+                    </ul>
+                  </div>
+
                   <button
-                    onClick={() => handleCheckout('family_cloud')}
-                    disabled={checkoutLoading !== null || plan?.mode === 'open_beta'}
-                    className="w-full py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-60 disabled:cursor-default"
+                    type="button"
+                    onClick={() => handleCheckout(selectedCloudProduct)}
+                    disabled={checkoutLoading !== null || isOpenBeta || isFamilyCloudActive}
+                    className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/15 transition disabled:opacity-60 disabled:cursor-default"
                   >
-                    {checkoutLoading === 'family_cloud'
+                    {checkoutLoading === selectedCloudProduct
                       ? 'Wird geöffnet...'
-                      : plan?.mode === 'open_beta'
+                      : isOpenBeta
                       ? 'Open Beta · bereits aktiv'
-                      : 'Family Cloud aktivieren'}
-                    {plan?.mode !== 'open_beta' && <ExternalLink className="w-3.5 h-3.5" />}
+                      : isFamilyCloudActive
+                      ? 'Aktueller Plan · Aktiv'
+                      : billingInterval === 'yearly'
+                      ? `Family Cloud jährlich (CHF ${formatChf(yearlyPrice, true)}/Jahr)`
+                      : `Family Cloud monatlich (CHF ${formatChf(monthlyPrice)}/Mt.)`}
+                    {!isOpenBeta && !isFamilyCloudActive && checkoutLoading !== selectedCloudProduct && (
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    )}
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Die MiaMusica-Software selbst (Desktop-App &amp; Self-Hosting per Docker) ist mit allen Funktionen dauerhaft kostenlos &amp; Open Source (AGPL-3.0).
+              </div>
+
+              {/* +1 Compact Block: Pro Studio for Self-Hosters */}
+              <div className="rounded-xl border border-indigo-500/30 bg-gradient-to-r from-indigo-950/45 via-slate-900/80 to-slate-900/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
+                      <Server className="w-4 h-4 text-indigo-400" />
+                      Pro Studio (für Self-Hoster)
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
+                      CHF {formatChf(proStudioPrice)} einmalig
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Für Nutzer mit eigenem Server oder Desktop-App ohne Cloud-Abo: schaltet alle Pro-Studio-Werkzeuge (CD Batch-Rip, Mood-Radar, Sweet Fades, CarPlay/Subsonic) &amp; alle 25+ Welten dauerhaft frei.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleCheckout('pro_studio')}
+                  disabled={
+                    checkoutLoading !== null ||
+                    isOpenBeta ||
+                    isProStudioActive ||
+                    isFamilyCloudActive
+                  }
+                  className="shrink-0 py-2 px-4 rounded-xl border border-indigo-400/50 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-100 text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-55 disabled:cursor-default"
+                >
+                  {checkoutLoading === 'pro_studio'
+                    ? 'Wird geöffnet...'
+                    : isOpenBeta
+                    ? 'In Open Beta aktiv'
+                    : isFamilyCloudActive
+                    ? 'In Family Cloud enthalten'
+                    : isProStudioActive
+                    ? 'Bereits aktiviert'
+                    : 'Pro Studio freischalten'}
+                  {!isOpenBeta &&
+                    !isProStudioActive &&
+                    !isFamilyCloudActive &&
+                    checkoutLoading !== 'pro_studio' && (
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    )}
+                </button>
+              </div>
+
+              {/* Trust Anchor Footer */}
+              <div className="flex items-start gap-2 text-[11px] text-slate-400 leading-relaxed">
+                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <p>
+                  Kein Lock-in: Deine eigene Musik bleibt immer kostenlos abspielbar — und die MiaMusica-Software (Desktop &amp; Docker Self-Hosting) ist Open Source (AGPL-3.0).
                 </p>
               </div>
 
-              {plan?.customer_portal_url && isSafeHttpsUrl(plan.customer_portal_url) && (
-                <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-3">
+              {/* Stripe Customer Portal */}
+              {showPortalSection && (
+                <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
                   <p className="text-[11px] text-slate-400">
-                    Rechnungen, Zahlungsmittel oder Kündigung jederzeit im Kundenportal verwalten.
+                    Rechnungen, Zahlungsmittel, Planwechsel oder Kündigung jederzeit im Stripe-Kundenportal verwalten.
                   </p>
-                  <a
-                    href={plan.customer_portal_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 hover:border-slate-500 text-xs text-slate-200 hover:text-white transition"
+                  <button
+                    type="button"
+                    onClick={handleOpenPortal}
+                    disabled={portalLoading}
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-700 hover:border-slate-500 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 hover:text-white transition disabled:opacity-60"
                   >
-                    Kundenportal
+                    <CreditCard className="w-3.5 h-3.5 text-amber-400" />
+                    <span>{portalLoading ? 'Öffne Portal...' : 'Abo & Rechnungen verwalten'}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  </button>
                 </div>
               )}
             </>

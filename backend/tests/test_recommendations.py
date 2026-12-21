@@ -53,9 +53,29 @@ def client():
 
 
 def _clear_recs_state():
-    from app.models import TrackDislike, TrackLike, RecommendationFeedback
+    from app.models import (
+        FamilyTip,
+        PartyQueueItem,
+        PlaylistItem,
+        RecommendationFeedback,
+        TrackDislike,
+        TrackLike,
+        TrackMemory,
+    )
     with Session(engine) as session:
-        for model in (RecommendationImpression, RecommendationFeedback, TrackDislike, TrackLike, PlayEvent, Favorite, Track):
+        for model in (
+            RecommendationImpression,
+            RecommendationFeedback,
+            TrackDislike,
+            TrackLike,
+            PlayEvent,
+            Favorite,
+            PlaylistItem,
+            PartyQueueItem,
+            TrackMemory,
+            FamilyTip,
+            Track,
+        ):
             for row in session.exec(select(model)).all():
                 session.delete(row)
             session.flush()

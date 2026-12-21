@@ -6,8 +6,11 @@ from sqlmodel import SQLModel, Field
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
-DEFAULT_FREE_STORAGE_QUOTA_BYTES = 5 * 1024 * 1024 * 1024  # 5 GB
+DEFAULT_FREE_STORAGE_QUOTA_BYTES = 5 * 1024 * 1024 * 1024  # 5 GB (Open Beta legacy default)
+FREEMIUM_FREE_STORAGE_QUOTA_BYTES = 3 * 1024 * 1024 * 1024  # 3 GB (Freemium Free tier)
 FAMILY_CLOUD_STORAGE_QUOTA_BYTES = 100 * 1024 * 1024 * 1024  # 100 GB
+FREEMIUM_FREE_MAX_MEMBERS = 1
+FAMILY_CLOUD_MAX_MEMBERS = 6
 
 
 class Family(SQLModel, table=True):
@@ -21,6 +24,7 @@ class Family(SQLModel, table=True):
         sa_column=Column(BigInteger, nullable=False, default=DEFAULT_FREE_STORAGE_QUOTA_BYTES),
     )
     max_members: int = Field(default=2)
+    stripe_customer_id: Optional[str] = Field(default=None, index=True)
     created_at: datetime = Field(default_factory=utcnow)
 
 
@@ -37,6 +41,7 @@ class User(SQLModel, table=True):
     early_adopter: bool = Field(default=True)
     pro_studio: bool = Field(default=False)
     family_cloud: bool = Field(default=False)
+    stripe_customer_id: Optional[str] = Field(default=None, index=True)
     data_saver: bool = Field(default=False)
     audio_prefs_json: str = Field(default="{}")
     token_version: int = Field(default=0)

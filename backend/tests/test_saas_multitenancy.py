@@ -5,6 +5,7 @@ import os
 import secrets
 import sys
 import tempfile
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -145,7 +146,8 @@ def test_family_signup_and_strict_tenant_isolation(client: TestClient):
 
 def test_storage_quota_and_family_cloud_webhook_upgrade(client: TestClient, monkeypatch):
     monkeypatch.setenv("ENFORCE_STORAGE_QUOTAS", "true")
-    monkeypatch.setenv("LEMONSQUEEZY_WEBHOOK_SECRET", "saas_test_secret_123")
+    monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", "whsec_saas_test_123")
+    monkeypatch.setenv("STRIPE_PRICE_ID_FAMILY_CLOUD", "price_family_cloud_saas")
 
     fam_q, _ = _register_family(client, "Familie Quota", f"quota_{secrets.token_hex(3)}", f"quota_{secrets.token_hex(3)}@example.ch")
     headers = {"Authorization": f"Bearer {fam_q['token']}"}
@@ -167,34 +169,46 @@ def test_storage_quota_and_family_cloud_webhook_upgrade(client: TestClient, monk
     assert up_res.status_code == 402, up_res.text
     assert up_res.json()["detail"]["code"] == "STORAGE_QUOTA_EXCEEDED"
 
-    # Trigger verified Lemon Squeezy webhook for family_cloud
-    monkeypatch.setenv("LEMONSQUEEZY_PRODUCT_ID_FAMILY_CLOUD", "prod_family_cloud_saas")
+    # Trigger verified Stripe webhook for family_cloud
     webhook_payload = json.dumps({
-        "meta": {
-            "event_name": "subscription_created",
-            "custom_data": {
-                "user_id": fam_q["id"],
-                "username": fam_q["username"],
-                "product": "family_cloud",
-            },
+        "id": f"evt_saas_fc_{secrets.token_hex(6)}",
+        "type": "checkout.session.completed",
+        "data": {
+            "object": {
+                "id": "cs_saas_fc_1",
+                "customer": "cus_saas_fc_1",
+                "mode": "subscription",
+                "status": "complete",
+                "payment_status": "paid",
+                "client_reference_id": str(fam_q["id"]),
+                "metadata": {
+                    "user_id": str(fam_q["id"]),
+                    "username": fam_q["username"],
+                    "product": "family_cloud",
+                },
+            }
         },
-        "data": {"attributes": {"status": "active", "product_id": "prod_family_cloud_saas"}},
     }).encode("utf-8")
-    sig = hmac.new(b"saas_test_secret_123", webhook_payload, hashlib.sha256).hexdigest()
+    ts = str(int(time.time()))
+    sig = hmac.new(
+        b"whsec_saas_test_123",
+        f"{ts}.".encode("utf-8") + webhook_payload,
+        hashlib.sha256,
+    ).hexdigest()
 
     wh_res = client.post(
-        "/api/entitlements/webhooks/lemonsqueezy",
+        "/api/entitlements/webhooks/stripe",
         content=webhook_payload,
-        headers={"X-Signature": sig, "Content-Type": "application/json"},
+        headers={"Stripe-Signature": f"t={ts},v1={sig}", "Content-Type": "application/json"},
     )
     assert wh_res.status_code == 200, wh_res.text
     assert wh_res.json()["updated"] is True
 
-    # Family quota is now upgraded to 100 GB and 8 members
+    # Family quota is now upgraded to 100 GB and 6 members
     fam_info = client.get("/api/auth/family", headers=headers).json()
     assert fam_info["plan"] == "family_cloud"
     assert fam_info["storage_quota_bytes"] == FAMILY_CLOUD_STORAGE_QUOTA_BYTES
-    assert fam_info["max_members"] == 8
+    assert fam_info["max_members"] == 6
 
 
 def test_server_side_feature_gate_freemium_vs_open_beta(client: TestClient, monkeypatch):
@@ -438,21 +452,28 @@ def test_phase1_security_and_fk_deletes(client: TestClient, monkeypatch):
     monkeypatch.setenv("BILLING_MODE", "paid")
     assert client.post("/api/entitlements/unlock-skin", json={"skin_id": "synthwave"}, headers=headers_b).status_code == 402
 
-    # 4. Lemon Squeezy webhook ignores tampered custom_data.product
-    monkeypatch.setenv("LEMONSQUEEZY_WEBHOOK_SECRET", "whsec_tamper")
-    monkeypatch.setenv("LEMONSQUEEZY_PRODUCT_ID_SINGLE_SKIN", "prod_skin_190")
-    monkeypatch.setenv("LEMONSQUEEZY_PRODUCT_ID_PRO_STUDIO", "prod_pro_1990")
+    # 4. Stripe webhook rejects invalid/forged signatures (and legacy LemonSqueezy endpoint is gone)
+    monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", "whsec_tamper")
     tamper_body = json.dumps({
-        "meta": {
-            "event_name": "order_created",
-            "custom_data": {"user_id": fam_b["id"], "product": "pro_studio", "skin_id": "synthwave"},
+        "id": f"evt_tamper_{secrets.token_hex(6)}",
+        "type": "checkout.session.completed",
+        "data": {
+            "object": {
+                "id": "cs_tamper",
+                "mode": "payment",
+                "status": "complete",
+                "payment_status": "paid",
+                "metadata": {"user_id": str(fam_b["id"]), "product": "pro_studio"},
+            }
         },
-        "data": {"attributes": {"status": "paid", "first_order_item": {"product_id": "prod_skin_190"}}},
     }).encode("utf-8")
-    tamper_sig = hmac.new(b"whsec_tamper", tamper_body, hashlib.sha256).hexdigest()
-    res_wh = client.post("/api/entitlements/webhooks/lemonsqueezy", content=tamper_body, headers={"X-Signature": tamper_sig})
-    assert res_wh.status_code == 200
-    assert res_wh.json()["product"] == "single_skin"
+    res_wh = client.post(
+        "/api/entitlements/webhooks/stripe",
+        content=tamper_body,
+        headers={"Stripe-Signature": f"t={int(time.time())},v1=deadbeef"},
+    )
+    assert res_wh.status_code == 401
+    assert client.post("/api/entitlements/webhooks/lemonsqueezy", content=tamper_body).status_code == 404
     with Session(engine) as s:
         ub = s.get(User, fam_b["id"])
         assert ub is not None and ub.pro_studio is False

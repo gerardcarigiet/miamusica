@@ -67,6 +67,7 @@ import type { FamilyHubTab } from '@/components/FamilyHubModal';
 import EmptyLibraryOnboarding from '@/components/EmptyLibraryOnboarding';
 import SwipeableTrackRow from '@/components/SwipeableTrackRow';
 import { askConfirm, showToast } from '@/lib/appFeedback';
+import { installFreemiumInterceptor, openBillingModal } from '@/lib/freemiumEvents';
 import FamilyTipsCard from '@/components/views/FamilyTipsCard';
 import DiscoverStage, { type DiscoverFeedItem } from '@/components/views/DiscoverStage';
 import AlbumsView, { AlbumBulkEditPayload } from '@/components/views/AlbumsView';
@@ -128,6 +129,26 @@ export default function Dashboard() {
 
   useEffect(() => {
     setIsIosNative(isNativeIosApp());
+    installFreemiumInterceptor();
+
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const checkout = params.get('checkout');
+      if (checkout === 'success' || checkout === 'cancel') {
+        params.delete('checkout');
+        const nextSearch = params.toString();
+        const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+        window.history.replaceState({}, '', nextUrl);
+
+        if (checkout === 'success') {
+          showToast('Vielen Dank! Dein MiaMusica-Upgrade wurde erfolgreich gestartet.', 'success');
+          window.dispatchEvent(new CustomEvent('miamusica:plan-updated'));
+          openBillingModal({ checkoutStatus: 'success' });
+        } else {
+          showToast('Checkout abgebrochen — deine Musik bleibt weiterhin kostenlos abspielbar.', 'info');
+        }
+      }
+    }
   }, []);
   const {
     section,

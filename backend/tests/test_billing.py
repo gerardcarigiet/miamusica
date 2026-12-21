@@ -5,6 +5,7 @@ import os
 import secrets
 import sys
 import tempfile
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -19,11 +20,19 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
-from app.auth import get_password_hash
+from app.auth import create_access_token, get_password_hash
 from app.database import engine, init_db
 from app.main import app
-from app.models import User
-from app.services.plan_service import CORE_FREE_FEATURES, ALL_FEATURES, get_user_plan_status
+from app.models import (
+    FAMILY_CLOUD_MAX_MEMBERS,
+    FAMILY_CLOUD_STORAGE_QUOTA_BYTES,
+    FREEMIUM_FREE_MAX_MEMBERS,
+    FREEMIUM_FREE_STORAGE_QUOTA_BYTES,
+    Family,
+    Track,
+    User,
+)
+from app.services.plan_service import ALL_FEATURES, CORE_FREE_FEATURES, get_user_plan_status
 
 
 @pytest.fixture(scope="module")
@@ -48,6 +57,18 @@ def _make_user(
         family_cloud=family_cloud,
         created_at=datetime.now(timezone.utc) - timedelta(days=days_ago),
     )
+
+
+def _auth_header_for(user: User) -> dict:
+    token = create_access_token(
+        data={
+            "sub": user.username,
+            "role": user.role,
+            "family_id": user.family_id,
+            "tv": int(getattr(user, "token_version", 0) or 0),
+        }
+    )
+    return {"Authorization": f"Bearer {token}"}
 
 
 def test_plan_service_open_beta_and_freemium_tiers(monkeypatch):
@@ -87,86 +108,145 @@ def test_plan_service_open_beta_and_freemium_tiers(monkeypatch):
     assert status["all_features_unlocked"] is True
 
 
-def test_lemonsqueezy_webhook_and_paid_gate(client: TestClient, monkeypatch):
-    webhook_secret = f"whsec_{secrets.token_hex(12)}"
-    monkeypatch.setenv("LEMONSQUEEZY_WEBHOOK_SECRET", webhook_secret)
-    monkeypatch.setenv("LEMONSQUEEZY_PRODUCT_ID_FAMILY_CLOUD", "prod_family_cloud_test")
-    monkeypatch.setenv("BILLING_MODE", "paid")
-    monkeypatch.setenv("LEMONSQUEEZY_CHECKOUT_SINGLE_SKIN", "https://checkout.example.com/skin")
+def test_freemium_quotas_and_member_limits(client: TestClient, monkeypatch):
+    monkeypatch.setenv("APP_RELEASE_MODE", "freemium")
+    monkeypatch.delenv("ENFORCE_STORAGE_QUOTAS", raising=False)
 
-    pw = f"Family-{secrets.token_hex(6)}-Aa1!"
-    uname = f"billing_user_{secrets.token_hex(4)}"
-    with Session(engine) as session:
+    # Register a new family in freemium mode -> must get 3 GB and 1 max member
+    uname = f"free_q_{secrets.token_hex(4)}"
+    pwd = f"StrongPass-{secrets.token_hex(4)}!"
+    reg = client.post(
+        "/api/auth/register-family",
+        json={
+            "family_name": "Free Quota Fam",
+            "username": uname,
+            "password": pwd,
+        },
+    )
+    assert reg.status_code == 200, reg.text
+    client.cookies.clear()
+    headers = {"Authorization": f"Bearer {reg.json()['token']}"}
+    fam_id = reg.json()["family_id"]
+
+    plan = client.get("/api/extras/plan", headers=headers).json()
+    assert plan["mode"] == "freemium"
+    assert plan["family"]["storage_quota_bytes"] == FREEMIUM_FREE_STORAGE_QUOTA_BYTES
+    assert plan["family"]["max_members"] == FREEMIUM_FREE_MAX_MEMBERS
+    assert plan["billing"]["provider"] == "stripe"
+    assert set(plan["billing"]["products"].keys()) == {"family_cloud", "family_cloud_yearly", "pro_studio"}
+
+    # Even during reverse trial, adding a 2nd family member above max_members=1 hits MEMBER_LIMIT_REACHED
+    inv_res = client.post(
+        "/api/auth/invites",
+        json={"label": "Partner", "role": "family"},
+        headers=headers,
+    )
+    assert inv_res.status_code == 402, inv_res.text
+    assert inv_res.json()["detail"]["code"] == "MEMBER_LIMIT_REACHED"
+
+    add_user_res = client.post(
+        "/api/auth/users",
+        json={"username": f"second_{secrets.token_hex(3)}", "password": f"Second-{secrets.token_hex(4)}!", "role": "family"},
+        headers=headers,
+    )
+    assert add_user_res.status_code == 402, add_user_res.text
+    assert add_user_res.json()["detail"]["code"] == "MEMBER_LIMIT_REACHED"
+
+    # Lower quota to 100 bytes and verify STORAGE_QUOTA_EXCEEDED on upload
+    with Session(engine) as s:
+        fam = s.get(Family, fam_id)
+        fam.storage_quota_bytes = 100
+        s.add(fam)
+        s.commit()
+
+    mp3_bytes = b"ID3\x03\x00\x00\x00\x00\x00\x00" + b"\x00" * 502
+    up_res = client.post(
+        "/api/import/file",
+        files={"file": ("quota_test.mp3", mp3_bytes, "audio/mpeg")},
+        headers=headers,
+    )
+    assert up_res.status_code == 402, up_res.text
+    assert up_res.json()["detail"]["code"] == "STORAGE_QUOTA_EXCEEDED"
+
+
+def test_all_pro_family_feature_gates_in_freemium_mode(client: TestClient, monkeypatch):
+    monkeypatch.setenv("APP_RELEASE_MODE", "freemium")
+
+    pw = f"GatePass-{secrets.token_hex(4)}!"
+    uname = f"expired_free_{secrets.token_hex(4)}"
+    with Session(engine) as s:
+        fam = Family(
+            name="Expired Free Fam",
+            slug=f"exp-free-{secrets.token_hex(4)}",
+            plan="free",
+            storage_quota_bytes=FREEMIUM_FREE_STORAGE_QUOTA_BYTES,
+            max_members=1,
+        )
+        s.add(fam)
+        s.flush()
         user = User(
+            family_id=fam.id,
             username=uname,
             hashed_password=get_password_hash(pw),
-            role="family",
+            role="admin",
+            created_at=datetime.now(timezone.utc) - timedelta(days=45),
         )
-        session.add(user)
-        session.commit()
-        session.refresh(user)
+        s.add(user)
+        s.flush()
+        tr = Track(
+            family_id=fam.id,
+            title="Core Free Track",
+            artist="Core Artist",
+            album="Core Album",
+            file_path="/tmp/core_free.mp3",
+            file_size_bytes=123,
+            uploader_id=user.id,
+        )
+        s.add(tr)
+        s.commit()
+        s.refresh(user)
+        s.refresh(tr)
         user_id = user.id
+        track_id = tr.id
+        headers = _auth_header_for(user)
 
-    # Login as family user -> unlocking skin in paid mode must return 402 with checkout URL
-    login = client.post("/api/auth/login", json={"username": uname, "password": pw})
-    assert login.status_code == 200
-    res_402 = client.post("/api/entitlements/unlock-skin", json={"skin_id": "synthwave"})
-    assert res_402.status_code == 402
-    detail = res_402.json()["detail"]
-    assert detail["code"] == "PAYMENT_REQUIRED"
-    assert "checkout.example.com/skin" in detail["checkout_url"]
+    # Core library endpoints remain 100% accessible
+    assert client.get("/api/tracks", headers=headers).status_code == 200
+    assert client.get("/api/playlists", headers=headers).status_code == 200
 
-    # Invalid webhook signature -> 401
-    payload = {
-        "meta": {
-            "event_name": "subscription_created",
-            "custom_data": {"user_id": user_id, "product": "family_cloud"},
-        },
-        "data": {"attributes": {"status": "active", "product_id": "prod_family_cloud_test"}},
-    }
-    raw = json.dumps(payload).encode("utf-8")
-    bad_sig = client.post(
-        "/api/entitlements/webhooks/lemonsqueezy",
-        content=raw,
-        headers={"X-Signature": "deadbeef"},
-    )
-    assert bad_sig.status_code == 401
+    # All 9 Pro/Family features must return 402 FEATURE_UPGRADE_REQUIRED for expired free user
+    gated_checks = [
+        ("album_bulk_edit", client.patch("/api/tracks/album-bulk", json={"album": "Core Album", "new_album": "New"}, headers=headers)),
+        ("family_tips_memories", client.post("/api/extras/family-tips", json={"track_id": track_id, "to_username": "all", "message": "Hi"}, headers=headers)),
+        ("listen_together", client.post("/api/together/sessions", json={"name": "Living Room"}, headers=headers)),
+        ("carplay_subsonic", client.get(f"/rest/ping?u={uname}&p={pw}&f=json")),
+        ("audio_analysis_mood_radar", client.get("/api/extras/mood-radar", headers=headers)),
+        ("sweet_fades_auto_dj", client.get("/api/extras/harmonic-mix", headers=headers)),
+        ("cd_batch_rip", client.post("/api/import/cd/rip", json={"album": "CD", "artist": "Art", "tracks": []}, headers=headers)),
+        ("family_multi_user", client.post("/api/auth/invites", json={"label": "Kid"}, headers=headers)),
+        ("offline_batch", client.get("/api/extras/sync-manifest", headers=headers)),
+    ]
+    for feature_key, resp in gated_checks:
+        assert resp.status_code == 402, f"{feature_key} expected 402, got {resp.status_code}: {resp.text}"
+        detail = resp.json()["detail"]
+        assert detail["code"] == "FEATURE_UPGRADE_REQUIRED"
+        assert detail["feature"] == feature_key
 
-    # Valid webhook grants family_cloud
-    sig = hmac.new(webhook_secret.encode("utf-8"), raw, hashlib.sha256).hexdigest()
-    ok = client.post(
-        "/api/entitlements/webhooks/lemonsqueezy",
-        content=raw,
-        headers={"X-Signature": sig},
-    )
-    assert ok.status_code == 200
-    assert ok.json()["updated"] is True
+    # Free expired user has all_worlds_pass=False; unlocking pro_studio sets all_worlds_pass=True
+    ent_free = client.get("/api/entitlements/me", headers=headers).json()
+    assert ent_free["all_worlds_pass"] is False
 
-    with Session(engine) as session:
-        refreshed = session.exec(select(User).where(User.id == user_id)).first()
-        assert refreshed is not None
-        assert refreshed.family_cloud is True
+    with Session(engine) as s:
+        u = s.get(User, user_id)
+        u.pro_studio = True
+        s.add(u)
+        s.commit()
 
-    # Subscription expired revokes family_cloud
-    exp_payload = {
-        "meta": {
-            "event_name": "subscription_expired",
-            "custom_data": {"user_id": user_id, "product": "family_cloud"},
-        },
-        "data": {"attributes": {"status": "expired", "product_id": "prod_family_cloud_test"}},
-    }
-    exp_raw = json.dumps(exp_payload).encode("utf-8")
-    exp_sig = hmac.new(webhook_secret.encode("utf-8"), exp_raw, hashlib.sha256).hexdigest()
-    exp_res = client.post(
-        "/api/entitlements/webhooks/lemonsqueezy",
-        content=exp_raw,
-        headers={"X-Signature": exp_sig},
-    )
-    assert exp_res.status_code == 200
-    with Session(engine) as session:
-        refreshed = session.exec(select(User).where(User.id == user_id)).first()
-        assert refreshed is not None
-        assert refreshed.family_cloud is False
+    ent_pro = client.get("/api/entitlements/me", headers=headers).json()
+    assert ent_pro["pro_studio"] is True
+    assert ent_pro["all_worlds_pass"] is True
+    assert client.get("/api/extras/mood-radar", headers=headers).status_code == 200
+    assert client.get(f"/rest/ping?u={uname}&p={pw}&f=json").status_code == 200
 
 
 def test_storage_capacity_early_alert_infomaniak(monkeypatch):
@@ -211,54 +291,95 @@ def test_storage_capacity_early_alert_infomaniak(monkeypatch):
     assert pushed[1]["dedupe_key"] == "storage_capacity_critical"
 
 
-def test_stripe_checkout_and_webhook_lifecycle(client: TestClient, monkeypatch):
-    import time
-
+def test_stripe_2plus1_checkout_webhook_idempotency_and_portal(client: TestClient, monkeypatch):
     webhook_secret = f"whsec_{secrets.token_hex(12)}"
+    monkeypatch.setenv("APP_RELEASE_MODE", "freemium")
     monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_dummy_123")
     monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", webhook_secret)
     monkeypatch.setenv("STRIPE_PRICE_ID_FAMILY_CLOUD", "price_family_cloud_test")
-    monkeypatch.setenv("BILLING_MODE", "paid")
+    monkeypatch.setenv("STRIPE_PRICE_ID_FAMILY_CLOUD_YEARLY", "price_family_cloud_yearly_test")
+    monkeypatch.setenv("STRIPE_PRICE_ID_PRO_STUDIO", "price_pro_studio_test")
+    monkeypatch.setenv("STRIPE_PRICE_ID_SUPPORTER_COIN", "price_supporter_coin_test")
+    monkeypatch.delenv("STRIPE_CUSTOMER_PORTAL_URL", raising=False)
 
     pw = f"Stripe-{secrets.token_hex(6)}-Aa1!"
     uname = f"stripe_user_{secrets.token_hex(4)}"
     with Session(engine) as session:
+        fam = Family(
+            name="Stripe Fam",
+            slug=f"stripe-fam-{secrets.token_hex(4)}",
+            plan="free",
+            storage_quota_bytes=FREEMIUM_FREE_STORAGE_QUOTA_BYTES,
+            max_members=1,
+        )
+        session.add(fam)
+        session.flush()
         user = User(
+            family_id=fam.id,
             username=uname,
             hashed_password=get_password_hash(pw),
-            role="family",
+            role="admin",
+            created_at=datetime.now(timezone.utc) - timedelta(days=45),
         )
         session.add(user)
+        session.flush()
+        track = Track(
+            family_id=fam.id,
+            title="Never Delete Me",
+            artist="My Library",
+            file_path="/tmp/keep_me.mp3",
+            file_size_bytes=512,
+            uploader_id=user.id,
+        )
+        session.add(track)
         session.commit()
         session.refresh(user)
+        session.refresh(track)
         user_id = user.id
+        family_id = fam.id
+        track_id = track.id
+        headers = _auth_header_for(user)
 
-    login = client.post("/api/auth/login", json={"username": uname, "password": pw})
-    assert login.status_code == 200
+    # Verify Stripe-only 2+1 catalog
+    me = client.get("/api/entitlements/me", headers=headers).json()
+    assert set(me["catalog"].keys()) == {"family_cloud", "family_cloud_yearly", "pro_studio", "supporter_coin"}
+    assert me["catalog"]["family_cloud"]["price_chf"] == 6.90
+    assert me["catalog"]["family_cloud_yearly"]["price_chf"] == 69.00
+    assert me["catalog"]["pro_studio"]["price_chf"] == 19.90
+    assert me["catalog"]["supporter_coin"]["price_chf"] == 2.00
 
-    # Mock Stripe Checkout Session API call
+    # Portal URL before customer ID exists returns clean unconfigured response
+    no_portal = client.post("/api/entitlements/portal-url", headers=headers)
+    assert no_portal.status_code == 200
+    assert no_portal.json() == {"configured": False, "portal_url": None, "reason": "no_stripe_customer"}
+
+    # Mock Stripe Checkout & Billing Portal API calls
+    called = []
+
     class _FakeResp:
-        status_code = 200
+        def __init__(self, payload):
+            self.status_code = 200
+            self._payload = payload
 
         def json(self):
-            return {"id": "cs_test_123", "url": "https://checkout.stripe.com/c/pay/cs_test_123"}
-
-    called = {}
+            return self._payload
 
     def _fake_post(url, data=None, auth=None, timeout=15):
-        called["url"] = url
-        called["data"] = data
-        return _FakeResp()
+        called.append({"url": url, "data": data})
+        if "billing_portal/sessions" in url:
+            return _FakeResp({"id": "bps_test_1", "url": "https://billing.stripe.com/p/session/bps_test_1"})
+        return _FakeResp({"id": "cs_test_123", "url": "https://checkout.stripe.com/c/pay/cs_test_123"})
 
     monkeypatch.setattr("app.routers.entitlements.requests.post", _fake_post)
-    checkout_res = client.post("/api/entitlements/checkout-url", json={"product": "family_cloud"})
+
+    checkout_res = client.post("/api/entitlements/checkout-url", json={"product": "family_cloud_yearly"}, headers=headers)
     assert checkout_res.status_code == 200
     body = checkout_res.json()
     assert body["configured"] is True
     assert body["provider"] == "stripe"
     assert body["checkout_url"] == "https://checkout.stripe.com/c/pay/cs_test_123"
-    assert called["data"]["line_items[0][price]"] == "price_family_cloud_test"
-    assert called["data"]["mode"] == "subscription"
+    assert called[-1]["data"]["line_items[0][price]"] == "price_family_cloud_yearly_test"
+    assert called[-1]["data"]["mode"] == "subscription"
 
     def _sign_stripe(raw_bytes: bytes) -> str:
         ts = str(int(time.time()))
@@ -266,16 +387,19 @@ def test_stripe_checkout_and_webhook_lifecycle(client: TestClient, monkeypatch):
         return f"t={ts},v1={sig}"
 
     # Invalid signature -> 401
+    event_id = f"evt_{secrets.token_hex(8)}"
     sub_payload = {
+        "id": event_id,
         "type": "checkout.session.completed",
         "data": {
             "object": {
                 "id": "cs_test_123",
+                "customer": "cus_stripe_fam_1",
                 "mode": "subscription",
                 "status": "complete",
                 "payment_status": "paid",
                 "client_reference_id": str(user_id),
-                "metadata": {"user_id": str(user_id), "product": "family_cloud"},
+                "metadata": {"user_id": str(user_id), "product": "family_cloud_yearly"},
             }
         },
     }
@@ -287,7 +411,7 @@ def test_stripe_checkout_and_webhook_lifecycle(client: TestClient, monkeypatch):
     )
     assert bad.status_code == 401
 
-    # Valid checkout.session.completed grants family_cloud
+    # Valid checkout.session.completed grants family_cloud, 100 GB, 6 members, all_worlds_pass, and stores customer ID
     ok = client.post(
         "/api/entitlements/webhooks/stripe",
         content=raw,
@@ -295,20 +419,48 @@ def test_stripe_checkout_and_webhook_lifecycle(client: TestClient, monkeypatch):
     )
     assert ok.status_code == 200
     assert ok.json()["updated"] is True
-    with Session(engine) as session:
-        refreshed = session.exec(select(User).where(User.id == user_id)).first()
-        assert refreshed is not None
-        assert refreshed.family_cloud is True
 
-    # Valid customer.subscription.deleted revokes family_cloud
+    # Duplicate delivery with same event_id is safely ignored
+    dup = client.post(
+        "/api/entitlements/webhooks/stripe",
+        content=raw,
+        headers={"Stripe-Signature": _sign_stripe(raw)},
+    )
+    assert dup.status_code == 200
+    assert dup.json()["duplicate"] is True
+    assert dup.json()["updated"] is False
+
+    with Session(engine) as session:
+        refreshed = session.get(User, user_id)
+        fam_refreshed = session.get(Family, family_id)
+        assert refreshed.family_cloud is True
+        assert refreshed.stripe_customer_id == "cus_stripe_fam_1"
+        assert fam_refreshed.plan == "family_cloud"
+        assert fam_refreshed.storage_quota_bytes == FAMILY_CLOUD_STORAGE_QUOTA_BYTES
+        assert fam_refreshed.max_members == FAMILY_CLOUD_MAX_MEMBERS
+        assert fam_refreshed.stripe_customer_id == "cus_stripe_fam_1"
+
+    # Billing Portal now succeeds and /api/extras/plan reports portal_available=True
+    portal = client.post("/api/entitlements/portal-url", headers=headers)
+    assert portal.status_code == 200
+    assert portal.json() == {
+        "configured": True,
+        "provider": "stripe",
+        "portal_url": "https://billing.stripe.com/p/session/bps_test_1",
+    }
+    plan_after = client.get("/api/extras/plan", headers=headers).json()
+    assert plan_after["billing"]["portal_available"] is True
+
+    # Valid customer.subscription.deleted downgrades family back to free without deleting user music
     del_payload = {
+        "id": f"evt_{secrets.token_hex(8)}",
         "type": "customer.subscription.deleted",
         "data": {
             "object": {
                 "id": "sub_test_123",
+                "customer": "cus_stripe_fam_1",
                 "status": "canceled",
-                "metadata": {"user_id": str(user_id), "product": "family_cloud"},
-                "items": {"data": [{"price": {"id": "price_family_cloud_test"}}]},
+                "items": {"data": [{"price": {"id": "price_family_cloud_yearly_test"}}]},
             }
         },
     }
@@ -321,8 +473,11 @@ def test_stripe_checkout_and_webhook_lifecycle(client: TestClient, monkeypatch):
     assert del_res.status_code == 200
     assert del_res.json()["updated"] is True
     with Session(engine) as session:
-        refreshed = session.exec(select(User).where(User.id == user_id)).first()
-        assert refreshed is not None
+        refreshed = session.get(User, user_id)
+        fam_refreshed = session.get(Family, family_id)
+        kept_track = session.get(Track, track_id)
         assert refreshed.family_cloud is False
-
-
+        assert fam_refreshed.plan == "free"
+        assert fam_refreshed.storage_quota_bytes == FREEMIUM_FREE_STORAGE_QUOTA_BYTES
+        assert fam_refreshed.max_members == FREEMIUM_FREE_MAX_MEMBERS
+        assert kept_track is not None  # User music is NEVER deleted on downgrade

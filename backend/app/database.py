@@ -119,6 +119,7 @@ def init_db():
         ]:
             _add_column_if_missing(conn, tbl_name, "family_id", "INTEGER DEFAULT 1")
         _add_column_if_missing(conn, "radiostation", "family_id", "INTEGER")
+        _add_column_if_missing(conn, "family", "stripe_customer_id", "TEXT")
 
         for user_col_name, user_col_type in [
             ("family_id", "INTEGER DEFAULT 1"),
@@ -129,6 +130,7 @@ def init_db():
             ("early_adopter", f"BOOLEAN DEFAULT {bool_true}"),
             ("pro_studio", f"BOOLEAN DEFAULT {bool_false}"),
             ("family_cloud", f"BOOLEAN DEFAULT {bool_false}"),
+            ("stripe_customer_id", "TEXT"),
             ("data_saver", f"BOOLEAN DEFAULT {bool_false}"),
             ("audio_prefs_json", "TEXT DEFAULT '{}'"),
             ("token_version", "INTEGER DEFAULT 0"),

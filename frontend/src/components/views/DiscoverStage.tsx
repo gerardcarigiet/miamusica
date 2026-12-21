@@ -297,18 +297,33 @@ export default function DiscoverStage({
     <div
       className={
         isFullscreen
-          ? 'fixed inset-0 z-[80] bg-[#07040e] overflow-y-auto flex flex-col justify-between p-4 sm:p-8'
+          ? 'fixed inset-0 z-[95] bg-[#06040b] overflow-y-auto flex flex-col'
           : 'space-y-3.5'
       }
     >
       {isFullscreen && featuredCover && (
         <div
-          className="fixed inset-0 bg-cover bg-center blur-3xl opacity-25 scale-110 pointer-events-none"
+          className="fixed inset-0 bg-cover bg-center blur-3xl opacity-30 scale-110 pointer-events-none"
           style={{ backgroundImage: `url(${featuredCover})` }}
         />
       )}
-      <div className={isFullscreen ? 'relative z-10 max-w-5xl w-full mx-auto space-y-5 my-auto' : 'space-y-3.5'}>
-      {/* Stage Header + View Mode Switcher */}
+
+      {/* Discreet floating minimize button in Fullscreen mode */}
+      {isFullscreen && (
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          className="fixed top-[max(0.85rem,env(safe-area-inset-top))] right-3.5 sm:right-5 z-[100] w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 backdrop-blur-md border border-white/20 text-white/85 hover:text-white flex items-center justify-center shadow-lg transition active:scale-95"
+          title="Vollbild verkleinern (ESC)"
+          aria-label="Vollbild verkleinern"
+        >
+          <Minimize2 className="w-4 h-4" />
+        </button>
+      )}
+
+      <div className={isFullscreen ? 'relative z-10 w-full flex-1 flex flex-col justify-center' : 'space-y-3.5'}>
+      {/* Stage Header + View Mode Switcher (hidden in true Fullscreen) */}
+      {!isFullscreen && (
       <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
         <div className="min-w-0">
           <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-purple-200 to-pink-300 truncate">
@@ -553,13 +568,18 @@ export default function DiscoverStage({
           )}
         </div>
       </div>
+      )}
 
       {/* ===================================================================== */}
       {/* VIEW 1: 3D COVER-FLOW / PLATTENKISTE                                  */}
       {/* ===================================================================== */}
       {viewMode === 'coverflow' && (
         <div
-          className="relative rounded-3xl border border-cyan-500/30 bg-gradient-to-b from-[#130826]/95 via-[#0a0514]/95 to-[#060913]/95 p-4 sm:p-6 overflow-hidden select-none"
+          className={`relative bg-gradient-to-b from-[#130826]/95 via-[#0a0514]/95 to-[#060913]/95 overflow-hidden select-none ${
+            isFullscreen
+              ? 'min-h-[100dvh] w-full flex flex-col justify-center p-6 sm:p-10'
+              : 'rounded-3xl border border-cyan-500/30 p-4 sm:p-6'
+          }`}
           onTouchStart={(e) => {
             swipeStartXRef.current = e.touches[0]?.clientX ?? null;
           }}
@@ -583,7 +603,9 @@ export default function DiscoverStage({
 
           {/* 3D Carousel Stage */}
           <div
-            className="relative h-56 sm:h-64 flex items-center justify-center"
+            className={`relative flex items-center justify-center ${
+              isFullscreen ? 'h-72 sm:h-96' : 'h-56 sm:h-64'
+            }`}
             style={{ perspective: '1100px' }}
           >
             <button
@@ -715,8 +737,14 @@ export default function DiscoverStage({
       {/* VIEW 2: LANGSPIELPLATTE / VINYL-PLATTENSPIELER (33⅓ RPM Hi-Fi Deck)   */}
       {/* ===================================================================== */}
       {viewMode === 'vinyl' && (
-        <div className="space-y-4">
-          <div className="relative rounded-3xl overflow-hidden border border-amber-400/35 bg-gradient-to-br from-[#21140d] via-[#130b14] to-[#0a0710] p-4 sm:p-6 shadow-[0_18px_50px_rgba(0,0,0,0.7)]">
+        <div className={isFullscreen ? 'w-full flex-1 flex flex-col' : 'space-y-4'}>
+          <div
+            className={`relative overflow-hidden bg-gradient-to-br from-[#21140d] via-[#130b14] to-[#0a0710] ${
+              isFullscreen
+                ? 'min-h-[100dvh] w-full flex flex-col justify-center p-6 sm:p-12'
+                : 'rounded-3xl border border-amber-400/35 p-4 sm:p-6 shadow-[0_18px_50px_rgba(0,0,0,0.7)]'
+            }`}
+          >
             {featuredCover && (
               <div
                 className="absolute inset-0 bg-cover bg-center blur-3xl opacity-20 pointer-events-none"
@@ -724,11 +752,11 @@ export default function DiscoverStage({
               />
             )}
 
-            <div className="relative z-10 flex flex-col md:flex-row items-center gap-6 sm:gap-8">
+            <div className={`relative z-10 flex flex-col md:flex-row items-center gap-6 sm:gap-10 ${isFullscreen ? 'max-w-5xl w-full mx-auto' : ''}`}>
               {/* Turntable Platter + Spinning 12" LP + Pivoting Tonearm */}
               <div
                 className={`relative flex-shrink-0 flex items-center justify-center ${
-                  isFullscreen ? 'w-64 h-64 sm:w-72 sm:h-72' : 'w-52 h-52 sm:w-56 sm:h-56'
+                  isFullscreen ? 'w-72 h-72 sm:w-80 sm:h-80 lg:w-96 lg:h-96' : 'w-52 h-52 sm:w-56 sm:h-56'
                 }`}
               >
                 {/* Brushed Metal Strobe Platter Rim */}
@@ -909,7 +937,7 @@ export default function DiscoverStage({
           </div>
 
           {/* Vinyl Record Crate (Plattenkiste) */}
-          {items.length > 1 && (
+          {!isFullscreen && items.length > 1 && (
             <div className="flex gap-2.5 overflow-x-auto pb-2 snap-x">
               {items.map((item, idx) => {
                 const tr = item.track;
@@ -952,8 +980,14 @@ export default function DiscoverStage({
       {/* VIEW 3: MINIDISC HI-MD DECK (90s/2000s Sony MZ-R Aesthetic)           */}
       {/* ===================================================================== */}
       {viewMode === 'minidisc' && (
-        <div className="space-y-4">
-          <div className="relative rounded-3xl overflow-hidden border border-sky-400/35 bg-gradient-to-br from-[#0b1222] via-[#0a0c18] to-[#071524] p-4 sm:p-6 shadow-[0_18px_50px_rgba(0,0,0,0.6)]">
+        <div className={isFullscreen ? 'w-full flex-1 flex flex-col' : 'space-y-4'}>
+          <div
+            className={`relative overflow-hidden bg-gradient-to-br from-[#0b1222] via-[#0a0c18] to-[#071524] ${
+              isFullscreen
+                ? 'min-h-[100dvh] w-full flex flex-col justify-center p-6 sm:p-12'
+                : 'rounded-3xl border border-sky-400/35 p-4 sm:p-6 shadow-[0_18px_50px_rgba(0,0,0,0.6)]'
+            }`}
+          >
             {featuredCover && (
               <div
                 className="absolute inset-0 bg-cover bg-center blur-3xl opacity-20 pointer-events-none"
@@ -961,12 +995,14 @@ export default function DiscoverStage({
               />
             )}
 
-            <div className="relative z-10 flex flex-col md:flex-row items-center gap-6">
+            <div className={`relative z-10 flex flex-col md:flex-row items-center gap-6 sm:gap-10 ${isFullscreen ? 'max-w-5xl w-full mx-auto' : ''}`}>
               {/* Translucent Polycarbonate MiniDisc Cartridge */}
               <button
                 type="button"
                 onClick={() => handlePlayItem(featuredTrack)}
-                className="relative w-48 h-44 sm:w-52 sm:h-48 flex-shrink-0 rounded-2xl rounded-tr-[28px] bg-gradient-to-br from-sky-400/20 via-indigo-500/15 to-cyan-300/10 border-2 border-sky-300/40 backdrop-blur-md shadow-[0_14px_35px_rgba(14,165,233,0.28),inset_0_1px_1px_rgba(255,255,255,0.35)] p-2.5 flex items-center justify-between gap-2 group hover:scale-[1.02] transition-transform"
+                className={`relative flex-shrink-0 rounded-2xl rounded-tr-[28px] bg-gradient-to-br from-sky-400/20 via-indigo-500/15 to-cyan-300/10 border-2 border-sky-300/40 backdrop-blur-md shadow-[0_14px_35px_rgba(14,165,233,0.28),inset_0_1px_1px_rgba(255,255,255,0.35)] p-2.5 flex items-center justify-between gap-2 group hover:scale-[1.02] transition-transform ${
+                  isFullscreen ? 'w-64 h-60 sm:w-80 sm:h-72' : 'w-48 h-44 sm:w-52 sm:h-48'
+                }`}
                 aria-label={`MiniDisc ${featuredTrack.title} abspielen`}
               >
                 {/* Optical MiniDisc platter shimmer visible through smoky shell */}
@@ -1109,7 +1145,7 @@ export default function DiscoverStage({
           </div>
 
           {/* MiniDisc Cartridge Tray */}
-          {items.length > 1 && (
+          {!isFullscreen && items.length > 1 && (
             <div className="flex gap-2.5 overflow-x-auto pb-2 snap-x">
               {items.map((item, idx) => {
                 const tr = item.track;
@@ -1155,8 +1191,14 @@ export default function DiscoverStage({
       {/* VIEW 5: KASSETTEN-DECK (80s/90s Chrome SA-90 Walkman Aesthetic)       */}
       {/* ===================================================================== */}
       {viewMode === 'cassette' && (
-        <div className="space-y-4">
-          <div className="relative rounded-3xl overflow-hidden border border-amber-500/35 bg-gradient-to-br from-[#1b110c] via-[#120b16] to-[#0b0a14] p-4 sm:p-6 shadow-[0_18px_50px_rgba(0,0,0,0.65)]">
+        <div className={isFullscreen ? 'w-full flex-1 flex flex-col' : 'space-y-4'}>
+          <div
+            className={`relative overflow-hidden bg-gradient-to-br from-[#1b110c] via-[#120b16] to-[#0b0a14] ${
+              isFullscreen
+                ? 'min-h-[100dvh] w-full flex flex-col justify-center p-6 sm:p-12'
+                : 'rounded-3xl border border-amber-500/35 p-4 sm:p-6 shadow-[0_18px_50px_rgba(0,0,0,0.65)]'
+            }`}
+          >
             {featuredCover && (
               <div
                 className="absolute inset-0 bg-cover bg-center blur-3xl opacity-20 pointer-events-none"
@@ -1164,7 +1206,7 @@ export default function DiscoverStage({
               />
             )}
 
-            <div className="relative z-10 flex flex-col lg:flex-row items-center gap-6">
+            <div className={`relative z-10 flex flex-col lg:flex-row items-center gap-6 sm:gap-10 ${isFullscreen ? 'max-w-5xl w-full mx-auto' : ''}`}>
               {/* Authentic Audio Cassette Shell */}
               <div
                 onClick={() => handlePlayItem(featuredTrack)}
@@ -1177,7 +1219,9 @@ export default function DiscoverStage({
                   }
                 }}
                 aria-label={`Kassette ${featuredTrack.title} abspielen`}
-                className="relative w-full max-w-[330px] aspect-[1.58/1] flex-shrink-0 rounded-2xl bg-gradient-to-b from-[#2a2429] via-[#1c181d] to-[#131015] border-2 border-amber-300/35 shadow-[0_16px_40px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.2)] p-3 flex flex-col justify-between cursor-pointer group hover:scale-[1.01] transition-transform"
+                className={`relative w-full aspect-[1.58/1] flex-shrink-0 rounded-2xl bg-gradient-to-b from-[#2a2429] via-[#1c181d] to-[#131015] border-2 border-amber-300/35 shadow-[0_16px_40px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.2)] p-3 sm:p-4 flex flex-col justify-between cursor-pointer group hover:scale-[1.01] transition-transform ${
+                  isFullscreen ? 'max-w-[460px] lg:max-w-[520px]' : 'max-w-[330px]'
+                }`}
               >
                 {/* 4 Corner Screws */}
                 <span className="absolute top-2 left-2 w-2 h-2 rounded-full bg-slate-500/70 border border-black/80" />
@@ -1424,7 +1468,7 @@ export default function DiscoverStage({
           </div>
 
           {/* Kassetten-Box Shelf */}
-          {items.length > 1 && (
+          {!isFullscreen && items.length > 1 && (
             <div className="flex gap-2.5 overflow-x-auto pb-2 snap-x">
               {items.map((item, idx) => {
                 const tr = item.track;
@@ -1474,8 +1518,14 @@ export default function DiscoverStage({
       {/* VIEW 6: CD-PLAYER (90s Discman / Hi-Fi Compact Disc Deck)             */}
       {/* ===================================================================== */}
       {viewMode === 'cd' && (
-        <div className="space-y-4">
-          <div className="relative rounded-3xl overflow-hidden border border-emerald-400/35 bg-gradient-to-br from-[#0e1519] via-[#0b1017] to-[#08131a] p-4 sm:p-6 shadow-[0_18px_50px_rgba(0,0,0,0.65)]">
+        <div className={isFullscreen ? 'w-full flex-1 flex flex-col' : 'space-y-4'}>
+          <div
+            className={`relative overflow-hidden bg-gradient-to-br from-[#0e1519] via-[#0b1017] to-[#08131a] ${
+              isFullscreen
+                ? 'min-h-[100dvh] w-full flex flex-col justify-center p-6 sm:p-12'
+                : 'rounded-3xl border border-emerald-400/35 p-4 sm:p-6 shadow-[0_18px_50px_rgba(0,0,0,0.65)]'
+            }`}
+          >
             {featuredCover && (
               <div
                 className="absolute inset-0 bg-cover bg-center blur-3xl opacity-20 pointer-events-none"
@@ -1483,14 +1533,14 @@ export default function DiscoverStage({
               />
             )}
 
-            <div className="relative z-10 flex flex-col md:flex-row items-center gap-6 sm:gap-8">
+            <div className={`relative z-10 flex flex-col md:flex-row items-center gap-6 sm:gap-10 ${isFullscreen ? 'max-w-5xl w-full mx-auto' : ''}`}>
               {/* Circular Brushed-Aluminum CD Lid Window with Spinning Compact Disc */}
               <button
                 type="button"
                 onClick={() => handlePlayItem(featuredTrack)}
                 aria-label={`CD ${featuredTrack.title} abspielen`}
                 className={`relative flex-shrink-0 rounded-full bg-gradient-to-br from-slate-700 via-slate-900 to-slate-950 p-3 border-2 border-slate-400/45 shadow-[0_18px_45px_rgba(16,185,129,0.22),inset_0_2px_6px_rgba(255,255,255,0.22)] group hover:scale-[1.02] transition-transform ${
-                  isFullscreen ? 'w-56 h-56 sm:w-64 sm:h-64' : 'w-48 h-48 sm:w-52 sm:h-52'
+                  isFullscreen ? 'w-64 h-64 sm:w-80 sm:h-80 lg:w-96 lg:h-96' : 'w-48 h-48 sm:w-52 sm:h-52'
                 }`}
               >
                 {/* Optical Laser Pickup Rail underneath Disc */}
@@ -1650,7 +1700,7 @@ export default function DiscoverStage({
           </div>
 
           {/* CD Jewel-Case Shelf */}
-          {items.length > 1 && (
+          {!isFullscreen && items.length > 1 && (
             <div className="flex gap-2.5 overflow-x-auto pb-2 snap-x">
               {items.map((item, idx) => {
                 const tr = item.track;

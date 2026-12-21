@@ -151,7 +151,7 @@ export default function RetroBonusDecks({
   const [vuLeft, vuRight] = useAnalogMeters(isFeaturedPlaying && (mode === 'reel' || mode === 'tube'));
 
   const renderDeckTray = (accentBorder: string, accentActive: string, badgePrefix: string) =>
-    items.length > 1 ? (
+    !isFullscreen && items.length > 1 ? (
       <div className="flex gap-2.5 overflow-x-auto pb-2 snap-x">
         {items.map((item, idx) => {
           const tr = item.track;
@@ -195,8 +195,14 @@ export default function RetroBonusDecks({
   /* ===================================================================== */
   if (mode === 'reel') {
     return (
-      <div className="space-y-4">
-        <div className="relative rounded-3xl overflow-hidden border-2 border-slate-400/40 bg-gradient-to-b from-[#2b3038] via-[#1c2026] to-[#111419] p-4 sm:p-6 shadow-[0_20px_55px_rgba(0,0,0,0.75)]">
+      <div className={isFullscreen ? 'w-full flex-1 flex flex-col' : 'space-y-4'}>
+        <div
+          className={`relative overflow-hidden bg-gradient-to-b from-[#2b3038] via-[#1c2026] to-[#111419] ${
+            isFullscreen
+              ? 'min-h-[100dvh] w-full flex flex-col justify-center p-6 sm:p-12'
+              : 'rounded-3xl border-2 border-slate-400/40 p-4 sm:p-6 shadow-[0_20px_55px_rgba(0,0,0,0.75)]'
+          }`}
+        >
           {/* Top Brushed-Aluminum Header Plate */}
           <div className="flex items-center justify-between border-b border-white/15 pb-2.5 mb-4 font-mono">
             <div className="flex items-center gap-2">
@@ -350,8 +356,14 @@ export default function RetroBonusDecks({
   /* ===================================================================== */
   if (mode === 'tube') {
     return (
-      <div className="space-y-4">
-        <div className="relative rounded-3xl overflow-hidden border-2 border-sky-400/35 bg-gradient-to-b from-[#0c1018] via-[#090b12] to-[#05060a] p-4 sm:p-6 shadow-[0_22px_60px_rgba(0,0,0,0.85)]">
+      <div className={isFullscreen ? 'w-full flex-1 flex flex-col' : 'space-y-4'}>
+        <div
+          className={`relative overflow-hidden bg-gradient-to-b from-[#0c1018] via-[#090b12] to-[#05060a] ${
+            isFullscreen
+              ? 'min-h-[100dvh] w-full flex flex-col justify-center p-6 sm:p-12'
+              : 'rounded-3xl border-2 border-sky-400/35 p-4 sm:p-6 shadow-[0_22px_60px_rgba(0,0,0,0.85)]'
+          }`}
+        >
           {/* Top Row: 4 Glowing Vacuum Tubes in Glass Envelopes */}
           <div className="relative flex items-end justify-center gap-4 sm:gap-8 pb-4 border-b border-white/10">
             {[0, 1, 2, 3].map((tube) => (
@@ -464,8 +476,8 @@ export default function RetroBonusDecks({
   /* ===================================================================== */
   if (mode === 'ipod') {
     return (
-      <div className="space-y-4">
-        <div className="flex justify-center py-2">
+      <div className={isFullscreen ? 'min-h-[100dvh] w-full flex items-center justify-center p-6' : 'space-y-4'}>
+        <div className="flex justify-center py-2 w-full">
           {/* Anodized Aluminum iPod Classic Shell */}
           <div
             className={`w-full max-w-[300px] sm:max-w-[330px] rounded-[34px] bg-gradient-to-b from-[#e4e7ec] via-[#cfd5de] to-[#aeb6c2] p-5 border-2 border-white/80 shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_2px_4px_rgba(255,255,255,0.9)] flex flex-col items-center gap-5 ${
@@ -604,8 +616,8 @@ export default function RetroBonusDecks({
   /* ===================================================================== */
   if (mode === 'boombox') {
     return (
-      <div className="space-y-4">
-        <div className="relative pt-5">
+      <div className={isFullscreen ? 'min-h-[100dvh] w-full flex flex-col justify-center p-5 sm:p-10' : 'space-y-4'}>
+        <div className="relative pt-5 max-w-5xl w-full mx-auto">
           {/* Chrome Carry Handle */}
           <div className="mx-auto w-2/3 h-6 rounded-t-2xl border-t-4 border-x-4 border-slate-300/80 shadow-md" />
 
@@ -731,8 +743,14 @@ export default function RetroBonusDecks({
   /* ===================================================================== */
   if (mode === 'carradio') {
     return (
-      <div className="space-y-4">
-        <div className="rounded-3xl border-2 border-amber-500/40 bg-gradient-to-b from-[#141418] via-[#0c0c10] to-[#070709] p-4 sm:p-6 shadow-[0_22px_60px_rgba(0,0,0,0.85)]">
+      <div className={isFullscreen ? 'min-h-[100dvh] w-full flex flex-col justify-center p-5 sm:p-12 bg-[#070709]' : 'space-y-4'}>
+        <div
+          className={`bg-gradient-to-b from-[#141418] via-[#0c0c10] to-[#070709] ${
+            isFullscreen
+              ? 'max-w-5xl w-full mx-auto rounded-3xl border-2 border-amber-500/45 p-6 sm:p-10 shadow-[0_22px_60px_rgba(0,0,0,0.85)]'
+              : 'rounded-3xl border-2 border-amber-500/40 p-4 sm:p-6 shadow-[0_22px_60px_rgba(0,0,0,0.85)]'
+          }`}
+        >
           <div className="flex flex-col md:flex-row items-center gap-4 sm:gap-6">
             {/* Left Rotary Volume / Power Knob */}
             <button
@@ -855,8 +873,14 @@ export default function RetroBonusDecks({
   /* ===================================================================== */
   const stripCode = (idx: number) => `${String.fromCharCode(65 + Math.floor(idx / 4))}${(idx % 4) + 1}`;
   return (
-    <div className="space-y-4">
-      <div className="relative rounded-[28px] overflow-hidden border-[3px] border-amber-300/70 bg-gradient-to-b from-[#2b0b18] via-[#180712] to-[#0f0610] p-4 sm:p-6 shadow-[0_0_40px_rgba(236,72,153,0.35),inset_0_0_30px_rgba(245,158,11,0.2)]">
+    <div className={isFullscreen ? 'min-h-[100dvh] w-full flex flex-col justify-center' : 'space-y-4'}>
+      <div
+        className={`relative overflow-hidden bg-gradient-to-b from-[#2b0b18] via-[#180712] to-[#0f0610] ${
+          isFullscreen
+            ? 'min-h-[100dvh] w-full flex flex-col justify-center p-6 sm:p-12'
+            : 'rounded-[28px] border-[3px] border-amber-300/70 p-4 sm:p-6 shadow-[0_0_40px_rgba(236,72,153,0.35),inset_0_0_30px_rgba(245,158,11,0.2)]'
+        }`}
+      >
         {/* Neon Chrome Arch Header */}
         <div className="text-center pb-3 mb-4 border-b border-amber-400/35">
           <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 text-slate-950 font-black text-[11px] uppercase tracking-[0.22em] shadow-[0_0_20px_rgba(245,158,11,0.5)]">

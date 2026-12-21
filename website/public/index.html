@@ -39,7 +39,7 @@
         "offers": [
           {
             "@type": "Offer",
-            "name": "Free Cloud / Self-Hosting (Basis)",
+            "name": "Self-Hosting & Desktop (Open Source)",
             "price": "0",
             "priceCurrency": "CHF"
           },
@@ -47,12 +47,6 @@
             "@type": "Offer",
             "name": "Family Cloud (Monatlich)",
             "price": "6.90",
-            "priceCurrency": "CHF"
-          },
-          {
-            "@type": "Offer",
-            "name": "Pro Studio (Einmalig)",
-            "price": "19.90",
             "priceCurrency": "CHF"
           }
         ],
@@ -107,7 +101,7 @@
             "name": "Ist MiaMusica kostenlos und Open Source — und wie funktioniert die Family Cloud?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Ja. MiaMusica steht unter der GNU AGPL-3.0 Lizenz: Neue Konten starten automatisch mit einer 30-tägigen Testphase aller Pro-Funktionen ohne Kreditkarte und wechseln danach automatisch auf den kostenlosen Free-Plan (3 GB) — oder laufen unbegrenzt selbst gehostet per Docker & Desktop-App für CHF 0. Für Familien in der Schweiz & Liechtenstein ohne eigenen Server gibt es optional die Family Cloud (100 GB, bis 6 Mitglieder, alle Pro-Features & 25+ Welten) für CHF 6.90/Mt. oder CHF 69.–/Jahr. Self-Hoster können alle Pro-Studio-Funktionen alternativ einmalig für CHF 19.90 freischalten."
+              "text": "Ja. MiaMusica steht unter der GNU AGPL-3.0 Lizenz: Auf deinem eigenen PC, NAS oder Server (Desktop-App & Docker) läuft MiaMusica dauerhaft kostenlos mit unbegrenztem eigenem Speicher — komplett unabhängig. Für Familien in der Schweiz & Liechtenstein ohne eigenen Server gibt es optional die schlüsselfertige Family Cloud (100 GB Schweizer Cloud, bis 6 Mitglieder, alle 25+ Welten & Pro-Features) für CHF 6.90/Mt. oder CHF 69.–/Jahr inkl. 30-tägiger Gratis-Testphase."
             }
           }
         ]
@@ -816,10 +810,11 @@
     /* Pricing */
     .pricing-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 20px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+      max-width: 880px;
+      margin: 0 auto 24px;
       align-items: stretch;
-      margin-bottom: 24px;
     }
 
     .price-card {
@@ -1443,42 +1438,40 @@
       </div>
     </section>
 
-    <!-- Pricing (2+1 Model) -->
+    <!-- Pricing (2 Clear Paths) -->
     <section id="preise">
       <div class="container">
         <div class="section-head">
           <div class="section-kicker">Preise &amp; Pläne</div>
-          <h2>Fair, transparent und ohne Abo-Zwang</h2>
+          <h2>Zwei klare Wege — ehrlich und ohne Abo-Zwang</h2>
           <p class="section-sub">
-            Starte 30 Tage kostenlos und ohne Kreditkarte — danach wechselst du automatisch auf den kostenlosen Free-Plan (3 GB), hostest unbegrenzt selbst oder wählst optional die Schweizer Family Cloud.
+            Nutze MiaMusica dauerhaft kostenlos auf deinem eigenen PC oder Server — oder wähle unsere schlüsselfertige Schweizer Family Cloud (30 Tage gratis testen).
           </p>
         </div>
 
         <div class="pricing-grid">
           <article class="price-card">
-            <span class="price-badge">Free Cloud · Ohne Kreditkarte</span>
-            <h3>Free Cloud</h3>
+            <span class="price-badge">Open Source · AGPL-3.0</span>
+            <h3>Self-Hosting &amp; Desktop</h3>
             <div class="price-amount">
               <span class="price-value">CHF 0</span>
               <span class="price-period">/ für immer</span>
             </div>
             <p class="price-desc">
-              Der kostenlose Einstieg in der Schweizer Cloud für 1 Person — ohne Kreditkarte und ohne Abo-Zwang.
+              Auf deinem eigenen PC, NAS oder Server — komplett unabhängig, ohne Konto und ohne laufende Kosten.
             </p>
             <ul class="price-features">
-              <li><strong>3 GB Schweizer Cloud-Speicher</strong> (1 Nutzer) in voller Audioqualität</li>
-              <li><strong>Deine Musik bleibt immer frei abspielbar</strong> — Playlists, Favoriten &amp; kein Lock-in</li>
-              <li><strong>Basis-Import:</strong> Audiodateien, einzelne Audio-CDs, MP3-CDs &amp; Vinyl-Aufnahme</li>
-              <li><strong>Mobile Web-App (PWA)</strong>, Einzel-Offline-Download &amp; Auto-/Drive-Modus</li>
-              <li>Startet automatisch mit <strong>30 Tagen Pro-Testphase</strong> ohne Kreditkarte</li>
+              <li><strong>Unbegrenzter eigener Speicher</strong> auf deinem PC, NAS oder Docker-Server</li>
+              <li><strong>100 % unabhängig:</strong> Funktioniert für immer — selbst wenn <code>miamusica.io</code> irgendwann pausiert</li>
+              <li><strong>Kein Lock-in:</strong> Deine Musikdateien bleiben lokal, offen und immer frei abspielbar</li>
+              <li><strong>Volle Desktop- &amp; Server-Power:</strong> Audio-CD-, MP3-CD- &amp; Vinyl-Import, lokale Audio-Analyse, 50s-Jukebox &amp; CarPlay/Subsonic</li>
+              <li>Freiwillige Unterstützung jederzeit möglich über unsere <a href="#unterstuetzen" style="color:var(--cyan);text-decoration:underline;">Goldene Jukebox-Münze (70/30 Studiozeit-Topf)</a></li>
             </ul>
             <a
-              href="https://app.miamusica.io/signup"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="#starten"
               class="btn btn-secondary"
             >
-              Kostenlos starten
+              Lokal &amp; Docker ansehen
             </a>
           </article>
 
@@ -1494,7 +1487,7 @@
               Die schlüsselfertige Schweizer Familien-Mediathek ohne eigenen Server und ohne Technik-Wartung.
             </p>
             <div class="price-trial-note">
-              30 Tage kostenlos ohne Kreditkarte testen · danach automatisch Free (3 GB) · Upgrade jederzeit optional.
+              30 Tage kostenlos ohne Kreditkarte testen · danach automatisch 3-GB-Rückfall-Konto · Upgrade jederzeit optional.
             </div>
             <ul class="price-features">
               <li><strong>100 GB Schweizer Speicher</strong> inkl. automatischer Backups (Infomaniak CH)</li>
@@ -1511,31 +1504,6 @@
               class="btn btn-primary"
             >
               🚀 30 Tage kostenlos testen
-            </a>
-          </article>
-
-          <article class="price-card">
-            <span class="price-badge">Einmalkauf · Self-Hosting &amp; Solo</span>
-            <h3>Pro Studio</h3>
-            <div class="price-amount">
-              <span class="price-value">CHF 19.90</span>
-              <span class="price-period">/ einmalig</span>
-            </div>
-            <p class="price-desc">
-              Für Self-Hoster (eigener Server/NAS), Desktop- &amp; Solo-Sammler: alle Hi-Fi- &amp; Studio-Werkzeuge dauerhaft ohne Abo.
-            </p>
-            <ul class="price-features">
-              <li><strong>Unbegrenzter eigener Speicher</strong> per Docker, NAS &amp; Desktop-App (Basis immer CHF 0, AGPL-3.0)</li>
-              <li><strong>Alle 25+ Welten dauerhaft frei:</strong> 50s-Jukebox, Mini-LP-Wechsler, Retro-Tonband &amp; 3D-Visualizer</li>
-              <li><strong>Pro-Audio-Werkzeuge:</strong> CD-Stapel-Ripping, 2D-Mood-Radar, <em>Sweet Fades</em> &amp; Auto-DJ</li>
-              <li><strong>Komfort-Power:</strong> CarPlay/Android Auto (Subsonic), Offline-Batch, <em>Listen Together</em> &amp; Massenbearbeitung</li>
-              <li>Einmalzahlung über Stripe — ohne gehosteten 100-GB-Cloud-Speicher</li>
-            </ul>
-            <a
-              href="#starten"
-              class="btn btn-secondary"
-            >
-              Self-Hosting &amp; Desktop ansehen
             </a>
           </article>
         </div>
@@ -1684,7 +1652,7 @@ docker compose up -d --build</pre>
           <details class="faq-item">
             <summary>Ist MiaMusica kostenlos und Open Source?</summary>
             <p>
-              Ja. MiaMusica ist ein unabhängiges Open-Source-Projekt aus der Schweiz unter der GNU AGPL-3.0 Lizenz. Der Quellcode ist auf GitHub frei einsehbar: Sowohl der 3-GB-Free-Cloud-Plan als auch unbegrenztes Self-Hosting per Docker und Desktop-App sind dauerhaft für CHF 0 nutzbar. Wer alle 25+ Welten und Pro-Studio-Funktionen lokal auf eigener Hardware freischalten möchte, kann das einmalig für CHF 19.90 (ohne Abo) tun — oder die schlüsselfertige Family Cloud über Stripe nutzen.
+              Ja. MiaMusica ist ein unabhängiges Open-Source-Projekt aus der Schweiz unter der GNU AGPL-3.0 Lizenz. Der Quellcode ist auf GitHub frei einsehbar: Auf deinem eigenen PC, NAS oder Docker-Server läuft MiaMusica dauerhaft kostenlos und komplett unabhängig — mit unbegrenztem eigenem Speicher. Wer keinen eigenen Server betreiben möchte, kann optional die schlüsselfertige Schweizer Family Cloud (CHF 6.90/Mt. oder CHF 69.–/Jahr, 30 Tage gratis) nutzen oder das Projekt freiwillig über die Goldene Jukebox-Münze unterstützen.
             </p>
           </details>
         </div>

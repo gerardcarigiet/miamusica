@@ -7,7 +7,7 @@
 > **Deine eigene Musik — für immer.**  
 > Selbstgehostete Musik-Plattform für Familien & Musiksammler mit 50s-Retro-Jukebox, Mini-LP-Wechsler, lokaler Song-Analyse (BPM, Tonart, Wellenform), CD-Direktimport, Desktop-Zentrale (macOS / Windows / Linux) und Apple CarPlay / Subsonic-Unterstützung.
 >
-> **🎁 30 Tage kostenlos testen · Dauerhaft kostenlos selbst hosten:** **Desktop-App und Self-Hosting (Docker) sind dauerhaft kostenlos & Open Source (AGPL-3.0).** Für Familien in der Schweiz & Liechtenstein ohne eigenen Server gibt es optional die **Family Cloud** (100 GB Schweizer Cloud, bis 6 Mitglieder, 30 Tage gratis testen, danach CHF 6.90/Mt. oder CHF 69.–/Jahr) sowie **Pro Studio** als Einmalkauf (CHF 19.90) für Self-Hoster.
+> **🎁 30 Tage kostenlos testen · Dauerhaft kostenlos selbst hosten:** **Desktop-App und Self-Hosting (Docker) sind dauerhaft kostenlos & Open Source (AGPL-3.0)** — komplett unabhängig auf deinem eigenen PC oder Server. Für Familien in der Schweiz & Liechtenstein ohne eigenen Server gibt es optional die **Family Cloud** (100 GB Schweizer Cloud, bis 6 Mitglieder, 30 Tage gratis testen, danach CHF 6.90/Mt. oder CHF 69.–/Jahr).
 
 ### ⬇️ Desktop-App herunterladen (macOS · Windows · Linux)
 

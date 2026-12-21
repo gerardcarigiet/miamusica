@@ -36,7 +36,7 @@ export default function AgbPage() {
         <h2 className="text-base font-semibold text-neutral-900">2. Testphase, Preise &amp; Kündigung</h2>
         <ul className="list-disc pl-5 space-y-1">
           <li><strong>Kostenloser Start (ohne Kreditkarte):</strong> Neue Konten starten ohne Zahlungsmethode mit 3 GB Speicher (inkl. 30-tägiger Pro-Funktions-Testphase) und wechseln danach automatisch ohne Kosten auf den kostenlosen Free-Plan.</li>
-          <li><strong>Family Cloud 30-Tage-Test &amp; Pläne (über Stripe):</strong> Bei erstmaliger Buchung der Family Cloud (CHF 6.90/Monat oder CHF 69.–/Jahr) über Stripe sind die ersten 30 Tage kostenlos (heute CHF 0.–; Zahlungsmethode erforderlich). Ohne vorherige Kündigung verlängert sich das Abo automatisch zum gewählten Tarif. Einmalkäufe (Pro Studio CHF 19.90) werden einmalig abgerechnet. Alle Preise in CHF (aktuell nicht MwSt.-pflichtig nach Art. 10 MWSTG).</li>
+          <li><strong>Family Cloud 30-Tage-Test &amp; Abo (über Stripe):</strong> Bei erstmaliger Buchung der Family Cloud (CHF 6.90/Monat oder CHF 69.–/Jahr) über Stripe sind die ersten 30 Tage kostenlos (heute CHF 0.–; Zahlungsmethode erforderlich). Ohne vorherige Kündigung verlängert sich das Abo automatisch zum gewählten Tarif. Alle Preise in CHF (aktuell nicht MwSt.-pflichtig nach Art. 10 MWSTG).</li>
           <li><strong>Kündigung:</strong> Abos sind jederzeit — auch während der 30-tägigen Testphase — mit einem Klick im Stripe-Kundenportal zum Periodenende kündbar.</li>
         </ul>
       </section>
@@ -52,11 +52,23 @@ export default function AgbPage() {
       </section>
 
       <section className="space-y-1.5 text-sm leading-relaxed text-neutral-700">
-        <h2 className="text-base font-semibold text-neutral-900">4. Haftung, Löschung &amp; anwendbares Recht</h2>
+        <h2 className="text-base font-semibold text-neutral-900">4. Einstellung des Cloud-Dienstes &amp; Rückerstattung</h2>
         <p>
-          Bitte bewahren Sie stets lokale Backups Ihrer Originaldateien auf. Die Haftung für leichte Fahrlässigkeit
-          sowie Datenverlust wird im gesetzlich zulässigen Rahmen ausgeschlossen. Es gilt ausschliesslich{' '}
-          <strong>Schweizer Recht</strong> (unter Ausschluss des CISG).
+          Sollte das gehostete Cloud-Angebot eingestellt werden, informieren wir aktive Abonnentinnen und Abonnenten
+          mindestens <strong>60 Tage im Voraus</strong> per E-Mail und in der App. Während dieser Frist bleiben alle
+          Audiodateien für den Export bzw. Umzug auf die eigene Hardware (Desktop/Docker, AGPL-3.0) verfügbar.
+          Laufende Abos enden automatisch ohne weitere Abbuchung; im Voraus bezahlte, nicht genutzte Zeiträume
+          (z. B. Jahresabos) werden <strong>anteilig (pro rata)</strong> erstattet.
+        </p>
+      </section>
+
+      <section className="space-y-1.5 text-sm leading-relaxed text-neutral-700">
+        <h2 className="text-base font-semibold text-neutral-900">5. Haftung, Löschung &amp; anwendbares Recht</h2>
+        <p>
+          Sie können Ihr Konto samt aller Audiodateien jederzeit selbstständig löschen. Bitte bewahren Sie stets lokale
+          Backups Ihrer Originaldateien auf. Die Haftung für leichte Fahrlässigkeit sowie Datenverlust wird im
+          gesetzlich zulässigen Rahmen ausgeschlossen. Es gilt ausschliesslich <strong>Schweizer Recht</strong> (unter
+          Ausschluss des CISG).
         </p>
       </section>
 

@@ -70,7 +70,7 @@ const FEATURE_COPY: Record<string, FeatureCopy> = {
     benefits: [
       'Automatisches Rippen & Einsortieren mehrerer CDs hintereinander',
       'Saubere Metadaten & Album-Cover direkt in deiner Mediathek',
-      'Auch dauerhaft über Pro Studio für Self-Hoster verfügbar',
+      'Oder dauerhaft kostenlos beim eigenen Self-Hosting (Docker / Desktop)',
     ],
   },
   sweet_fades_auto_dj: {

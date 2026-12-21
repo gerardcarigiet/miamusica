@@ -7,7 +7,7 @@
 > **Your own music — forever.**  
 > A self-hosted music platform for families & collectors featuring a 50s retro jukebox, mini-LP changer, local audio analysis (BPM, key, waveform), direct audio CD ripping, a cross-platform desktop hub (macOS / Windows / Linux), and Apple CarPlay / Subsonic support.
 >
-> **🎁 30-day free trial · Free forever when self-hosted:** **The desktop app and self-hosting (Docker) stay free forever (Open Source, AGPL-3.0).** For families in Switzerland & Liechtenstein without their own server, an optional **Family Cloud** is available (100 GB Swiss Cloud, up to 6 members, 30-day free trial, then CHF 6.90/mo or CHF 69/yr), plus a one-time **Pro Studio** unlock (CHF 19.90) for self-hosters.
+> **🎁 30-day free trial · Free forever when self-hosted:** **The desktop app and self-hosting (Docker) stay free forever (Open Source, AGPL-3.0)** — fully independent on your own PC or server. For families in Switzerland & Liechtenstein without their own server, an optional **Family Cloud** is available (100 GB Swiss Cloud, up to 6 members, 30-day free trial, then CHF 6.90/mo or CHF 69/yr).
 
 ### ⬇️ Download Desktop App (macOS · Windows · Linux)
 

@@ -145,7 +145,6 @@ export default function BillingModal({
 
   const monthlyPrice = plan?.billing?.products?.family_cloud?.price_chf ?? 6.9;
   const yearlyPrice = plan?.billing?.products?.family_cloud_yearly?.price_chf ?? 69;
-  const proStudioPrice = plan?.billing?.products?.pro_studio?.price_chf ?? 19.9;
 
   const selectedCloudProduct: CheckoutProduct =
     billingInterval === 'yearly' ? 'family_cloud_yearly' : 'family_cloud';
@@ -520,49 +519,36 @@ export default function BillingModal({
                 </div>
               </div>
 
-              {/* +1 Compact Block: Pro Studio for Self-Hosters */}
-              <div className="rounded-xl border border-indigo-500/30 bg-gradient-to-r from-indigo-950/45 via-slate-900/80 to-slate-900/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              {/* Self-Hosting & Independence Info Block */}
+              <div className="rounded-xl border border-indigo-500/25 bg-gradient-to-r from-indigo-950/35 via-slate-900/75 to-slate-900/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
                       <Server className="w-4 h-4 text-indigo-400" />
-                      Pro Studio (Einmalkauf · kein Abo)
+                      Self-Hosting &amp; Desktop — CHF 0 für immer
                     </span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
-                      CHF {formatChf(proStudioPrice)} einmalig
+                      Open Source · AGPL-3.0
                     </span>
+                    {isProStudioActive && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                        Pro aktiv
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Für Self-Hoster, Desktop- &amp; Solo-Sammler ohne Cloud-Abo: schaltet alle 25+ Welten (50s-Jukebox, Retro-Tonband, 3D-Visualizer) sowie CD-Stapel-Rip, Mood-Radar, Sweet Fades, Offline-Batch &amp; CarPlay/Subsonic dauerhaft frei (ohne 100-GB-Cloud-Speicher &amp; 6-Personen-Hosting).
+                    Auf deinem eigenen PC, NAS oder Docker-Server läuft MiaMusica dauerhaft kostenlos mit unbegrenztem eigenem Speicher — komplett unabhängig vom Cloud-Betrieb.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleCheckout('pro_studio')}
-                  disabled={
-                    checkoutLoading !== null ||
-                    isOpenBeta ||
-                    isProStudioActive ||
-                    isFamilyCloudActive
-                  }
-                  className="shrink-0 py-2 px-4 rounded-xl border border-indigo-400/50 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-100 text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-55 disabled:cursor-default"
+                <a
+                  href="https://github.com/gerardcarigiet/miamusica"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 py-2 px-4 rounded-xl border border-indigo-400/40 bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-100 text-xs font-bold flex items-center justify-center gap-1.5 transition"
                 >
-                  {checkoutLoading === 'pro_studio'
-                    ? 'Wird geöffnet...'
-                    : isOpenBeta
-                    ? 'In Open Beta aktiv'
-                    : isFamilyCloudActive
-                    ? 'In Family Cloud enthalten'
-                    : isProStudioActive
-                    ? 'Bereits aktiviert'
-                    : 'Pro Studio freischalten'}
-                  {!isOpenBeta &&
-                    !isProStudioActive &&
-                    !isFamilyCloudActive &&
-                    checkoutLoading !== 'pro_studio' && (
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    )}
-                </button>
+                  <span>GitHub &amp; Docker</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
               </div>
 
               {/* Trust Anchor Footer */}

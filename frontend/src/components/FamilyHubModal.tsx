@@ -324,6 +324,7 @@ export default function FamilyHubModal({
   useEffect(() => {
     if (!isOpen || activeTab !== 'health' || !fetchingCovers) return;
     const interval = setInterval(async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       try {
         const res = await axios.get('/api/extras/fetch-missing-covers/status', { withCredentials: true });
         const st = res.data;

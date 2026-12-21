@@ -60,16 +60,35 @@ function useAnalogMeters(isPlaying: boolean): [number, number] {
       return;
     }
     let frame = 0;
-    const iv = window.setInterval(() => {
-      frame += 1;
-      const base = Math.sin(frame * 0.45) * 18 + Math.cos(frame * 0.92) * 12;
-      const jitterL = (Math.random() - 0.5) * 14;
-      const jitterR = (Math.random() - 0.5) * 14;
-      const left = Math.max(-40, Math.min(36, 4 + base + jitterL));
-      const right = Math.max(-40, Math.min(36, 2 + base * 0.92 + jitterR));
-      setAngles([left, right]);
-    }, 160);
-    return () => window.clearInterval(iv);
+    let iv: number | null = null;
+    const start = () => {
+      if (iv !== null || (typeof document !== 'undefined' && document.hidden)) return;
+      iv = window.setInterval(() => {
+        frame += 1;
+        const base = Math.sin(frame * 0.45) * 18 + Math.cos(frame * 0.92) * 12;
+        const jitterL = (Math.random() - 0.5) * 14;
+        const jitterR = (Math.random() - 0.5) * 14;
+        const left = Math.max(-40, Math.min(36, 4 + base + jitterL));
+        const right = Math.max(-40, Math.min(36, 2 + base * 0.92 + jitterR));
+        setAngles([left, right]);
+      }, 160);
+    };
+    const stop = () => {
+      if (iv !== null) {
+        window.clearInterval(iv);
+        iv = null;
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else start();
+    };
+    start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      stop();
+    };
   }, [isPlaying]);
 
   return angles;

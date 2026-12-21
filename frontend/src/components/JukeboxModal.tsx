@@ -204,8 +204,19 @@ export default function JukeboxModal({ isOpen, onClose, tracks }: JukeboxModalPr
       .catch(() => {});
     setOfflineIds(getOfflineMetadataList().map((t) => t.id));
 
-    const interval = setInterval(loadPartyQueue, 5000);
-    return () => clearInterval(interval);
+    const pollQueue = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      loadPartyQueue();
+    };
+    const onVisibility = () => {
+      if (!document.hidden) loadPartyQueue();
+    };
+    const interval = setInterval(pollQueue, 5000);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [isOpen, loadPartyQueue]);
 
   const handleToggleFavorite = async (e: React.MouseEvent, track: Track) => {
@@ -264,12 +275,31 @@ export default function JukeboxModal({ isOpen, onClose, tracks }: JukeboxModalPr
       setVuRight(8);
       return;
     }
-    const timer = setInterval(() => {
-      const base = 42 + Math.sin(Date.now() / 220) * 18;
-      setVuLeft(Math.min(95, Math.max(15, Math.round(base + (Math.random() * 28 - 10)))));
-      setVuRight(Math.min(95, Math.max(15, Math.round(base + (Math.random() * 28 - 10)))));
-    }, 120);
-    return () => clearInterval(timer);
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const start = () => {
+      if (timer !== null || (typeof document !== 'undefined' && document.hidden)) return;
+      timer = setInterval(() => {
+        const base = 42 + Math.sin(Date.now() / 220) * 18;
+        setVuLeft(Math.min(95, Math.max(15, Math.round(base + (Math.random() * 28 - 10)))));
+        setVuRight(Math.min(95, Math.max(15, Math.round(base + (Math.random() * 28 - 10)))));
+      }, 120);
+    };
+    const stop = () => {
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else start();
+    };
+    start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      stop();
+    };
   }, [isOpen, isPlaying]);
 
   if (!isOpen || !mounted) return null;

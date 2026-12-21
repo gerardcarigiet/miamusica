@@ -152,17 +152,17 @@ export default function DiscoverStage({
     setActiveIdx(0);
   }, [items.length, heading]);
 
-  // Keep the deck display synced ONLY when currentTrackId actually changes (e.g. automatic next song),
+  // Keep the deck & Cover-Flow display synced ONLY when currentTrackId actually changes (e.g. automatic next song),
   // never on parent re-renders that recreate the `items` array reference.
   useEffect(() => {
     if (!currentTrackId || !items.length) return;
     if (lastSyncedTrackIdRef.current === currentTrackId) return;
     lastSyncedTrackIdRef.current = currentTrackId;
     const playingIdx = items.findIndex((item) => item.track.id === currentTrackId);
-    if (playingIdx !== -1 && (isFullscreen || viewMode !== 'coverflow')) {
+    if (playingIdx !== -1) {
       setActiveIdx(playingIdx);
     }
-  }, [currentTrackId, items, isFullscreen, viewMode]);
+  }, [currentTrackId, items]);
 
   // ESC key exits Fullscreen Deck mode + lock body scroll while fullscreen
   useEffect(() => {

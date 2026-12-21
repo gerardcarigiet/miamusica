@@ -24,6 +24,12 @@ function isIOSDevice(): boolean {
   return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
+function isSafariBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox|FxiOS/i.test(ua);
+}
+
 /**
  * Process Layer: Pure audio playback engine decoupled from presentation UI.
  * Handles dual-deck A/B HTML5 <audio> playback with Equal-Power crossfade,
@@ -92,6 +98,7 @@ export function useAudioEngine() {
   const crossfadeTimerRef = useRef<number | null>(null);
   const crossfadeOutgoingDeckRef = useRef<HTMLAudioElement | null>(null);
   const crossfadePendingRef = useRef<boolean>(false);
+  const dualDeckBlockedRef = useRef<boolean>(false);
   const fadeInTimerRef = useRef<number | null>(null);
   const [standbyReadyTick, setStandbyReadyTick] = useState(0);
 
@@ -484,7 +491,7 @@ export function useAudioEngine() {
   // Gapless preloading: pre-resolve next track URL & warm up Standby Deck for Dual-Deck Equal-Power Crossfade
   useEffect(() => {
     const { isMobile } = detectPlatform();
-    const ios = isIOSDevice();
+    const disableDualDeck = isIOSDevice() || isSafariBrowser() || dualDeckBlockedRef.current;
     const nextTrack = upcomingTrack && upcomingTrack.id !== currentTrack?.id ? upcomingTrack : null;
 
     const warmStandbyDeck = (url: string, allowWarm: boolean, trackForCue?: Track | null) => {
@@ -558,9 +565,9 @@ export function useAudioEngine() {
 
     if (!isTrackDownloadedOffline(nextTrack.id)) {
       preloadedTrackRef.current = streamUrl ? { trackId: nextTrack.id, url: streamUrl } : null;
-      // On iOS Safari, avoid mounting a second hidden <audio src={streamUrl}> that competes with Deck A's media session
+      // On Safari / iOS, avoid warming a second <audio> element that competes with Deck A's media session
       setPreloadSrc('');
-      warmStandbyDeck(streamUrl, allowNetworkPreload && !ios, nextTrack);
+      warmStandbyDeck(streamUrl, allowNetworkPreload && !disableDualDeck, nextTrack);
       return;
     }
 
@@ -578,14 +585,14 @@ export function useAudioEngine() {
         const resolved = offlineUrl || streamUrl;
         preloadedTrackRef.current = resolved ? { trackId: nextTrack.id, url: resolved } : null;
         setPreloadSrc('');
-        warmStandbyDeck(resolved, Boolean(offlineUrl) && !ios || (allowNetworkPreload && !ios), nextTrack);
+        warmStandbyDeck(resolved, (Boolean(offlineUrl) || allowNetworkPreload) && !disableDualDeck, nextTrack);
         revokeUnusedBlobUrls();
       })
       .catch(() => {
         if (cancelled) return;
         preloadedTrackRef.current = streamUrl ? { trackId: nextTrack.id, url: streamUrl } : null;
         setPreloadSrc('');
-        warmStandbyDeck(streamUrl, allowNetworkPreload && !ios, nextTrack);
+        warmStandbyDeck(streamUrl, allowNetworkPreload && !disableDualDeck, nextTrack);
       });
     return () => {
       cancelled = true;
@@ -1167,6 +1174,7 @@ export function useAudioEngine() {
     let cancelled = false;
 
     const pollNowPlaying = async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       const latest = usePlayerStore.getState().currentTrack;
       if (!latest || getCustomRadioStationId(latest) !== activeCustomStationId) return;
 
@@ -1213,9 +1221,14 @@ export function useAudioEngine() {
 
     pollNowPlaying();
     const iv = window.setInterval(pollNowPlaying, 10000);
+    const onVisibility = () => {
+      if (!document.hidden) pollNowPlaying();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       cancelled = true;
       window.clearInterval(iv);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [activeCustomStationId, flightMode]);
 
@@ -1410,14 +1423,14 @@ export function useAudioEngine() {
       );
     }
 
-    // Best Practice (iOS / Safari / Background Audio): start next track synchronously inside the ended handler
+    // Best Practice (Safari / iOS / Background Audio): start next track synchronously inside the ended handler
     // with a gentle fade-in fallback when not crossfading
     if (nextState.isPlaying && nextTrack && nextTrack.id !== prevTrackId) {
       const preloaded = preloadedTrackRef.current;
       let syncUrl = '';
       if (preloaded && preloaded.trackId === nextTrack.id && preloaded.url) {
         syncUrl = preloaded.url;
-      } else if (nextTrack.file_path.startsWith('http') || !isTrackDownloadedOffline(nextTrack.id)) {
+      } else if (nextTrack.file_path.startsWith('http') || !isTrackDownloadedOffline(nextTrack.id) || !flightMode) {
         syncUrl = buildStreamUrl(nextTrack);
       }
 
@@ -1518,6 +1531,9 @@ export function useAudioEngine() {
         }
         loadedSourceRef.current = { trackId: nextTrack.id, url: nextUrl };
         setAudioSrc(nextUrl);
+        if (Number.isFinite(incomingDeck.duration) && incomingDeck.duration > 0) {
+          setDuration(incomingDeck.duration);
+        }
         playNext();
 
         const afterState = usePlayerStore.getState();
@@ -1581,9 +1597,13 @@ export function useAudioEngine() {
           }
         }, 33);
       })
-      .catch(() => {
-        // Fallback: browser blocked parallel playback -> let outgoing finish cleanly into handleTrackEnded
+      .catch((err: any) => {
+        // Fallback: browser blocked parallel playback -> disable dual-deck for this session so
+        // outgoing finishes cleanly into the native 'ended' event on the gesture-unlocked active deck
         crossfadePendingRef.current = false;
+        if (err?.name === 'NotAllowedError') {
+          dualDeckBlockedRef.current = true;
+        }
         incomingDeck.pause();
       });
 
@@ -1667,9 +1687,13 @@ export function useAudioEngine() {
         crossfadeDuration > 0 &&
         dur > 8
     );
+    const ios = isIOSDevice();
+    const safari = isSafariBrowser();
     const canDualDeckNow =
       canCrossfadeTrack &&
-      !isIOSDevice() &&
+      !ios &&
+      !safari &&
+      !dualDeckBlockedRef.current &&
       crossfadeTimerRef.current === null &&
       !crossfadePendingRef.current;
 
@@ -1694,13 +1718,13 @@ export function useAudioEngine() {
       return;
     }
 
-    // Sweet Fades fallback (non-iOS single-deck only):
-    // On iOS Safari, audio.volume is read-only and calling handleTrackEnded() from timeupdate/setInterval
-    // instead of the native 'ended' event causes WebKit to reject audio.play() with NotAllowedError (Pause).
-    const ios = isIOSDevice();
+    // Sweet Fades fallback (non-Safari single-deck only):
+    // On WebKit/Safari (both iOS and macOS), calling handleTrackEnded() from timeupdate/setInterval
+    // instead of the native 'ended' event can cause Safari to reject audio.play() with NotAllowedError (Pause).
     let sweetFadeFactor = 1;
     if (
       !ios &&
+      !safari &&
       outroStart &&
       dur > 15 &&
       repeatMode !== 'one' &&
@@ -1735,16 +1759,42 @@ export function useAudioEngine() {
   const handleTimeUpdateRef = useRef(handleTimeUpdate);
   handleTimeUpdateRef.current = handleTimeUpdate;
 
-  // Background-tab transition watchdog (desktop/Android only; iOS uses native 'ended' event in background)
+  // Background-tab transition watchdog (only while hidden on non-Safari browsers with active crossfade;
+  // Safari/iOS & non-crossfade playback rely on the native 'ended' event with zero polling wakeups)
   useEffect(() => {
-    if (!isPlaying || flightMode || typeof window === 'undefined' || isIOSDevice()) return;
-    const iv = window.setInterval(() => {
-      if (document.hidden && audioRef.current && !audioRef.current.paused) {
-        handleTimeUpdateRef.current();
+    if (
+      !isPlaying ||
+      flightMode ||
+      crossfadeDuration <= 0 ||
+      typeof window === 'undefined' ||
+      typeof document === 'undefined' ||
+      isIOSDevice() ||
+      isSafariBrowser()
+    ) {
+      return;
+    }
+    let iv: number | null = null;
+    const syncWatchdog = () => {
+      if (document.hidden && !dualDeckBlockedRef.current) {
+        if (iv === null) {
+          iv = window.setInterval(() => {
+            if (audioRef.current && !audioRef.current.paused) {
+              handleTimeUpdateRef.current();
+            }
+          }, 1000);
+        }
+      } else if (iv !== null) {
+        window.clearInterval(iv);
+        iv = null;
       }
-    }, 250);
-    return () => window.clearInterval(iv);
-  }, [isPlaying, flightMode]);
+    };
+    syncWatchdog();
+    document.addEventListener('visibilitychange', syncWatchdog);
+    return () => {
+      document.removeEventListener('visibilitychange', syncWatchdog);
+      if (iv !== null) window.clearInterval(iv);
+    };
+  }, [isPlaying, flightMode, crossfadeDuration]);
 
   const handleLoadedMetadata = () => {
     if (audioRef.current) {

@@ -134,6 +134,7 @@ export default function WurlitzerCoinOverlay() {
     };
 
     const poll = async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       try {
         const url = !initializedRef.current
           ? '/api/jukebox/coin-events?init=true'

@@ -1967,7 +1967,18 @@ export default function Dashboard() {
                 favoritesSet={favoritesSet}
                 refreshing={refreshingMixes}
                 isMixSelected={Boolean(activeMix)}
-                onPlayTrack={(track, queue) => playTrack(track, queue, { materializedShuffle: true })}
+                onPlayTrack={(track, queue) => {
+                  if (activeMix && activeMix.tracks.length > queue.length) {
+                    const idx = activeMix.tracks.findIndex((t) => t.id === track.id);
+                    const fullQueue =
+                      idx > 0
+                        ? [track, ...activeMix.tracks.slice(idx + 1), ...activeMix.tracks.slice(0, idx)]
+                        : activeMix.tracks;
+                    playTrack(track, fullQueue, { materializedShuffle: true });
+                    return;
+                  }
+                  playTrack(track, queue, { materializedShuffle: true });
+                }}
                 onTogglePlay={togglePlay}
                 onToggleFavorite={toggleFavoriteTrack}
                 onRefresh={() => fetchHomeSmartPlaylists(true)}

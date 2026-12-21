@@ -17,12 +17,22 @@ export default function AudioVisualizer({ audioRef, isPlaying }: AudioVisualizer
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let bars = 16;
-    let width = canvas.width;
-    let height = canvas.height;
+    const bars = 16;
+    const width = canvas.width;
+    const height = canvas.height;
+    const gradient = ctx.createLinearGradient(0, height, 0, 0);
+    gradient.addColorStop(0, '#0284c7');
+    gradient.addColorStop(1, '#38bdf8');
+    let stopped = false;
 
     const renderFrame = () => {
+      if (stopped) return;
+      if (typeof document !== 'undefined' && document.hidden) {
+        animationFrameId.current = null;
+        return;
+      }
       ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = gradient;
 
       for (let i = 0; i < bars; i++) {
         const barWidth = width / bars - 2;
@@ -33,13 +43,6 @@ export default function AudioVisualizer({ audioRef, isPlaying }: AudioVisualizer
 
         const x = i * (barWidth + 2);
         const y = height - barHeight;
-
-        // Gradient color from sky-400 to cyan-300
-        const gradient = ctx.createLinearGradient(0, height, 0, 0);
-        gradient.addColorStop(0, '#0284c7');
-        gradient.addColorStop(1, '#38bdf8');
-
-        ctx.fillStyle = gradient;
         ctx.fillRect(x, y, barWidth, barHeight);
       }
 
@@ -48,11 +51,26 @@ export default function AudioVisualizer({ audioRef, isPlaying }: AudioVisualizer
       }
     };
 
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (animationFrameId.current) {
+          cancelAnimationFrame(animationFrameId.current);
+          animationFrameId.current = null;
+        }
+      } else if (isPlaying && animationFrameId.current === null) {
+        animationFrameId.current = requestAnimationFrame(renderFrame);
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
     renderFrame();
 
     return () => {
+      stopped = true;
+      document.removeEventListener('visibilitychange', onVisibility);
       if (animationFrameId.current) {
         cancelAnimationFrame(animationFrameId.current);
+        animationFrameId.current = null;
       }
     };
   }, [isPlaying]);

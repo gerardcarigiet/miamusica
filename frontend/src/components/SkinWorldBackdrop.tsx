@@ -44,7 +44,8 @@ function MatrixRainCanvas() {
     };
     window.addEventListener('resize', handleResize);
 
-    const interval = window.setInterval(() => {
+    let interval: number | null = null;
+    const draw = () => {
       if (document.hidden) return;
       ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
       ctx.fillRect(0, 0, width, height);
@@ -64,10 +65,28 @@ function MatrixRainCanvas() {
         }
         drops[i]++;
       }
-    }, 55);
+    };
+    const start = () => {
+      if (interval === null && !document.hidden) {
+        interval = window.setInterval(draw, 55);
+      }
+    };
+    const stop = () => {
+      if (interval !== null) {
+        window.clearInterval(interval);
+        interval = null;
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else start();
+    };
+    start();
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
-      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+      stop();
       window.removeEventListener('resize', handleResize);
     };
   }, []);

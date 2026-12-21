@@ -98,8 +98,18 @@ export default function ListenTogetherModal({
   useEffect(() => {
     if (isOpen) {
       loadSessions();
-      const iv = setInterval(loadSessions, 4000);
-      return () => clearInterval(iv);
+      const iv = setInterval(() => {
+        if (typeof document !== 'undefined' && document.hidden) return;
+        loadSessions();
+      }, 4000);
+      const onVisibility = () => {
+        if (!document.hidden) loadSessions();
+      };
+      document.addEventListener('visibilitychange', onVisibility);
+      return () => {
+        clearInterval(iv);
+        document.removeEventListener('visibilitychange', onVisibility);
+      };
     }
   }, [isOpen, loadSessions]);
 

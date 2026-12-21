@@ -23,6 +23,14 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Battery saver: freeze decorative CSS animations & transitions while tab/app is in background */
+html.app-backgrounded *,
+html.app-backgrounded *::before,
+html.app-backgrounded *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+
 /* Accessible keyboard focus indicator across all interactive elements */
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid #22d3ee;

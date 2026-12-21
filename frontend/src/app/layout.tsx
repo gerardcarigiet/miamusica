@@ -53,6 +53,17 @@ export default function RootLayout({
         console.error('Service Worker registration failed:', err);
       });
     }
+    // Battery saver: pause all decorative CSS animations/transitions while tab/app is backgrounded
+    // (HTML5 <audio> playback continues unaffected in the background)
+    const syncBackgroundClass = () => {
+      document.documentElement.classList.toggle('app-backgrounded', document.hidden);
+    };
+    syncBackgroundClass();
+    document.addEventListener('visibilitychange', syncBackgroundClass);
+    return () => {
+      document.removeEventListener('visibilitychange', syncBackgroundClass);
+      document.documentElement.classList.remove('app-backgrounded');
+    };
   }, [fetchUser]);
 
   useEffect(() => {

@@ -65,6 +65,19 @@ export interface AppStrings {
   // Upgrade Prompt
   upgradeCta: string;
   upgradeLater: string;
+  // Core App Navigation (DE/FR/IT/RM)
+  navDiscover: string;
+  navRadio: string;
+  navUpload: string;
+  navCdImport: string;
+  navLibrarySection: string;
+  navTracks: string;
+  navPlaylists: string;
+  navFavorites: string;
+  navAlbums: string;
+  navArtists: string;
+  navPlan: string;
+  navLogout: string;
 }
 
 export const APP_STRINGS: Record<SupportedLang, AppStrings> = {
@@ -124,6 +137,18 @@ export const APP_STRINGS: Record<SupportedLang, AppStrings> = {
       'Kein Lock-in: Deine eigene Musik bleibt immer kostenlos abspielbar — und die MiaMusica-Software (Desktop & Docker Self-Hosting) ist Open Source (AGPL-3.0).',
     upgradeCta: 'Family Cloud freischalten (CHF 6.90/Mt.)',
     upgradeLater: 'Später vielleicht',
+    navDiscover: 'Entdecken',
+    navRadio: 'Webradio',
+    navUpload: 'Musik hochladen',
+    navCdImport: 'CD & Import',
+    navLibrarySection: 'Meine Sammlung',
+    navTracks: 'Mediathek',
+    navPlaylists: 'Playlists',
+    navFavorites: 'Favoriten',
+    navAlbums: 'Alben',
+    navArtists: 'Künstler',
+    navPlan: 'Abo & Speicher',
+    navLogout: 'Abmelden',
   },
   fr: {
     imprint: 'Mentions légales',
@@ -181,6 +206,18 @@ export const APP_STRINGS: Record<SupportedLang, AppStrings> = {
       'Aucun enfermement : ta propre musique reste toujours lisible gratuitement — et MiaMusica (Desktop & Docker) est Open Source (AGPL-3.0).',
     upgradeCta: 'Activer Family Cloud (CHF 6.90/mois)',
     upgradeLater: 'Plus tard',
+    navDiscover: 'Découvrir',
+    navRadio: 'Webradio',
+    navUpload: 'Importer musique',
+    navCdImport: 'CD & Import',
+    navLibrarySection: 'Ma collection',
+    navTracks: 'Médiathèque',
+    navPlaylists: 'Playlists',
+    navFavorites: 'Favoris',
+    navAlbums: 'Albums',
+    navArtists: 'Artistes',
+    navPlan: 'Plan & stockage',
+    navLogout: 'Déconnexion',
   },
   it: {
     imprint: 'Note legali',
@@ -238,6 +275,18 @@ export const APP_STRINGS: Record<SupportedLang, AppStrings> = {
       'Nessun vincolo: la tua musica resta sempre riproducibile gratis — e MiaMusica (Desktop & Docker) è Open Source (AGPL-3.0).',
     upgradeCta: 'Attiva Family Cloud (CHF 6.90/mese)',
     upgradeLater: 'Più tardi',
+    navDiscover: 'Scopri',
+    navRadio: 'Webradio',
+    navUpload: 'Carica musica',
+    navCdImport: 'CD e Importa',
+    navLibrarySection: 'La mia raccolta',
+    navTracks: 'Mediateca',
+    navPlaylists: 'Playlist',
+    navFavorites: 'Preferiti',
+    navAlbums: 'Album',
+    navArtists: 'Artisti',
+    navPlan: 'Piano e spazio',
+    navLogout: 'Esci',
   },
   rm: {
     imprint: 'Impressum',
@@ -266,7 +315,7 @@ export const APP_STRINGS: Record<SupportedLang, AppStrings> = {
     legalConsentAnd: 'sco era la',
     legalConsentSuffix: '.',
     legalConsentError: 'P. pl. confermar il domicil (CH/LI), las cundiziuns (AGB) e la protecziun da datas.',
-    signupBtn: 'Empezar gratuit',
+    signupBtn: 'Entscheiver gratuit',
     signupBusy: 'Vegni creau...',
     alreadyHaveAccount: 'Gia in conto?',
     loginLink: 'S’annunziar',
@@ -295,6 +344,18 @@ export const APP_STRINGS: Record<SupportedLang, AppStrings> = {
       'Nagin lock-in: tia atgna musica resta adina reproducibla gratuit — e la software MiaMusica (Desktop & Docker) ei Open Source (AGPL-3.0).',
     upgradeCta: 'Activar Family Cloud (CHF 6.90/meins)',
     upgradeLater: 'Pli tard',
+    navDiscover: 'Scuvrir',
+    navRadio: 'Webradio',
+    navUpload: 'Cargar musica',
+    navCdImport: 'CD & Import',
+    navLibrarySection: 'Mia collecziun',
+    navTracks: 'Medioteca',
+    navPlaylists: 'Playlists',
+    navFavorites: 'Favorits',
+    navAlbums: 'Albums',
+    navArtists: 'Artists',
+    navPlan: 'Plan & spazi',
+    navLogout: 'Sortir',
   },
 };
 

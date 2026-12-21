@@ -1,0 +1,85 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+      time: "06:00"
+      timezone: "Europe/Zurich"
+    open-pull-requests-limit: 2
+    rebase-strategy: "disabled"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "github-actions"
+
+  - package-ecosystem: "pip"
+    directory: "/backend"
+    schedule:
+      interval: "monthly"
+      time: "06:00"
+      timezone: "Europe/Zurich"
+    open-pull-requests-limit: 2
+    rebase-strategy: "disabled"
+    groups:
+      python-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    labels:
+      - "dependencies"
+      - "backend"
+
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "monthly"
+      time: "06:00"
+      timezone: "Europe/Zurich"
+    open-pull-requests-limit: 2
+    rebase-strategy: "disabled"
+    groups:
+      frontend-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    labels:
+      - "dependencies"
+      - "frontend"
+
+  - package-ecosystem: "npm"
+    directory: "/desktop"
+    schedule:
+      interval: "monthly"
+      time: "06:00"
+      timezone: "Europe/Zurich"
+    open-pull-requests-limit: 2
+    rebase-strategy: "disabled"
+    groups:
+      desktop-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    labels:
+      - "dependencies"
+      - "desktop"
+
+  - package-ecosystem: "npm"
+    directory: "/mobile"
+    schedule:
+      interval: "monthly"
+      time: "06:00"
+      timezone: "Europe/Zurich"
+    open-pull-requests-limit: 2
+    rebase-strategy: "disabled"
+    groups:
+      mobile-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    labels:
+      - "dependencies"
+      - "mobile"

@@ -1678,8 +1678,8 @@ export default function Dashboard() {
             onRefresh={loadFamilyTips}
           />
 
-          {/* Family Quick-Start Checklist (shown for new/small libraries until dismissed) */}
-          {!quickStartDismissed && (tracks.length < 10 || playlists.length === 0) && (
+          {/* Family Quick-Start Checklist (shown once first track exists, until dismissed) */}
+          {!quickStartDismissed && tracks.length > 0 && (tracks.length < 10 || playlists.length === 0) && (
             <QuickStartCard
               trackCount={tracks.length}
               playlistCount={playlists.length}
@@ -1695,19 +1695,18 @@ export default function Dashboard() {
             />
           )}
 
-          {/* Welcome & Quick Mixes (Open, borderless Apple/Spotify layout on Mobile; Glass Studio Hero on Desktop) */}
-          <div className="sm:scratchy-glass-card sm:rounded-3xl sm:p-5 sm:border sm:border-pink-500/30 sm:bg-gradient-to-br sm:from-[#160a2c]/90 sm:via-[#0e071b]/95 sm:to-[#091524]/90 space-y-3.5 sm:space-y-4">
+          {/* Welcome & Quick Mixes (hidden when empty-library stage is active to avoid triple welcome) */}
+          {(loading || tracks.length > 0) && (
+          <div className="sm:scratchy-glass-card sm:rounded-2xl sm:p-5 sm:border sm:border-white/[0.08] space-y-3.5 sm:space-y-4">
             <div className="flex items-center justify-between gap-2 sm:gap-3">
               <div className="min-w-0">
                 <div className="hidden sm:flex items-center gap-2 flex-wrap">
-                  <p className="text-[10px] uppercase tracking-widest text-cyan-400 font-bold">
-                    MiaMusica · Family Hi-Fi Studio
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#E84A27]" aria-hidden="true" />
+                  <p className="text-[11px] uppercase tracking-[0.14em] text-[#A3A19C] font-medium">
+                    MiaMusica · Swiss Hi-Fi Studio
                   </p>
-                  <span className="inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-emerald-500/15 border border-emerald-400/40 text-emerald-300">
-                    Open Beta · Alle Features frei
-                  </span>
                 </div>
-                <h1 className="text-xl sm:text-2xl font-bold sm:font-black tracking-tight sm:tracking-wide text-white sm:text-transparent sm:bg-clip-text sm:bg-gradient-to-r sm:from-pink-400 sm:via-purple-300 sm:to-cyan-300 truncate">
+                <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#F4F3EF] truncate mt-0.5">
                   Willkommen{user?.username ? `, ${user.username}` : ''}
                 </h1>
               </div>
@@ -1922,7 +1921,7 @@ export default function Dashboard() {
                             playTrack(pl.tracks[0], pl.tracks);
                           }
                         }}
-                        className="hidden sm:flex w-8 h-8 rounded-full bg-gradient-to-tr from-pink-600/80 to-cyan-500/80 items-center justify-center text-white flex-shrink-0 group-hover:scale-110 transition-transform shadow-sm"
+                        className="hidden sm:flex w-8 h-8 rounded-full bg-[#E84A27] hover:bg-[#FF5B36] items-center justify-center text-white flex-shrink-0 group-hover:scale-105 transition-transform shadow-sm"
                         title={`${pl.name} abspielen`}
                       >
                         <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
@@ -1933,6 +1932,7 @@ export default function Dashboard() {
               </div>
             )}
           </div>
+          )}
 
           {/* Spectacular Discovery-First Stage (Spotlight / 3D Cover-Flow / Bento) */}
           {(() => {

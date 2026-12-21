@@ -480,36 +480,23 @@ export default function AudioPlayer() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1 flex-shrink-0">
+          <div className="flex items-center gap-0.5 flex-shrink-0">
             {isRateableTrack && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => toggleLikeCurrentTrack()}
-                  className={`p-2 min-w-[38px] min-h-[38px] flex items-center justify-center active:scale-90 transition ${
-                    isCurrentLiked ? 'text-cyan-300' : 'text-slate-400 hover:text-cyan-300'
-                  }`}
-                  title={isCurrentLiked ? 'Like entfernen' : 'Song liken'}
-                  aria-label={isCurrentLiked ? 'Like entfernen' : 'Song liken'}
-                >
-                  <ThumbsUp className={`w-4 h-4 ${isCurrentLiked ? 'fill-current' : ''}`} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggleFavoriteCurrentTrack()}
-                  className={`p-2 min-w-[38px] min-h-[38px] flex items-center justify-center active:scale-90 transition ${
-                    isCurrentFavorited ? 'text-pink-400' : 'text-slate-400 hover:text-pink-400'
-                  }`}
-                  title={isCurrentFavorited ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
-                  aria-label={isCurrentFavorited ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
-                >
-                  <Heart className={`w-4 h-4 ${isCurrentFavorited ? 'fill-current' : ''}`} />
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => toggleFavoriteCurrentTrack()}
+                className={`min-w-[44px] min-h-[44px] flex items-center justify-center active:scale-90 transition ${
+                  isCurrentFavorited ? 'text-[#E84A27]' : 'text-[#A3A19C] hover:text-[#F4F3EF]'
+                }`}
+                title={isCurrentFavorited ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
+                aria-label={isCurrentFavorited ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
+              >
+                <Heart className={`w-4 h-4 ${isCurrentFavorited ? 'fill-current' : ''}`} strokeWidth={1.75} />
+              </button>
             )}
             <button
               onClick={togglePlay}
-              className="p-2.5 min-w-[40px] min-h-[40px] flex items-center justify-center text-white active:scale-90 transition"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#F4F3EF] active:scale-90 transition"
               aria-label={isPlaying ? 'Pausieren' : 'Abspielen'}
             >
               {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
@@ -517,7 +504,7 @@ export default function AudioPlayer() {
             {!(currentTrack.album === 'Web Radio' || currentTrack.id >= 999000) && (
               <button
                 onClick={handleTrackEnded}
-                className="p-2 min-w-[38px] min-h-[38px] flex items-center justify-center text-slate-300 active:text-white active:scale-90 transition"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#A3A19C] active:text-[#F4F3EF] active:scale-90 transition"
                 aria-label="Nächster Titel"
               >
                 <SkipForward className="w-4 h-4 fill-current" />
@@ -525,18 +512,18 @@ export default function AudioPlayer() {
             )}
             <button
               onClick={handleClosePlayer}
-              className="ml-1 pl-2 border-l border-white/10 p-2 min-w-[38px] min-h-[38px] flex items-center justify-center text-slate-400 hover:text-rose-400 active:scale-90 transition"
+              className="ml-0.5 pl-1 border-l border-white/10 min-w-[44px] min-h-[44px] flex items-center justify-center text-[#A3A19C] hover:text-[#E04848] active:scale-90 transition"
               title="Stoppen & Player schliessen"
               aria-label="Stoppen & Player schliessen"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" strokeWidth={1.75} />
             </button>
           </div>
         </div>
         {/* Subtle bottom hairline progress bar */}
         <div className="h-[2px] w-full bg-white/10 overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-pink-500 to-cyan-400 transition-all duration-300"
+            className="h-full bg-[#E84A27] transition-all duration-300"
             style={{ width: `${duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0}%` }}
           />
         </div>
@@ -615,7 +602,7 @@ export default function AudioPlayer() {
             <button
               onClick={togglePlay}
               data-player-action="toggle"
-              className="p-2.5 bg-gradient-to-r from-pink-600 via-purple-600 to-cyan-500 hover:from-pink-500 hover:to-cyan-400 rounded-full text-white transition shadow-md font-bold"
+              className="p-2.5 bg-[#E84A27] hover:bg-[#FF5B36] rounded-full text-white transition shadow-[0_6px_18px_rgba(232,74,39,0.28)] font-bold"
               title={isPlaying ? 'Pausieren' : 'Abspielen'}
               aria-label={isPlaying ? 'Pausieren' : 'Abspielen'}
             >

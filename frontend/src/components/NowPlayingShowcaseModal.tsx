@@ -143,7 +143,7 @@ export default function NowPlayingShowcaseModal({
             alt=""
             className="w-full h-full object-cover scale-125"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-[#06030c]/75 to-black" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-[#0B0B0C]/80 to-[#0B0B0C]" />
         </div>
       )}
 
@@ -173,7 +173,7 @@ export default function NowPlayingShowcaseModal({
           className="px-2.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-white/90 flex items-center gap-1 active:scale-95 transition"
           title="Ansicht wechseln (Vinyl / Cover)"
         >
-          <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--cover-secondary, #00f0ff)' }} />
+          <Sparkles className="w-3.5 h-3.5 text-[#E84A27]" />
           <span>{visualStyle === 'vinyl' ? 'Vinyl' : 'Cover'}</span>
         </button>
       </div>
@@ -187,7 +187,7 @@ export default function NowPlayingShowcaseModal({
               className="absolute inset-2 rounded-full opacity-55 transition-colors duration-700"
               style={{
                 background:
-                  'radial-gradient(circle, var(--cover-primary, #ff007f) 0%, transparent 70%)',
+                  'radial-gradient(circle, rgba(232,74,39,0.22) 0%, transparent 70%)',
               }}
             />
 
@@ -228,7 +228,7 @@ export default function NowPlayingShowcaseModal({
               className="absolute -inset-4 rounded-[2.2rem] opacity-55"
               style={{
                 background:
-                  'radial-gradient(circle, var(--cover-primary, #ff007f) 0%, transparent 72%)',
+                  'radial-gradient(circle, rgba(232,74,39,0.18) 0%, transparent 72%)',
               }}
             />
             {track.cover_path ? (

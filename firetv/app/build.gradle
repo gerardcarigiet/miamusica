@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+}
+
+def tvUrlProp = project.hasProperty('TV_URL') ? project.property('TV_URL') : 'https://app.miamusica.ch/tv'
+
+android {
+    namespace 'ch.miamusica.firetv'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "ch.miamusica.firetv"
+        minSdk 22
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+        buildConfigField "String", "TV_URL", "\"${tvUrlProp}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+        debug {
+            applicationIdSuffix ""
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+}

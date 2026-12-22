@@ -13,7 +13,7 @@ from app.security import (
     get_trusted_forwarded_host,
     get_trusted_forwarded_proto,
 )
-from app.routers import auth, tracks, stream, import_api, favorites, playlists, radios, recommendations, artists, subsonic, extras, listen_together, suggestions, custom_radios, jukebox_coins, entitlements
+from app.routers import auth, tracks, stream, import_api, favorites, playlists, radios, recommendations, artists, subsonic, extras, listen_together, suggestions, custom_radios, jukebox_coins, entitlements, tv_devices
 
 app = FastAPI(
     title="Private API",
@@ -280,6 +280,7 @@ app.include_router(suggestions.router)
 app.include_router(custom_radios.router)
 app.include_router(jukebox_coins.router)
 app.include_router(entitlements.router)
+app.include_router(tv_devices.router)
 
 @app.get("/api/health")
 def health_check():

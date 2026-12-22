@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.MiaMusicaTV" parent="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+        <item name="android:windowBackground">#07040E</item>
+    </style>
+</resources>

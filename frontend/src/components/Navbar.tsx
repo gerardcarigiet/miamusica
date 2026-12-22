@@ -47,6 +47,7 @@ import WhatsNewModal from '@/components/WhatsNewModal';
 import ProfileModal from '@/components/ProfileModal';
 import FeatureSuggestionsModal from '@/components/FeatureSuggestionsModal';
 import CoinDropModal from '@/components/CoinDropModal';
+import TvRemoteModal from '@/components/TvRemoteModal';
 import SkinSwitcher from '@/components/SkinSwitcher';
 
 export default function Navbar() {
@@ -79,6 +80,8 @@ export default function Navbar() {
   const [showExtrasMenu, setShowExtrasMenu] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showCoinDrop, setShowCoinDrop] = useState(false);
+  const [showTvRemote, setShowTvRemote] = useState(false);
+  const [tvPairCode, setTvPairCode] = useState('');
   const [isDesktopApp, setIsDesktopApp] = useState(false);
   const [syncingFolder, setSyncingFolder] = useState(false);
   const flightMode = useNavStore((s) => s.flightMode);
@@ -101,6 +104,22 @@ export default function Navbar() {
     const bridge = typeof window !== 'undefined' ? (window as any).miamusicaDesktop : null;
     if (bridge?.isDesktop) {
       setIsDesktopApp(true);
+    }
+    if (typeof window !== 'undefined') {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const pairCode = (params.get('pair_tv') || '').trim();
+        if (pairCode) {
+          setTvPairCode(pairCode.toUpperCase());
+          setShowTvRemote(true);
+          params.delete('pair_tv');
+          const nextQs = params.toString();
+          const nextUrl = `${window.location.pathname}${nextQs ? `?${nextQs}` : ''}${window.location.hash}`;
+          window.history.replaceState({}, '', nextUrl);
+        }
+      } catch {
+        // ignore URL parsing errors
+      }
     }
   }, []);
 
@@ -425,6 +444,15 @@ export default function Navbar() {
                       )}
                     </div>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => setShowTvRemote(true)}
+                    className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-semibold text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition"
+                    title="Fire TV Stick / Fernseher per Koppelungscode verbinden & remote steuern"
+                  >
+                    <Tv className="w-3.5 h-3.5 text-cyan-300" />
+                    <span>📺 Fire TV &amp; TV-Remote</span>
+                  </button>
                   {!isDesktopApp && (
                     <button
                       onClick={handleOpenTvKiosk}
@@ -626,6 +654,14 @@ export default function Navbar() {
       </nav>
 
       <WhatsNewModal isOpen={showWhatsNew} onClose={() => setShowWhatsNew(false)} />
+      <TvRemoteModal
+        isOpen={showTvRemote}
+        initialCode={tvPairCode}
+        onClose={() => {
+          setShowTvRemote(false);
+          setTvPairCode('');
+        }}
+      />
       <ProfileModal
         isOpen={isProfileOpen}
         initialTab={profileModalTab || 'password'}

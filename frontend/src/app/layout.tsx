@@ -44,6 +44,7 @@ export default function RootLayout({
     pathname === '/party' ||
     pathname === '/share' ||
     pathname === '/signage' ||
+    pathname === '/tv' ||
     pathname === '/impressum' ||
     pathname === '/datenschutz' ||
     pathname === '/agb';

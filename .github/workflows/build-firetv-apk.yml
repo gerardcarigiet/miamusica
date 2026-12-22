@@ -1,0 +1,45 @@
+name: Build Fire TV APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      tv_url:
+        description: 'MiaMusica TV Receiver URL (e.g. https://app.miamusica.ch/tv)'
+        required: false
+        default: 'https://app.miamusica.ch/tv'
+  push:
+    branches: [ main ]
+    paths:
+      - 'firetv/**'
+      - '.github/workflows/build-firetv-apk.yml'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build MiaMusica Fire TV APK
+        working-directory: firetv
+        run: |
+          TV_URL="${{ github.event.inputs.tv_url || 'https://app.miamusica.ch/tv' }}"
+          gradle assembleDebug -PTV_URL="$TV_URL" --no-daemon
+
+      - name: Upload MiaMusica-FireTV.apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiaMusica-FireTV-APK
+          path: firetv/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

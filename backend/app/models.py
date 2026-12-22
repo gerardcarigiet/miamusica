@@ -361,6 +361,25 @@ class StripeWebhookEvent(SQLModel, table=True):
     processed_at: datetime = Field(default_factory=utcnow, index=True)
 
 
+class TvDevice(SQLModel, table=True):
+    """Paired TV / Fire TV Stick receiver controlled remotely via OptiSigns-style pairing code."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    family_id: Optional[int] = Field(default=None, foreign_key="family.id", index=True)
+    paired_by_user_id: Optional[int] = Field(default=None, foreign_key="user.id", index=True)
+    name: str = Field(default="Wohnzimmer TV")
+    pairing_code: str = Field(index=True, unique=True)
+    poll_secret: str = Field(default="")
+    device_token: Optional[str] = Field(default=None, index=True, unique=True)
+    status: str = Field(default="pending", index=True)  # pending | paired | revoked
+    created_at: datetime = Field(default_factory=utcnow)
+    paired_at: Optional[datetime] = Field(default=None)
+    last_seen_at: Optional[datetime] = Field(default=None)
+    current_state_json: str = Field(default="{}")
+    pending_command_json: str = Field(default="{}")
+    command_seq: int = Field(default=0)
+
+
+
 
 
 

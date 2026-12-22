@@ -1757,11 +1757,6 @@ export default function Dashboard() {
           <div className="sm:scratchy-glass-card sm:rounded-3xl sm:p-5 sm:border sm:border-pink-500/30 sm:bg-gradient-to-br sm:from-[#160a2c]/90 sm:via-[#0e071b]/95 sm:to-[#091524]/90 space-y-3.5 sm:space-y-4">
             <div className="flex items-center justify-between gap-2 sm:gap-3">
               <div className="min-w-0">
-                <div className="hidden sm:flex items-center gap-2 flex-wrap">
-                  <p className="text-[10px] uppercase tracking-widest text-cyan-400 font-bold">
-                    MiaMusica · Family Hi-Fi Studio
-                  </p>
-                </div>
                 <h1 className="text-xl sm:text-2xl font-bold sm:font-black tracking-tight sm:tracking-wide text-white sm:text-transparent sm:bg-clip-text sm:bg-gradient-to-r sm:from-pink-400 sm:via-purple-300 sm:to-cyan-300 truncate">
                   Allegra{user?.username ? `, ${user.username}` : ''}
                 </h1>

@@ -63,7 +63,6 @@ export default function Navbar() {
     openHubModal,
     setShowJukebox,
     setShowDriveMode,
-    setShowTvKiosk,
     setShowScreensaverMenu,
     activeStageVisual,
     resetStageVisual,
@@ -188,13 +187,6 @@ export default function Navbar() {
 
   const handleOpenDriveMode = () => {
     setShowDriveMode(true);
-    if (!isHomePage) {
-      router.push('/');
-    }
-  };
-
-  const handleOpenTvKiosk = () => {
-    setShowTvKiosk(true);
     if (!isHomePage) {
       router.push('/');
     }
@@ -366,14 +358,6 @@ export default function Navbar() {
                 <RefreshCw className={`w-3.5 h-3.5 shrink-0 text-sky-400 ${syncingFolder ? 'animate-spin' : ''}`} />
                 <span className="truncate">{syncingFolder ? 'Synchronisiere...' : 'Ordner syncen'}</span>
               </button>
-              <Link
-                href="/import#desktop-studio"
-                className="w-full flex items-center justify-start gap-2.5 px-3 py-1.5 rounded-lg text-left text-[11px] font-mono font-bold text-slate-300 hover:text-amber-200 hover:bg-amber-500/15 transition"
-                title="Schallplatten/Kassetten aufnehmen, Auto-USB-Stick exportieren & lokale Audio-Effekte"
-              >
-                <Sliders className="w-3.5 h-3.5 shrink-0 text-amber-400" />
-                <span className="truncate">Analog · USB · FX</span>
-              </Link>
             </div>
           )}
 
@@ -408,14 +392,6 @@ export default function Navbar() {
                   >
                     <Disc3 className="w-4 h-4 text-amber-300" />
                     <span>🎰 Jukebox-Modus</span>
-                  </button>
-                  <button
-                    onClick={() => setShowCoinDrop(true)}
-                    className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-medium text-amber-200 hover:text-amber-100 hover:bg-amber-500/15 transition"
-                    title="Münze fotografieren & in die Wurlitzer-Jukebox einwerfen"
-                  >
-                    <Coins className="w-3.5 h-3.5 text-amber-400" />
-                    <span>🪙 Münze einwerfen</span>
                   </button>
                   {!isDesktopApp && (
                     <div className="flex items-center gap-1">
@@ -453,15 +429,6 @@ export default function Navbar() {
                     <Tv className="w-3.5 h-3.5 text-cyan-300" />
                     <span>📺 Fire TV &amp; TV-Remote</span>
                   </button>
-                  {!isDesktopApp && (
-                    <button
-                      onClick={handleOpenTvKiosk}
-                      className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-medium text-slate-400 hover:text-cyan-300 hover:bg-slate-800/40 transition"
-                    >
-                      <Tv className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>TV- &amp; Wohnzimmer-Modus</span>
-                    </button>
-                  )}
                   <button
                     onClick={() => handleOpenHub('party')}
                     className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-medium text-slate-300 hover:text-pink-300 hover:bg-pink-500/15 transition"
@@ -673,11 +640,6 @@ export default function Navbar() {
           setShowProfileModal(false);
           closeProfileModal();
           setShowSuggestions(true);
-        }}
-        onOpenCoinDrop={() => {
-          setShowProfileModal(false);
-          closeProfileModal();
-          setShowCoinDrop(true);
         }}
         onOpenUpload={() => {
           setShowProfileModal(false);

@@ -746,17 +746,6 @@ export default function AudioPlayer() {
             </button>
           )}
 
-          {/* Contextual: Shazam Identify when metadata is missing */}
-          {isMissingMetadata(currentTrack) && (
-            <button
-              onClick={() => setShowIdentifyModal(true)}
-              className="p-1.5 rounded-xl bg-pink-500/25 border border-pink-400 text-cyan-300 animate-pulse shrink-0"
-              title="Metadaten per Shazam erkennen"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-            </button>
-          )}
-
           {/* Contextual: Active Sleep Timer status pill */}
           {sleepMode !== 'off' && (
             <div ref={sleepMenuRef} className="relative shrink-0">
@@ -863,16 +852,6 @@ export default function AudioPlayer() {
             aria-label="Warteschlange"
           >
             <ListMusic className="w-3.5 h-3.5" />
-          </button>
-
-          {/* Permanent 1-Click: Wurlitzer Jukebox */}
-          <button
-            onClick={() => useNavStore.getState().setShowJukebox(true)}
-            className="p-1.5 rounded-xl bg-amber-500/15 border border-amber-400/50 hover:border-cyan-400 text-amber-300 transition shrink-0"
-            title="Wurlitzer Jukebox-Modus (Vollbild)"
-            aria-label="Wurlitzer Jukebox"
-          >
-            <Disc3 className="w-3.5 h-3.5" />
           </button>
 
           {/* Permanent 1-Click: Compact Desktop "Mehr" Popover */}
@@ -985,20 +964,6 @@ export default function AudioPlayer() {
                     </span>
                     <span className={`text-[10px] px-1.5 py-0.5 rounded-md ${autoplay ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-500'}`}>
                       {autoplay ? 'AN' : 'Aus'}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowMoreMenu(false);
-                      setShowMoodRadar(true);
-                    }}
-                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-white/10 text-slate-200 transition text-left"
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <Compass className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
-                      <span className="truncate">Stimmungs-Radar & DNA</span>
                     </span>
                   </button>
 
@@ -1132,20 +1097,6 @@ export default function AudioPlayer() {
                     <span className="flex items-center gap-2.5 min-w-0">
                       <Users className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                       <span className="truncate">Familien-Party-Queue</span>
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowMoreMenu(false);
-                      setShowBookmarkModal(true);
-                    }}
-                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-white/10 text-slate-200 transition text-left"
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <Bookmark className="w-3.5 h-3.5 text-purple-300 shrink-0" />
-                      <span className="truncate">Merkzettel & Song-Historie</span>
                     </span>
                   </button>
                 </div>

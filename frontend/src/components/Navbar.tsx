@@ -421,15 +421,6 @@ export default function Navbar() {
                     </div>
                   )}
                   <button
-                    type="button"
-                    onClick={() => setShowTvRemote(true)}
-                    className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-semibold text-cyan-200 hover:text-white hover:bg-cyan-500/15 transition"
-                    title="Fire TV Stick / Fernseher per Koppelungscode verbinden & remote steuern"
-                  >
-                    <Tv className="w-3.5 h-3.5 text-cyan-300" />
-                    <span>📺 Fire TV &amp; TV-Remote</span>
-                  </button>
-                  <button
                     onClick={() => handleOpenHub('party')}
                     className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-medium text-slate-300 hover:text-pink-300 hover:bg-pink-500/15 transition"
                   >
@@ -437,32 +428,11 @@ export default function Navbar() {
                     <span>🎉 Familien-Party</span>
                   </button>
                   <button
-                    onClick={() => handleOpenHub('wrapped')}
-                    className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-medium text-slate-400 hover:text-amber-300 hover:bg-slate-800/40 transition"
-                  >
-                    <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                    <span>MiaMusica Wrapped</span>
-                  </button>
-                  <button
-                    onClick={() => handleOpenHub('health')}
-                    className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-medium text-slate-400 hover:text-emerald-300 hover:bg-slate-800/40 transition"
-                  >
-                    <Activity className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Mediathek-Gesundheit</span>
-                  </button>
-                  <button
                     onClick={() => setShowWhatsNew(true)}
                     className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-medium text-pink-300 hover:bg-pink-500/15 transition"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
                     <span>Jetzt entdecken</span>
-                  </button>
-                  <button
-                    onClick={() => setShowSuggestions(true)}
-                    className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-medium text-amber-300 hover:bg-amber-500/15 transition"
-                  >
-                    <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Ideen &amp; Wünsche</span>
                   </button>
                 </div>
               )}
@@ -475,18 +445,6 @@ export default function Navbar() {
           {user ? (
             <div className="space-y-2.5">
               <SkinSwitcher />
-              <button
-                type="button"
-                onClick={() => setShowBillingModal(true)}
-                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 text-amber-200 text-xs font-mono transition"
-                title="Abo, Plan & Familienspeicher anzeigen"
-              >
-                <span className="flex items-center gap-1.5">
-                  <Crown className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Abo &amp; Speicher</span>
-                </span>
-                <span className="text-[10px] uppercase text-amber-400/90">Plan</span>
-              </button>
               <div className="flex items-center justify-between px-2 py-1.5 rounded-xl bg-slate-900/70 border border-slate-800">
                 <button
                   onClick={() => setShowProfileModal(true)}
@@ -641,6 +599,20 @@ export default function Navbar() {
           closeProfileModal();
           setShowSuggestions(true);
         }}
+        onOpenWrapped={() => {
+          setShowProfileModal(false);
+          closeProfileModal();
+          handleOpenHub('wrapped');
+        }}
+        onOpenHealth={
+          user?.role === 'admin'
+            ? () => {
+                setShowProfileModal(false);
+                closeProfileModal();
+                handleOpenHub('health');
+              }
+            : undefined
+        }
         onOpenUpload={() => {
           setShowProfileModal(false);
           closeProfileModal();

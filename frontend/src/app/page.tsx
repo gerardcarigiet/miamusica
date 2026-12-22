@@ -1735,8 +1735,8 @@ export default function Dashboard() {
             onRefresh={loadFamilyTips}
           />
 
-          {/* Family Quick-Start Checklist (shown once first track exists, until dismissed) */}
-          {!quickStartDismissed && tracks.length > 0 && (tracks.length < 10 || playlists.length === 0) && (
+          {/* Family Quick-Start Checklist (auto-hides once library has > 10 tracks) */}
+          {!quickStartDismissed && tracks.length > 0 && tracks.length <= 10 && (
             <QuickStartCard
               trackCount={tracks.length}
               playlistCount={playlists.length}

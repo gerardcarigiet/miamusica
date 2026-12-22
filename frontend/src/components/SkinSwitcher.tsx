@@ -427,6 +427,18 @@ export function loadSavedSkin(): SkinId {
   return 'cupertino';
 }
 
+const SKIN_USAGE_KEY = 'miamusica_skin_usage_v1';
+const CURATED_TOP_SKINS: SkinId[] = [
+  'synthwave',
+  'fireplace',
+  'earth_orbit',
+  'walnut',
+  'elven',
+  'ocean',
+  'winter',
+  'cupertino',
+];
+
 interface SkinSwitcherProps {
   compact?: boolean;
 }
@@ -446,6 +458,8 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
   const [wishSkin, setWishSkin] = useState<SkinId | null>(null);
   const [pinnedSkins, setPinnedSkins] = useState<SkinId[]>([]);
   const [deckFilter, setDeckFilter] = useState<'all' | 'unlocked' | 'locked' | 'legendaer' | 'episch'>('all');
+  const [showAllSkins, setShowAllSkins] = useState(false);
+  const [skinUsage, setSkinUsage] = useState<Record<string, number>>({});
   const [boosterDrawing, setBoosterDrawing] = useState(false);
   const [boosterPull, setBoosterPull] = useState<SkinOption | null>(null);
 
@@ -460,6 +474,10 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
       const rawPinned = JSON.parse(localStorage.getItem(PINNED_SKINS_KEY) || '[]');
       if (Array.isArray(rawPinned)) {
         setPinnedSkins(rawPinned.filter((id: string) => SKINS.some((s) => s.id === id)).slice(0, 3) as SkinId[]);
+      }
+      const rawUsage = JSON.parse(localStorage.getItem(SKIN_USAGE_KEY) || '{}');
+      if (rawUsage && typeof rawUsage === 'object') {
+        setSkinUsage(rawUsage as Record<string, number>);
       }
     } catch {
       // ignore
@@ -563,6 +581,15 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
     applySkinToDocument(next);
     try {
       localStorage.setItem(STORAGE_KEY, next);
+      setSkinUsage((prev) => {
+        const updated = { ...prev, [next]: (prev[next] || 0) + 1 };
+        try {
+          localStorage.setItem(SKIN_USAGE_KEY, JSON.stringify(updated));
+        } catch {
+          // ignore
+        }
+        return updated;
+      });
     } catch {
       // ignore
     }
@@ -641,6 +668,27 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
     if (deckFilter === 'episch') return rarity === 'episch';
     return true;
   });
+
+  // Curated Top-8 view (most-used themes + curated classics + active skin) unless user clicks "Alle anzeigen"
+  const top8Set = new Set<SkinId>([skin]);
+  const rankedByUsage = [...SKINS]
+    .sort((a, b) => {
+      const ua = skinUsage[a.id] || 0;
+      const ub = skinUsage[b.id] || 0;
+      if (ua !== ub) return ub - ua;
+      const ca = CURATED_TOP_SKINS.indexOf(a.id);
+      const cb = CURATED_TOP_SKINS.indexOf(b.id);
+      return (ca === -1 ? 999 : ca) - (cb === -1 ? 999 : cb);
+    })
+    .map((s) => s.id);
+  for (const id of rankedByUsage) {
+    if (top8Set.size >= 8) break;
+    top8Set.add(id);
+  }
+  const isCuratedMode = deckFilter === 'all' && !showAllSkins;
+  const visibleSkins = isCuratedMode
+    ? filteredSkins.filter((s) => top8Set.has(s.id))
+    : filteredSkins;
 
   const unlockToast =
     unlockToastSkin && mounted && !compact
@@ -909,7 +957,7 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
               )}
 
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
-                {filteredSkins.map((item) => {
+                {visibleSkins.map((item) => {
                   const cardIndex = sortedSkins.findIndex((s) => s.id === item.id) + 1;
                   const cardNum = `#${String(cardIndex).padStart(2, '0')}`;
                   const active = skin === item.id;
@@ -1083,6 +1131,28 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
                   );
                 })}
               </div>
+              {deckFilter === 'all' && filteredSkins.length > visibleSkins.length && (
+                <div className="pt-2 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllSkins(true)}
+                    className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-mono font-bold text-slate-300 hover:text-white transition"
+                  >
+                    Alle {filteredSkins.length} Themenwelten anzeigen ▾
+                  </button>
+                </div>
+              )}
+              {deckFilter === 'all' && showAllSkins && (
+                <div className="pt-2 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllSkins(false)}
+                    className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-mono font-bold text-slate-400 hover:text-white transition"
+                  >
+                    Nur Top 8 anzeigen ▴
+                  </button>
+                </div>
+              )}
               </div>
 
               {/* Fixed Bottom Bar — always reachable with thumb on Mobile & Desktop */}

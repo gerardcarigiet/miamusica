@@ -5,7 +5,7 @@ import { useEscapeClose } from '@/hooks/useEscapeClose';
 import { askConfirm, showToast } from '@/lib/appFeedback';
 import { createPortal } from 'react-dom';
 import axios from 'axios';
-import { X, KeyRound, Users, UserPlus, Trash2, CheckCircle2, AlertCircle, Shield, Link2, QrCode, Copy, Check, Settings, LogOut, Lightbulb, Coins, Upload, Plane, CreditCard, Globe } from 'lucide-react';
+import { X, KeyRound, Users, UserPlus, Trash2, CheckCircle2, AlertCircle, Shield, Link2, QrCode, Copy, Check, Settings, LogOut, Lightbulb, Coins, Upload, Plane, CreditCard, Globe, Trophy, Activity } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useNavStore } from '@/store/useNavStore';
@@ -35,12 +35,14 @@ interface ProfileModalProps {
   initialTab?: 'password' | 'family' | 'invites';
   onClose: () => void;
   onOpenSuggestions?: () => void;
+  onOpenWrapped?: () => void;
+  onOpenHealth?: () => void;
   onOpenCoinDrop?: () => void;
   onOpenUpload?: () => void;
   onOpenBilling?: () => void;
 }
 
-export default function ProfileModal({ isOpen, initialTab = 'password', onClose, onOpenSuggestions, onOpenCoinDrop, onOpenUpload, onOpenBilling }: ProfileModalProps) {
+export default function ProfileModal({ isOpen, initialTab = 'password', onClose, onOpenSuggestions, onOpenWrapped, onOpenHealth, onOpenCoinDrop, onOpenUpload, onOpenBilling }: ProfileModalProps) {
   useEscapeClose(isOpen, onClose);
   const { user, logout } = useAuthStore();
   const lang = useLangStore((s) => s.lang);
@@ -610,34 +612,63 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
           </div>
         </div>
 
-        {/* Footer with Coin Drop, Feature Suggestions & Sign Out (convenient on mobile) */}
+        {/* Footer with Wrapped, Plan/Billing, Health, Feature Suggestions & Sign Out */}
         <div className="px-5 py-3 border-t border-slate-800/80 bg-[#0a0514]/80 flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {onOpenWrapped && (
+              <button
+                type="button"
+                onClick={onOpenWrapped}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-200 hover:bg-amber-500/25 text-xs font-mono font-bold transition"
+                title="Dein persönlicher MiaMusica Jahresrückblick"
+              >
+                <Trophy className="w-3.5 h-3.5 text-amber-300" />
+                <span>Wrapped</span>
+              </button>
+            )}
+            {onOpenBilling && (
+              <button
+                type="button"
+                onClick={onOpenBilling}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 hover:bg-emerald-500/25 text-xs font-mono font-bold transition"
+                title="Abo, Plan & Familienspeicher verwalten"
+              >
+                <CreditCard className="w-3.5 h-3.5 text-emerald-300" />
+                <span>Abo</span>
+              </button>
+            )}
+            {onOpenHealth && (
+              <button
+                type="button"
+                onClick={onOpenHealth}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-400/30 text-cyan-200 hover:bg-cyan-500/20 text-xs font-mono font-bold transition"
+                title="Mediathek-Gesundheit prüfen"
+              >
+                <Activity className="w-3.5 h-3.5 text-cyan-300" />
+                <span>Status</span>
+              </button>
+            )}
             {onOpenCoinDrop && (
               <button
                 type="button"
                 onClick={onOpenCoinDrop}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 hover:bg-amber-500/30 text-xs font-mono font-bold transition"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 hover:bg-amber-500/30 text-xs font-mono font-bold transition"
                 title="Münze fotografieren & in die 1956 Chrome Jukebox einwerfen"
               >
                 <Coins className="w-3.5 h-3.5 text-amber-300" />
                 <span>🪙 Münze</span>
               </button>
             )}
-            {onOpenSuggestions ? (
+            {onOpenSuggestions && (
               <button
                 type="button"
                 onClick={onOpenSuggestions}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 hover:bg-amber-500/25 text-xs font-mono font-bold transition"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/15 text-slate-200 hover:bg-white/10 text-xs font-mono font-bold transition"
               >
                 <Lightbulb className="w-3.5 h-3.5 text-amber-300" />
                 <span>Idee</span>
               </button>
-            ) : !onOpenCoinDrop ? (
-              <span className="text-[11px] font-mono text-slate-400 truncate">
-                Angemeldet als <strong className="text-slate-200">{user?.username}</strong>
-              </span>
-            ) : null}
+            )}
           </div>
           <button
             type="button"

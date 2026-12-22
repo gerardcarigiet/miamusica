@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Disc,
@@ -129,6 +130,8 @@ export default function DiscoverStage({
   totalTrackCount,
 }: DiscoverStageProps) {
   const [viewMode, setViewMode] = useState<DiscoverViewMode>('coverflow');
+  const [moreDecksOpen, setMoreDecksOpen] = useState(false);
+  const moreDecksRef = useRef<HTMLDivElement | null>(null);
   const [activeIdx, setActiveIdx] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [tapeWindDir, setTapeWindDir] = useState<'ff' | 'rew' | null>(null);
@@ -189,6 +192,17 @@ export default function DiscoverStage({
     window.addEventListener('miamusica:discover-view-synced', onViewSynced);
     return () => window.removeEventListener('miamusica:discover-view-synced', onViewSynced);
   }, []);
+
+  useEffect(() => {
+    if (!moreDecksOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (moreDecksRef.current && !moreDecksRef.current.contains(e.target as Node)) {
+        setMoreDecksOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [moreDecksOpen]);
 
   useEffect(() => {
     setActiveIdx(0);
@@ -440,21 +454,6 @@ export default function DiscoverStage({
             <button
               type="button"
               role="tab"
-              aria-selected={viewMode === 'minidisc'}
-              onClick={() => selectViewMode('minidisc')}
-              className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
-                viewMode === 'minidisc'
-                  ? 'bg-gradient-to-r from-sky-500/85 to-indigo-600/85 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title="MiniDisc Hi-MD Deck (90er/2000er)"
-            >
-              <Disc className="w-3 h-3" />
-              <span className="hidden sm:inline">MiniDisc</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
               aria-selected={viewMode === 'cassette'}
               onClick={() => selectViewMode('cassette')}
               className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
@@ -490,85 +489,6 @@ export default function DiscoverStage({
             <button
               type="button"
               role="tab"
-              aria-selected={viewMode === 'reel'}
-              onClick={() => selectViewMode('reel')}
-              className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
-                viewMode === 'reel'
-                  ? 'bg-gradient-to-r from-slate-500 to-amber-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title="Tonbandgerät (Revox B77 Reel-to-Reel)"
-            >
-              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="7.5" cy="9.5" r="4.5" />
-                <circle cx="16.5" cy="9.5" r="4.5" />
-                <rect x="3" y="16" width="18" height="4" rx="1" />
-              </svg>
-              <span className="hidden sm:inline">Tonband</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'tube'}
-              onClick={() => selectViewMode('tube')}
-              className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
-                viewMode === 'tube'
-                  ? 'bg-gradient-to-r from-orange-500 to-sky-500 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title="Röhrenverstärker (Tube Amp · McIntosh)"
-            >
-              <Flame className="w-3 h-3" />
-              <span className="hidden sm:inline">Röhren</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'ipod'}
-              onClick={() => selectViewMode('ipod')}
-              className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
-                viewMode === 'ipod'
-                  ? 'bg-gradient-to-r from-slate-300 to-sky-500 text-slate-950 shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title="iPod Classic mit Click-Wheel"
-            >
-              <Smartphone className="w-3 h-3" />
-              <span className="hidden sm:inline">iPod</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'boombox'}
-              onClick={() => selectViewMode('boombox')}
-              className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
-                viewMode === 'boombox'
-                  ? 'bg-gradient-to-r from-pink-600 to-amber-500 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title="80er Boombox / Ghettoblaster"
-            >
-              <Speaker className="w-3 h-3" />
-              <span className="hidden sm:inline">Boombox</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'carradio'}
-              onClick={() => selectViewMode('carradio')}
-              className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
-                viewMode === 'carradio'
-                  ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title="Retro-Autoradio (Night Drive)"
-            >
-              <Radio className="w-3 h-3" />
-              <span className="hidden sm:inline">Autoradio</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
               aria-selected={viewMode === 'jukebox'}
               onClick={() => selectViewMode('jukebox')}
               className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
@@ -576,11 +496,65 @@ export default function DiscoverStage({
                   ? 'bg-gradient-to-r from-rose-600 to-amber-500 text-white shadow-sm'
                   : 'text-slate-400 hover:text-white'
               }`}
-              title="Wurlitzer Jukebox-Titelstreifen"
+              title="1956 Chrome Jukebox-Titelstreifen"
             >
               <Sparkles className="w-3 h-3" />
               <span className="hidden sm:inline">Jukebox</span>
             </button>
+
+            {/* Secondary Retro-Decks Dropdown (keeps header clean while preserving all 11 decks) */}
+            {(() => {
+              const secondaryDecks: { id: DiscoverViewMode; label: string; title: string; icon: React.ReactNode }[] = [
+                { id: 'minidisc', label: 'MiniDisc', title: 'MiniDisc Hi-MD Deck (90er/2000er)', icon: <Disc className="w-3.5 h-3.5 text-sky-300" /> },
+                { id: 'reel', label: 'Tonband', title: 'Tonbandgerät (Revox B77 Reel-to-Reel)', icon: <Disc3 className="w-3.5 h-3.5 text-amber-300" /> },
+                { id: 'tube', label: 'Röhrenamp', title: 'Röhrenverstärker (Tube Amp · McIntosh)', icon: <Flame className="w-3.5 h-3.5 text-orange-300" /> },
+                { id: 'ipod', label: 'iPod', title: 'iPod Classic mit Click-Wheel', icon: <Smartphone className="w-3.5 h-3.5 text-slate-200" /> },
+                { id: 'boombox', label: 'Boombox', title: '80er Boombox / Ghettoblaster', icon: <Speaker className="w-3.5 h-3.5 text-pink-300" /> },
+                { id: 'carradio', label: 'Autoradio', title: 'Retro-Autoradio (Night Drive)', icon: <Radio className="w-3.5 h-3.5 text-amber-300" /> },
+              ];
+              const activeSecondary = secondaryDecks.find((d) => d.id === viewMode);
+              return (
+                <div ref={moreDecksRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setMoreDecksOpen((v) => !v)}
+                    aria-expanded={moreDecksOpen}
+                    className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+                      activeSecondary
+                        ? 'bg-gradient-to-r from-indigo-600/85 to-cyan-600/85 text-white shadow-sm'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                    title="Weitere 6 Retro-Decks auswählen"
+                  >
+                    <span>{activeSecondary ? activeSecondary.label : 'Weitere Decks'}</span>
+                    <ChevronDown className={`w-3 h-3 transition-transform ${moreDecksOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  {moreDecksOpen && (
+                    <div className="absolute right-0 mt-1.5 w-44 rounded-2xl bg-[#0e071b]/95 border border-white/15 shadow-2xl backdrop-blur-xl p-1.5 z-50 space-y-0.5">
+                      {secondaryDecks.map((d) => (
+                        <button
+                          key={d.id}
+                          type="button"
+                          onClick={() => {
+                            selectViewMode(d.id);
+                            setMoreDecksOpen(false);
+                          }}
+                          title={d.title}
+                          className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-[11px] font-bold transition ${
+                            viewMode === d.id
+                              ? 'bg-cyan-500/25 text-cyan-100 border border-cyan-400/40'
+                              : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                          }`}
+                        >
+                          {d.icon}
+                          <span>{d.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           <button

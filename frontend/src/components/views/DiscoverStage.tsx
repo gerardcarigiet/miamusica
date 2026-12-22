@@ -519,15 +519,15 @@ export default function DiscoverStage({
                     type="button"
                     onClick={() => setMoreDecksOpen((v) => !v)}
                     aria-expanded={moreDecksOpen}
-                    className={`px-2 py-1 rounded-lg font-bold flex items-center gap-1 transition ${
+                    aria-label={activeSecondary ? `${activeSecondary.label} · Weitere Retro-Decks` : 'Weitere Retro-Decks'}
+                    className={`px-1.5 py-1 rounded-lg font-bold flex items-center justify-center transition ${
                       activeSecondary
                         ? 'bg-gradient-to-r from-indigo-600/85 to-cyan-600/85 text-white shadow-sm'
                         : 'text-slate-400 hover:text-white'
                     }`}
-                    title="Weitere 6 Retro-Decks auswählen"
+                    title={activeSecondary ? `${activeSecondary.label} (weitere Retro-Decks)` : 'Weitere 6 Retro-Decks auswählen'}
                   >
-                    <span>{activeSecondary ? activeSecondary.label : 'Weitere Decks'}</span>
-                    <ChevronDown className={`w-3 h-3 transition-transform ${moreDecksOpen ? 'rotate-180' : ''}`} />
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${moreDecksOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {moreDecksOpen && (
                     <div className="absolute right-0 mt-1.5 w-44 rounded-2xl bg-[#0e071b]/95 border border-white/15 shadow-2xl backdrop-blur-xl p-1.5 z-50 space-y-0.5">

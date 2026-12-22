@@ -62,10 +62,33 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Audio streams and cover art: check user offline cache ('miamusica-offline-v2') first
+  // Supports ignoreSearch (e.g. ?quality=mobile) and HTTP 206 Partial Content for Safari/iOS Range requests
   if (url.pathname.startsWith('/api/stream/') || url.pathname.startsWith('/api/covers/')) {
     event.respondWith(
-      caches.match(event.request, { cacheName: OFFLINE_CACHE }).then((cachedResponse) => {
+      caches.match(event.request, { cacheName: OFFLINE_CACHE, ignoreSearch: true }).then(async (cachedResponse) => {
         if (cachedResponse) {
+          const rangeHeader = event.request.headers.get('range');
+          if (rangeHeader && url.pathname.startsWith('/api/stream/')) {
+            try {
+              const buf = await cachedResponse.arrayBuffer();
+              const total = buf.byteLength;
+              const match = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
+              if (match) {
+                const start = match[1] ? parseInt(match[1], 10) : 0;
+                const end = match[2] ? Math.min(parseInt(match[2], 10), total - 1) : total - 1;
+                if (start >= 0 && start <= end && end < total) {
+                  const slice = buf.slice(start, end + 1);
+                  const headers = new Headers(cachedResponse.headers);
+                  headers.set('Content-Range', `bytes ${start}-${end}/${total}`);
+                  headers.set('Content-Length', String(slice.byteLength));
+                  headers.set('Accept-Ranges', 'bytes');
+                  return new Response(slice, { status: 206, statusText: 'Partial Content', headers });
+                }
+              }
+            } catch (e) {
+              console.warn('Range slicing failed, falling back to full cached response', e);
+            }
+          }
           return cachedResponse;
         }
         return fetch(event.request).catch((err) => {

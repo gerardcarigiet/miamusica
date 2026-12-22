@@ -1,6 +1,7 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
+from sqlalchemy import func
 from sqlmodel import Session, select, or_
 from app.database import get_session
 from app.models import Playlist, PlaylistItem, Track, User
@@ -37,14 +38,22 @@ def get_playlists(
         )
     ).all()
     users = {u.id: u.username for u in session.exec(select(User).where(User.family_id == fid)).all()}
+    pl_ids = [p.id for p in playlists if p.id is not None]
+    counts_by_pl = {}
+    if pl_ids:
+        rows = session.exec(
+            select(PlaylistItem.playlist_id, func.count(PlaylistItem.id))
+            .where(PlaylistItem.playlist_id.in_(pl_ids))
+            .group_by(PlaylistItem.playlist_id)
+        ).all()
+        counts_by_pl = {int(pid): int(cnt) for pid, cnt in rows}
     res = []
     for p in playlists:
-        items = session.exec(select(PlaylistItem).where(PlaylistItem.playlist_id == p.id)).all()
         res.append(PlaylistResponse(
             id=p.id,
             name=p.name,
             user_id=p.user_id,
-            track_count=len(items),
+            track_count=counts_by_pl.get(p.id, 0),
             is_shared=bool(getattr(p, "is_shared", False)),
             owner_username=users.get(p.user_id, "Familie"),
         ))

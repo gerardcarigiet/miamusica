@@ -241,13 +241,15 @@ def get_cover(
         try:
             thumbs_dir = COVERS_DIR / "thumbs"
             thumbs_dir.mkdir(parents=True, exist_ok=True)
-            thumb_file = thumbs_dir / f"{cover_file.stem}.webp"
+            thumb_file = thumbs_dir / f"{cover_file.name}.webp"
             if not thumb_file.exists():
                 from PIL import Image
+                tmp_file = thumbs_dir / f".{cover_file.name}.{os.getpid()}.tmp.webp"
                 with Image.open(cover_file) as img:
                     img = img.convert("RGB")
                     img.thumbnail((300, 300))
-                    img.save(thumb_file, format="WEBP", quality=82, method=4)
+                    img.save(tmp_file, format="WEBP", quality=82, method=4)
+                os.replace(tmp_file, thumb_file)
             return FileResponse(path=thumb_file, media_type="image/webp", headers=headers)
         except Exception:
             pass

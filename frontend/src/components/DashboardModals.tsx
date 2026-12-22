@@ -97,124 +97,156 @@ export default function DashboardModals(props: DashboardModalsProps) {
 
   return (
     <>
-      <TrackIdentifyModal
-        track={props.selectedIdentifyTrack}
-        isOpen={props.showIdentifyModal}
-        onClose={() => props.setShowIdentifyModal(false)}
-        onAccepted={props.onRefreshTracks}
-      />
+      {props.showIdentifyModal && (
+        <TrackIdentifyModal
+          track={props.selectedIdentifyTrack}
+          isOpen={props.showIdentifyModal}
+          onClose={() => props.setShowIdentifyModal(false)}
+          onAccepted={props.onRefreshTracks}
+        />
+      )}
 
-      <ArtistStoriesModal
-        artistName={props.selectedArtistForStories}
-        trackTitle={props.selectedTitleForStories}
-        albumName={props.selectedAlbumForStories}
-        isOpen={props.showStoriesModal}
-        onClose={() => props.setShowStoriesModal(false)}
-      />
+      {props.showStoriesModal && (
+        <ArtistStoriesModal
+          artistName={props.selectedArtistForStories}
+          trackTitle={props.selectedTitleForStories}
+          albumName={props.selectedAlbumForStories}
+          isOpen={props.showStoriesModal}
+          onClose={() => props.setShowStoriesModal(false)}
+        />
+      )}
 
-      <DuplicateCleanerModal
-        isOpen={props.showDuplicateModal}
-        onClose={() => props.setShowDuplicateModal(false)}
-        onCleaned={props.onRefreshTracks}
-      />
+      {props.showDuplicateModal && (
+        <DuplicateCleanerModal
+          isOpen={props.showDuplicateModal}
+          onClose={() => props.setShowDuplicateModal(false)}
+          onCleaned={props.onRefreshTracks}
+        />
+      )}
 
-      <GenreEditModal
-        track={props.selectedGenreTrack}
-        isOpen={props.showGenreModal}
-        onClose={() => props.setShowGenreModal(false)}
-        onUpdated={props.onUpdateTrack}
-      />
+      {props.showGenreModal && (
+        <GenreEditModal
+          track={props.selectedGenreTrack}
+          isOpen={props.showGenreModal}
+          onClose={() => props.setShowGenreModal(false)}
+          onUpdated={props.onUpdateTrack}
+        />
+      )}
 
-      <VideoPlayerModal
-        track={props.selectedVideoTrack}
-        isOpen={props.showVideoModal}
-        onClose={() => props.setShowVideoModal(false)}
-      />
+      {props.showVideoModal && (
+        <VideoPlayerModal
+          track={props.selectedVideoTrack}
+          isOpen={props.showVideoModal}
+          onClose={() => props.setShowVideoModal(false)}
+        />
+      )}
 
-      <DjSettingsModal
-        isOpen={props.showDjModal}
-        onClose={() => props.setShowDjModal(false)}
-      />
+      {props.showDjModal && (
+        <DjSettingsModal
+          isOpen={props.showDjModal}
+          onClose={() => props.setShowDjModal(false)}
+        />
+      )}
 
-      <PlayerExtrasModal
-        isOpen={props.showExtrasModal}
-        onClose={() => props.setShowExtrasModal(false)}
-        onOpenBookmark={() => props.setShowRadioBookmarkModal(true)}
-        onOpenDj={() => props.setShowDjModal(true)}
-        onOpen3D={() => usePlayerStore.getState().setShowVisualizer3D(true)}
-        onOpenIdentify={() => {
-          if (currentTrack) {
-            props.setSelectedIdentifyTrack(currentTrack);
-            props.setShowIdentifyModal(true);
+      {props.showExtrasModal && (
+        <PlayerExtrasModal
+          isOpen={props.showExtrasModal}
+          onClose={() => props.setShowExtrasModal(false)}
+          onOpenBookmark={() => props.setShowRadioBookmarkModal(true)}
+          onOpenDj={() => props.setShowDjModal(true)}
+          onOpen3D={() => usePlayerStore.getState().setShowVisualizer3D(true)}
+          onOpenIdentify={() => {
+            if (currentTrack) {
+              props.setSelectedIdentifyTrack(currentTrack);
+              props.setShowIdentifyModal(true);
+            }
+          }}
+        />
+      )}
+
+      {props.showRadioBookmarkModal && (
+        <RadioBookmarkModal
+          isOpen={props.showRadioBookmarkModal}
+          onClose={() => props.setShowRadioBookmarkModal(false)}
+          stations={radioStations}
+          stationName={
+            isRadioTrack && currentTrack
+              ? currentTrack.title
+              : radioStations[0]?.name || 'Radio SRF 3'
           }
-        }}
-      />
+          initialTitle={isRadioTrack ? '' : currentTrack?.title || ''}
+          initialArtist={isRadioTrack ? '' : currentTrack?.artist || ''}
+        />
+      )}
 
-      <RadioBookmarkModal
-        isOpen={props.showRadioBookmarkModal}
-        onClose={() => props.setShowRadioBookmarkModal(false)}
-        stations={radioStations}
-        stationName={
-          isRadioTrack && currentTrack
-            ? currentTrack.title
-            : radioStations[0]?.name || 'Radio SRF 3'
-        }
-        initialTitle={isRadioTrack ? '' : currentTrack?.title || ''}
-        initialArtist={isRadioTrack ? '' : currentTrack?.artist || ''}
-      />
+      {props.hubModalTab !== null && (
+        <FamilyHubModal
+          isOpen={true}
+          initialTab={props.hubModalTab}
+          onClose={props.closeHubModal}
+        />
+      )}
 
-      <FamilyHubModal
-        isOpen={props.hubModalTab !== null}
-        initialTab={props.hubModalTab || 'smart'}
-        onClose={props.closeHubModal}
-      />
+      {props.showJukebox && (
+        <JukeboxModal
+          isOpen={props.showJukebox}
+          onClose={() => props.setShowJukebox(false)}
+          tracks={props.tracks}
+        />
+      )}
 
-      <JukeboxModal
-        isOpen={props.showJukebox}
-        onClose={() => props.setShowJukebox(false)}
-        tracks={props.tracks}
-      />
+      {props.organizeTrack !== null && (
+        <TrackOrganizeModal
+          isOpen={true}
+          track={props.organizeTrack}
+          onClose={() => {
+            props.setOrganizeTrack(null);
+            props.onLoadFamilyTips();
+          }}
+          onUpdated={props.onUpdateTrack}
+        />
+      )}
 
-      <TrackOrganizeModal
-        isOpen={props.organizeTrack !== null}
-        track={props.organizeTrack}
-        onClose={() => {
-          props.setOrganizeTrack(null);
-          props.onLoadFamilyTips();
-        }}
-        onUpdated={props.onUpdateTrack}
-      />
+      {props.showAddToPlaylistModal && props.selectedTrackForPlaylist !== null && (
+        <AddToPlaylistModal
+          isOpen={true}
+          track={props.selectedTrackForPlaylist}
+          onClose={() => props.setShowAddToPlaylistModal(false)}
+        />
+      )}
 
-      <AddToPlaylistModal
-        isOpen={props.showAddToPlaylistModal && props.selectedTrackForPlaylist !== null}
-        track={props.selectedTrackForPlaylist}
-        onClose={() => props.setShowAddToPlaylistModal(false)}
-      />
+      {props.editingAlbum !== null && (
+        <AlbumBulkEditModal
+          editingAlbum={props.editingAlbum}
+          onChange={props.setEditingAlbum}
+          onSaved={props.onRefreshTracks}
+        />
+      )}
 
-      <AlbumBulkEditModal
-        editingAlbum={props.editingAlbum}
-        onChange={props.setEditingAlbum}
-        onSaved={props.onRefreshTracks}
-      />
+      {props.showIntroModal && (
+        <OnboardingIntroModal
+          open={props.showIntroModal}
+          onClose={props.closeIntroModal}
+          onGoToImport={props.onGoToImport}
+          onOpenJukebox={() => props.setShowJukebox(true)}
+        />
+      )}
 
-      <OnboardingIntroModal
-        open={props.showIntroModal}
-        onClose={props.closeIntroModal}
-        onGoToImport={props.onGoToImport}
-        onOpenJukebox={() => props.setShowJukebox(true)}
-      />
+      {props.showDriveMode && (
+        <DriveModeModal
+          isOpen={props.showDriveMode}
+          onClose={() => props.setShowDriveMode(false)}
+          isFavorite={Boolean(currentTrack && props.favoritesSet.has(currentTrack.id))}
+          onToggleFavorite={props.onToggleFavorite}
+        />
+      )}
 
-      <DriveModeModal
-        isOpen={props.showDriveMode}
-        onClose={() => props.setShowDriveMode(false)}
-        isFavorite={Boolean(currentTrack && props.favoritesSet.has(currentTrack.id))}
-        onToggleFavorite={props.onToggleFavorite}
-      />
-
-      <TvKioskModal
-        isOpen={props.showTvKiosk}
-        onClose={() => props.setShowTvKiosk(false)}
-      />
+      {props.showTvKiosk && (
+        <TvKioskModal
+          isOpen={props.showTvKiosk}
+          onClose={() => props.setShowTvKiosk(false)}
+        />
+      )}
     </>
   );
 }

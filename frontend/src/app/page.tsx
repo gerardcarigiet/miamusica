@@ -649,22 +649,28 @@ export default function Dashboard() {
     }
   };
 
-  const fetchTracks = async (query = '') => {
+  const fetchTracks = async (query = '', signal?: AbortSignal) => {
     try {
       setLoading(true);
       setTracksError(null);
       const res = await axios.get(`/api/tracks${query ? `?q=${encodeURIComponent(query)}` : ''}`, {
         withCredentials: true,
+        signal,
       });
       setTracks(res.data);
       if (!query.trim()) {
         setAllLibraryTracks(res.data);
       }
-    } catch (err) {
+    } catch (err: any) {
+      if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError' || err?.name === 'AbortError') {
+        return;
+      }
       console.error('Failed to fetch tracks:', err);
       setTracksError('Die Mediathek konnte gerade nicht geladen werden. Bitte prüfe deine Verbindung.');
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   };
 
@@ -872,7 +878,15 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    fetchTracks(searchQuery);
+    const controller = new AbortController();
+    const delayMs = searchQuery.trim() ? 250 : 0;
+    const timer = window.setTimeout(() => {
+      fetchTracks(searchQuery, controller.signal);
+    }, delayMs);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [searchQuery]);
 
   useEffect(() => {
@@ -1241,12 +1255,14 @@ export default function Dashboard() {
           <div className="relative flex-shrink-0">
             {track.cover_path ? (
               <img
-                src={track.cover_path}
+                src={track.cover_path.startsWith('/api/covers/') && !track.cover_path.includes('?') ? `${track.cover_path}?thumb=1` : track.cover_path}
                 alt={track.title}
+                width={56}
+                height={56}
                 loading="lazy"
                 decoding="async"
-                className={`w-11 h-11 sm:w-14 sm:h-14 rounded-xl object-cover border shadow-md ${
-                  isCurrent ? 'border-cyan-400/80' : 'border-white/10 sm:border-purple-500/40'
+                className={`w-11 h-11 sm:w-14 sm:h-14 rounded-[6px] object-cover border shadow-md ${
+                  isCurrent ? 'border-[#E84A27]' : 'border-white/10'
                 }`}
               />
             ) : (

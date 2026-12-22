@@ -198,7 +198,15 @@ export default function QueueDrawer({ isOpen, onClose }: QueueDrawerProps) {
               <div className="p-3 rounded-2xl bg-gradient-to-r from-pink-950/50 to-purple-950/40 border border-pink-500/40 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-slate-900 border border-pink-400/40 overflow-hidden flex items-center justify-center flex-shrink-0">
                   {currentTrack.cover_path ? (
-                    <img src={currentTrack.cover_path} alt={currentTrack.title} className="w-full h-full object-cover" />
+                    <img
+                      src={currentTrack.cover_path.startsWith('/api/covers/') && !currentTrack.cover_path.includes('?') ? `${currentTrack.cover_path}?thumb=1` : currentTrack.cover_path}
+                      alt={currentTrack.title}
+                      width={40}
+                      height={40}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
                     <Music className="w-4 h-4 text-pink-400" />
                   )}

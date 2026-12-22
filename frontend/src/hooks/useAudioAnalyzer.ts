@@ -45,19 +45,25 @@ export function applyAudioProcessing(
     const maxEqBoostDb = eqEnabled ? Math.max(0, ...eqBands) : 0;
     const eqHeadroomGain = maxEqBoostDb > 0 ? Math.pow(10, (-maxEqBoostDb * 0.45) / 20) : 1.0;
 
-    if (normalizeVolume) {
-      // Gentle ReplayGain-style loudness leveling
-      audio.__compressorNode.threshold.setTargetAtTime(-20, now, 0.05);
-      audio.__compressorNode.knee.setTargetAtTime(24, now, 0.05);
-      audio.__compressorNode.ratio.setTargetAtTime(4, now, 0.05);
-      audio.__compressorNode.attack.setTargetAtTime(0.01, now, 0.05);
-      audio.__compressorNode.release.setTargetAtTime(0.25, now, 0.05);
-      audio.__makeupGainNode.gain.setTargetAtTime(1.18 * eqHeadroomGain, now, 0.05);
+    // True ReplayGain via per-track replay_gain_db (preserves audiophile dynamic range!)
+    // Followed by a transparent -1 dBFS brickwall safety limiter to prevent digital clipping.
+    const rawRgDb = usePlayerStore.getState().currentTrack?.replay_gain_db;
+    const hasTrackRg = typeof rawRgDb === 'number' && isFinite(rawRgDb);
+    const clampedRgDb = hasTrackRg ? Math.max(-12, Math.min(6, rawRgDb)) : 0;
+    const replayGainLinear = normalizeVolume ? Math.pow(10, clampedRgDb / 20) : 1.0;
+
+    audio.__makeupGainNode.gain.setTargetAtTime(replayGainLinear * eqHeadroomGain, now, 0.04);
+
+    if (normalizeVolume || maxEqBoostDb > 0) {
+      // Transparent brickwall safety limiter at -1 dBFS (does NOT squash quiet/dynamic passages)
+      audio.__compressorNode.threshold.setTargetAtTime(-1, now, 0.03);
+      audio.__compressorNode.knee.setTargetAtTime(0, now, 0.03);
+      audio.__compressorNode.ratio.setTargetAtTime(20, now, 0.03);
+      audio.__compressorNode.attack.setTargetAtTime(0.001, now, 0.03);
+      audio.__compressorNode.release.setTargetAtTime(0.12, now, 0.03);
     } else {
-      // Neutral bypass (with anti-clipping headroom when EQ boosts are active)
       audio.__compressorNode.threshold.setTargetAtTime(0, now, 0.05);
       audio.__compressorNode.ratio.setTargetAtTime(1, now, 0.05);
-      audio.__makeupGainNode.gain.setTargetAtTime(eqHeadroomGain, now, 0.05);
     }
   }
 }
@@ -104,15 +110,15 @@ export function ensureAudioGraph(
     analyser.fftSize = 256;
     analyser.smoothingTimeConstant = 0.8;
 
-    // Chain: source -> EQ filters -> compressor -> makeupGain -> analyser -> destination
+    // Chain: source -> EQ filters -> ReplayGain/headroom gain -> brickwall limiter -> analyser -> destination
     let prev: AudioNode = source;
     for (const f of filters) {
       prev.connect(f);
       prev = f;
     }
-    prev.connect(compressor);
-    compressor.connect(makeupGain);
-    makeupGain.connect(analyser);
+    prev.connect(makeupGain);
+    makeupGain.connect(compressor);
+    compressor.connect(analyser);
     analyser.connect(ctx.destination);
 
     audio.__audioContext = ctx;
@@ -132,6 +138,7 @@ export function useAudioAnalyzer(audioRef: React.RefObject<HTMLAudioElement | nu
   const eqEnabled = usePlayerStore((s) => s.eqEnabled);
   const eqBands = usePlayerStore((s) => s.eqBands);
   const normalizeVolume = usePlayerStore((s) => s.normalizeVolume);
+  const currentTrackRgDb = usePlayerStore((s) => s.currentTrack?.replay_gain_db);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -159,7 +166,7 @@ export function useAudioAnalyzer(audioRef: React.RefObject<HTMLAudioElement | nu
     } else if (audio.__audioContext) {
       applyAudioProcessing(audio, eqEnabled, eqBands, normalizeVolume);
     }
-  }, [audioRef, isPlaying, eqEnabled, eqBands, normalizeVolume]);
+  }, [audioRef, isPlaying, eqEnabled, eqBands, normalizeVolume, currentTrackRgDb]);
 
   const getAudioData = useCallback((): AudioBands => {
     const bufferLength = 128;

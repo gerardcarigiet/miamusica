@@ -932,28 +932,29 @@ export default function DiscoverStage({
                   <button
                     type="button"
                     onClick={() => stepActive(-1)}
-                    className="px-3 py-2 rounded-xl bg-stone-800/90 hover:bg-stone-700 border border-white/15 text-amber-100 text-xs font-mono font-bold flex items-center gap-1 transition"
+                    className="p-2.5 rounded-xl bg-stone-800/90 hover:bg-stone-700 border border-white/15 text-amber-100 flex items-center justify-center transition active:scale-95"
                     aria-label="Vorherige Platte"
+                    title="Vorherige Platte"
                   >
-                    <SkipBack className="w-3.5 h-3.5" />
-                    <span>PREV LP</span>
+                    <SkipBack className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => handlePlayItem(featuredTrack)}
-                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-amber-500 hover:from-pink-400 hover:to-amber-400 text-slate-950 text-xs font-mono font-black uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_20px_rgba(245,158,11,0.3)] transition active:scale-95"
+                    className="p-2.5 px-4 rounded-xl bg-gradient-to-r from-pink-500 to-amber-500 hover:from-pink-400 hover:to-amber-400 text-slate-950 flex items-center justify-center shadow-[0_0_20px_rgba(245,158,11,0.3)] transition active:scale-95"
+                    aria-label={isFeaturedPlaying ? 'Pause' : 'Platte abspielen'}
+                    title={isFeaturedPlaying ? 'Pause' : 'Platte abspielen'}
                   >
-                    {isFeaturedPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-                    <span>{isFeaturedPlaying ? 'PAUSE' : 'PLAY LP'}</span>
+                    {isFeaturedPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
                   </button>
                   <button
                     type="button"
                     onClick={() => stepActive(1)}
-                    className="px-3 py-2 rounded-xl bg-stone-800/90 hover:bg-stone-700 border border-white/15 text-amber-100 text-xs font-mono font-bold flex items-center gap-1 transition"
+                    className="p-2.5 rounded-xl bg-stone-800/90 hover:bg-stone-700 border border-white/15 text-amber-100 flex items-center justify-center transition active:scale-95"
                     aria-label="Nächste Platte"
+                    title="Nächste Platte"
                   >
-                    <span>NEXT LP</span>
-                    <SkipForward className="w-3.5 h-3.5" />
+                    <SkipForward className="w-4 h-4" />
                   </button>
                   <button
                     type="button"

@@ -19,6 +19,9 @@ const RollerDiscoCanvas = dynamic(() => import('@/components/RollerDiscoCanvas')
 const FireplaceWebGL = dynamic(() => import('@/components/FireplaceWebGL'), { ssr: false });
 const FireplaceCanvas = dynamic(() => import('@/components/FireplaceCanvas'), { ssr: false });
 const AmbientFilmAtmosphere = dynamic(() => import('@/components/AmbientFilmAtmosphere'), { ssr: false });
+const CartoonStudioCanvas = dynamic(() => import('@/components/CartoonStudioCanvas'), { ssr: false });
+const HiFiWalnutCanvas = dynamic(() => import('@/components/HiFiWalnutCanvas'), { ssr: false });
+const ClassicMp3Canvas = dynamic(() => import('@/components/ClassicMp3Canvas'), { ssr: false });
 
 function MatrixRainCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -274,44 +277,14 @@ export default function SkinWorldBackdrop() {
         </>
       )}
 
-      {/* CARTOON / SCRATCH: Pop-Art Sunburst & Playful Comic Doodles */}
-      {skin === 'cartoon' && (
-        <>
-          <svg className="fixed -top-20 -right-20 w-80 h-80 opacity-25 animate-[spin_90s_linear_infinite]" viewBox="0 0 200 200">
-            {Array.from({ length: 12 }).map((_, i) => (
-              <polygon key={i} points="100,100 91,0 109,0" fill="#ff8c1a" transform={`rotate(${i * 30} 100 100)`} />
-            ))}
-          </svg>
-          {['🎵', '🎶', '★', '♪', '⚡'].map((sym, i) => (
-            <span
-              key={i}
-              className="absolute text-3xl font-black text-orange-500/20"
-              style={{
-                left: `${14 + i * 19}%`,
-                top: `${16 + (i % 2) * 52}%`,
-                transform: `rotate(${i % 2 === 0 ? -12 : 14}deg)`,
-              }}
-            >
-              {sym}
-            </span>
-          ))}
-        </>
-      )}
+      {/* CARTOON / SCRATCH: Interactive Pop-Art Comic Studio, Halftone & Beat-Bouncing EQ */}
+      {skin === 'cartoon' && <CartoonStudioCanvas />}
 
-      {/* WALNUT 1978: Brushed Brass Hi-Fi Top Chassis Trim */}
-      {skin === 'walnut' && (
-        <div className="fixed top-0 left-0 right-0 h-2 bg-gradient-to-r from-[#4a260a] via-[#fbbf24] to-[#4a260a] opacity-80" />
-      )}
+      {/* WALNUT 1978: Vintage American Walnut, Tube Glow & Twin Analog VU Meters */}
+      {skin === 'walnut' && <HiFiWalnutCanvas />}
 
-      {/* WINAMP 1999: Matrix Green Phosphor CRT Scanlines */}
-      {skin === 'winamp' && (
-        <div
-          className="fixed inset-0 opacity-12"
-          style={{
-            backgroundImage: 'repeating-linear-gradient(0deg, #00ff41 0 1px, transparent 1px 4px)',
-          }}
-        />
-      )}
+      {/* WINAMP 1999: Brushed Steel Rack, Live 36-Band Peak-Hold Spectrum & CRT Oscilloscope */}
+      {skin === 'winamp' && <ClassicMp3Canvas />}
 
       {/* ANTARCTICA: Photorealistic Glacial Ice Shelf, Warm Glowing Polar Tent & Spindrift */}
       {skin === 'antarctica' && (

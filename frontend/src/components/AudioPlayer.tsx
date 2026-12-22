@@ -7,6 +7,7 @@ import { usePlayerStore } from '@/store/usePlayerStore';
 import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Shuffle, Repeat, Repeat1, Infinity as InfinityIcon, Mic, Sparkles, Bookmark, Tv, Bot, Sliders, Users, Disc3, ListMusic, ListPlus, Compass, Wand2, Moon, Radio, Wifi, Minimize2, X, MoreHorizontal, ChevronDown, ChevronUp, Airplay, Heart, ThumbsUp } from 'lucide-react';
 import { useNavStore } from '@/store/useNavStore';
 import { useAudioEngine } from '@/hooks/useAudioEngine';
+import { useHoldToSeek } from '@/hooks/useHoldToSeek';
 import AudioVisualizer from './AudioVisualizer';
 import LyricsModal from './LyricsModal';
 import TrackIdentifyModal from './TrackIdentifyModal';
@@ -139,6 +140,15 @@ export default function AudioPlayer() {
     updateCurrentTrack,
     clearPlayer,
   } = usePlayerStore();
+
+  const prevHold = useHoldToSeek({
+    direction: -1,
+    onTap: playPrevious,
+  });
+  const nextHold = useHoldToSeek({
+    direction: 1,
+    onTap: handleTrackEnded,
+  });
 
   const prevVolumeRef = useRef<number>(0.8);
 
@@ -556,9 +566,12 @@ export default function AudioPlayer() {
             </button>
             {!(currentTrack.album === 'Web Radio' || currentTrack.id >= 999000) && (
               <button
-                onClick={handleTrackEnded}
-                className="p-2 min-w-[38px] min-h-[38px] flex items-center justify-center text-slate-300 active:text-white active:scale-90 transition"
-                aria-label="Nächster Titel"
+                {...nextHold.buttonProps}
+                className={`p-2 min-w-[38px] min-h-[38px] flex items-center justify-center active:scale-90 transition select-none touch-none ${
+                  nextHold.isSeeking ? 'text-amber-300 scale-110' : 'text-slate-300 active:text-white'
+                }`}
+                title="Nächster Titel (gedrückt halten zum Vorspulen)"
+                aria-label="Nächster Titel (gedrückt halten zum Vorspulen)"
               >
                 <SkipForward className="w-4 h-4 fill-current" />
               </button>
@@ -637,11 +650,13 @@ export default function AudioPlayer() {
             </button>
 
             <button
-              onClick={playPrevious}
+              {...prevHold.buttonProps}
               data-player-action="prev"
-              className="p-1.5 text-slate-300 hover:text-cyan-400 transition"
-              title="Vorheriger Titel"
-              aria-label="Vorheriger Titel"
+              className={`p-1.5 transition select-none touch-none ${
+                prevHold.isSeeking ? 'text-amber-300 scale-110 drop-shadow-[0_0_8px_rgba(251,191,36,0.75)]' : 'text-slate-300 hover:text-cyan-400'
+              }`}
+              title="Vorheriger Titel (gedrückt halten zum Zurückspulen)"
+              aria-label="Vorheriger Titel (gedrückt halten zum Zurückspulen)"
             >
               <SkipBack className="w-4 h-4" />
             </button>
@@ -657,11 +672,13 @@ export default function AudioPlayer() {
             </button>
 
             <button
-              onClick={handleTrackEnded}
+              {...nextHold.buttonProps}
               data-player-action="next"
-              className="p-1.5 text-slate-300 hover:text-cyan-400 transition"
-              title="Nächster Titel"
-              aria-label="Nächster Titel"
+              className={`p-1.5 transition select-none touch-none ${
+                nextHold.isSeeking ? 'text-amber-300 scale-110 drop-shadow-[0_0_8px_rgba(251,191,36,0.75)]' : 'text-slate-300 hover:text-cyan-400'
+              }`}
+              title="Nächster Titel (gedrückt halten zum Vorspulen)"
+              aria-label="Nächster Titel (gedrückt halten zum Vorspulen)"
             >
               <SkipForward className="w-4 h-4" />
             </button>

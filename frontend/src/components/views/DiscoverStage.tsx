@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { Track } from '@/types';
 import { usePlayerStore } from '@/store/usePlayerStore';
+import { useHoldToSeek } from '@/hooks/useHoldToSeek';
 import { useNavStore } from '@/store/useNavStore';
 import {
   playCassetteSeekSound,
@@ -379,6 +380,15 @@ export default function DiscoverStage({
       onPlayTrack(target, orderedQueue);
     }
   };
+
+  const deckPrevHold = useHoldToSeek({
+    direction: -1,
+    onTap: () => stepActive(-1),
+  });
+  const deckNextHold = useHoldToSeek({
+    direction: 1,
+    onTap: () => stepActive(1),
+  });
 
   const fsShell =
     'min-h-full w-full flex-1 flex flex-col pl-[max(0.875rem,env(safe-area-inset-left))] pr-[max(0.875rem,env(safe-area-inset-right))] pt-[max(2.75rem,calc(env(safe-area-inset-top)+2rem))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8 md:px-12 [@media(orientation:landscape)_and_(max-height:520px)]:pt-[max(0.5rem,env(safe-area-inset-top))] [@media(orientation:landscape)_and_(max-height:520px)]:pb-[max(0.5rem,env(safe-area-inset-bottom))] [@media(orientation:landscape)_and_(max-height:520px)]:pl-[max(1rem,env(safe-area-inset-left))] [@media(orientation:landscape)_and_(max-height:520px)]:pr-[max(1rem,env(safe-area-inset-right))]';
@@ -961,10 +971,14 @@ export default function DiscoverStage({
                 <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap pt-1">
                   <button
                     type="button"
-                    onClick={() => stepActive(-1)}
-                    className="p-2.5 rounded-xl bg-stone-800/90 hover:bg-stone-700 border border-white/15 text-amber-100 flex items-center justify-center transition active:scale-95"
-                    aria-label="Vorherige Platte"
-                    title="Vorherige Platte"
+                    {...deckPrevHold.buttonProps}
+                    className={`p-2.5 rounded-xl border flex items-center justify-center transition active:scale-95 select-none touch-none ${
+                      deckPrevHold.isSeeking
+                        ? 'bg-amber-500/30 border-amber-300 text-amber-200 shadow-[0_0_16px_rgba(251,191,36,0.45)]'
+                        : 'bg-stone-800/90 hover:bg-stone-700 border-white/15 text-amber-100'
+                    }`}
+                    aria-label="Vorherige Platte (gedrückt halten zum Zurückspulen)"
+                    title="Vorherige Platte (gedrückt halten zum Zurückspulen)"
                   >
                     <SkipBack className="w-4 h-4" />
                   </button>
@@ -979,10 +993,14 @@ export default function DiscoverStage({
                   </button>
                   <button
                     type="button"
-                    onClick={() => stepActive(1)}
-                    className="p-2.5 rounded-xl bg-stone-800/90 hover:bg-stone-700 border border-white/15 text-amber-100 flex items-center justify-center transition active:scale-95"
-                    aria-label="Nächste Platte"
-                    title="Nächste Platte"
+                    {...deckNextHold.buttonProps}
+                    className={`p-2.5 rounded-xl border flex items-center justify-center transition active:scale-95 select-none touch-none ${
+                      deckNextHold.isSeeking
+                        ? 'bg-amber-500/30 border-amber-300 text-amber-200 shadow-[0_0_16px_rgba(251,191,36,0.45)]'
+                        : 'bg-stone-800/90 hover:bg-stone-700 border-white/15 text-amber-100'
+                    }`}
+                    aria-label="Nächste Platte (gedrückt halten zum Vorspulen)"
+                    title="Nächste Platte (gedrückt halten zum Vorspulen)"
                   >
                     <SkipForward className="w-4 h-4" />
                   </button>
@@ -1185,9 +1203,14 @@ export default function DiscoverStage({
                 <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap">
                   <button
                     type="button"
-                    onClick={() => stepActive(-1)}
-                    className="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-200 text-xs font-mono font-bold flex items-center gap-1 transition"
-                    aria-label="Vorherige MiniDisc"
+                    {...deckPrevHold.buttonProps}
+                    className={`px-3 py-2 rounded-xl border text-xs font-mono font-bold flex items-center gap-1 transition select-none touch-none ${
+                      deckPrevHold.isSeeking
+                        ? 'bg-sky-500/30 border-sky-300 text-sky-100 shadow-[0_0_14px_rgba(56,189,248,0.45)]'
+                        : 'bg-slate-800/90 hover:bg-slate-700 border-white/15 text-slate-200'
+                    }`}
+                    aria-label="Vorherige MiniDisc (gedrückt halten zum Zurückspulen)"
+                    title="Vorherige MiniDisc (gedrückt halten zum Zurückspulen)"
                   >
                     <SkipBack className="w-3.5 h-3.5" />
                     <span>PREV</span>
@@ -1202,9 +1225,14 @@ export default function DiscoverStage({
                   </button>
                   <button
                     type="button"
-                    onClick={() => stepActive(1)}
-                    className="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-200 text-xs font-mono font-bold flex items-center gap-1 transition"
-                    aria-label="Nächste MiniDisc"
+                    {...deckNextHold.buttonProps}
+                    className={`px-3 py-2 rounded-xl border text-xs font-mono font-bold flex items-center gap-1 transition select-none touch-none ${
+                      deckNextHold.isSeeking
+                        ? 'bg-sky-500/30 border-sky-300 text-sky-100 shadow-[0_0_14px_rgba(56,189,248,0.45)]'
+                        : 'bg-slate-800/90 hover:bg-slate-700 border-white/15 text-slate-200'
+                    }`}
+                    aria-label="Nächste MiniDisc (gedrückt halten zum Vorspulen)"
+                    title="Nächste MiniDisc (gedrückt halten zum Vorspulen)"
                   >
                     <span>NEXT DISC</span>
                     <SkipForward className="w-3.5 h-3.5" />
@@ -1503,10 +1531,12 @@ export default function DiscoverStage({
                 <div className="flex items-center justify-center lg:justify-start gap-2 flex-wrap pt-1">
                   <button
                     type="button"
-                    onClick={() => stepActive(-1)}
-                    className="px-2.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border-b-2 border-stone-950 text-amber-100 text-xs font-mono font-bold flex items-center gap-1 transition active:translate-y-0.5"
-                    aria-label="Vorherige Kassette"
-                    title="Vorheriger Titel"
+                    {...deckPrevHold.buttonProps}
+                    className={`px-2.5 py-2 rounded-xl border-b-2 border-stone-950 text-xs font-mono font-bold flex items-center gap-1 transition active:translate-y-0.5 select-none touch-none ${
+                      deckPrevHold.isSeeking ? 'bg-amber-600/80 text-white' : 'bg-stone-800 hover:bg-stone-700 text-amber-100'
+                    }`}
+                    aria-label="Vorherige Kassette (gedrückt halten zum Zurückspulen)"
+                    title="Vorheriger Titel (gedrückt halten zum Zurückspulen)"
                   >
                     <SkipBack className="w-3.5 h-3.5" />
                   </button>
@@ -1540,10 +1570,12 @@ export default function DiscoverStage({
                   </button>
                   <button
                     type="button"
-                    onClick={() => stepActive(1)}
-                    className="px-2.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border-b-2 border-stone-950 text-amber-100 text-xs font-mono font-bold flex items-center gap-1 transition active:translate-y-0.5"
-                    aria-label="Nächste Kassette"
-                    title="Nächster Titel"
+                    {...deckNextHold.buttonProps}
+                    className={`px-2.5 py-2 rounded-xl border-b-2 border-stone-950 text-xs font-mono font-bold flex items-center gap-1 transition active:translate-y-0.5 select-none touch-none ${
+                      deckNextHold.isSeeking ? 'bg-amber-600/80 text-white' : 'bg-stone-800 hover:bg-stone-700 text-amber-100'
+                    }`}
+                    aria-label="Nächste Kassette (gedrückt halten zum Vorspulen)"
+                    title="Nächster Titel (gedrückt halten zum Vorspulen)"
                   >
                     <SkipForward className="w-3.5 h-3.5" />
                   </button>
@@ -1770,9 +1802,14 @@ export default function DiscoverStage({
                 <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap">
                   <button
                     type="button"
-                    onClick={() => stepActive(-1)}
-                    className="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-200 text-xs font-mono font-bold flex items-center gap-1 transition"
-                    aria-label="Vorherige CD"
+                    {...deckPrevHold.buttonProps}
+                    className={`px-3 py-2 rounded-xl border text-xs font-mono font-bold flex items-center gap-1 transition select-none touch-none ${
+                      deckPrevHold.isSeeking
+                        ? 'bg-emerald-500/30 border-emerald-300 text-emerald-100 shadow-[0_0_14px_rgba(16,185,129,0.45)]'
+                        : 'bg-slate-800/90 hover:bg-slate-700 border-white/15 text-slate-200'
+                    }`}
+                    aria-label="Vorherige CD (gedrückt halten zum Zurückspulen)"
+                    title="Vorherige CD (gedrückt halten zum Zurückspulen)"
                   >
                     <SkipBack className="w-3.5 h-3.5" />
                     <span>PREV</span>
@@ -1787,9 +1824,14 @@ export default function DiscoverStage({
                   </button>
                   <button
                     type="button"
-                    onClick={() => stepActive(1)}
-                    className="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-200 text-xs font-mono font-bold flex items-center gap-1 transition"
-                    aria-label="Nächste CD"
+                    {...deckNextHold.buttonProps}
+                    className={`px-3 py-2 rounded-xl border text-xs font-mono font-bold flex items-center gap-1 transition select-none touch-none ${
+                      deckNextHold.isSeeking
+                        ? 'bg-emerald-500/30 border-emerald-300 text-emerald-100 shadow-[0_0_14px_rgba(16,185,129,0.45)]'
+                        : 'bg-slate-800/90 hover:bg-slate-700 border-white/15 text-slate-200'
+                    }`}
+                    aria-label="Nächste CD (gedrückt halten zum Vorspulen)"
+                    title="Nächste CD (gedrückt halten zum Vorspulen)"
                   >
                     <span>NEXT CD</span>
                     <SkipForward className="w-3.5 h-3.5" />

@@ -21,6 +21,7 @@ import {
   playJukeboxClunkSound,
   playMechanicalClick,
 } from '@/lib/retroDeckSfx';
+import { useHoldToSeek } from '@/hooks/useHoldToSeek';
 
 export type BonusDeckMode = 'reel' | 'tube' | 'ipod' | 'boombox' | 'carradio' | 'jukebox';
 
@@ -173,6 +174,21 @@ export default function RetroBonusDecks({
   onDislikeFeatured,
 }: RetroBonusDecksProps) {
   const [vuLeft, vuRight] = useAnalogMeters(isFeaturedPlaying && (mode === 'reel' || mode === 'tube'));
+
+  const bonusPrevHold = useHoldToSeek({
+    direction: -1,
+    onTap: () => {
+      if (mode === 'ipod') playIpodClickSound();
+      onStepActive(-1);
+    },
+  });
+  const bonusNextHold = useHoldToSeek({
+    direction: 1,
+    onTap: () => {
+      if (mode === 'ipod') playIpodClickSound();
+      onStepActive(1);
+    },
+  });
   const fsShell =
     'min-h-full w-full flex-1 flex flex-col pl-[max(0.875rem,env(safe-area-inset-left))] pr-[max(0.875rem,env(safe-area-inset-right))] pt-[max(2.75rem,calc(env(safe-area-inset-top)+2rem))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8 md:px-12 [@media(orientation:landscape)_and_(max-height:520px)]:pt-[max(0.5rem,env(safe-area-inset-top))] [@media(orientation:landscape)_and_(max-height:520px)]:pb-[max(0.5rem,env(safe-area-inset-bottom))] [@media(orientation:landscape)_and_(max-height:520px)]:pl-[max(1rem,env(safe-area-inset-left))] [@media(orientation:landscape)_and_(max-height:520px)]:pr-[max(1rem,env(safe-area-inset-right))]';
 
@@ -322,9 +338,12 @@ export default function RetroBonusDecks({
           <div className="mt-4 flex items-center justify-center gap-2 flex-wrap">
             <button
               type="button"
-              onClick={() => onStepActive(-1)}
-              className="px-3 py-2 rounded-xl bg-slate-700/80 hover:bg-slate-600 border-b-2 border-black text-slate-100 text-xs font-mono font-bold transition active:translate-y-0.5"
-              aria-label="Vorheriges Band"
+              {...bonusPrevHold.buttonProps}
+              className={`px-3 py-2 rounded-xl border-b-2 border-black text-xs font-mono font-bold transition active:translate-y-0.5 select-none touch-none ${
+                bonusPrevHold.isSeeking ? 'bg-amber-600/80 text-white' : 'bg-slate-700/80 hover:bg-slate-600 text-slate-100'
+              }`}
+              aria-label="Vorheriges Band (gedrückt halten zum Zurückspulen)"
+              title="Vorheriges Band (gedrückt halten zum Zurückspulen)"
             >
               <SkipBack className="w-3.5 h-3.5" />
             </button>
@@ -354,9 +373,12 @@ export default function RetroBonusDecks({
             </button>
             <button
               type="button"
-              onClick={() => onStepActive(1)}
-              className="px-3 py-2 rounded-xl bg-slate-700/80 hover:bg-slate-600 border-b-2 border-black text-slate-100 text-xs font-mono font-bold transition active:translate-y-0.5"
-              aria-label="Nächstes Band"
+              {...bonusNextHold.buttonProps}
+              className={`px-3 py-2 rounded-xl border-b-2 border-black text-xs font-mono font-bold transition active:translate-y-0.5 select-none touch-none ${
+                bonusNextHold.isSeeking ? 'bg-amber-600/80 text-white' : 'bg-slate-700/80 hover:bg-slate-600 text-slate-100'
+              }`}
+              aria-label="Nächstes Band (gedrückt halten zum Vorspulen)"
+              title="Nächstes Band (gedrückt halten zum Vorspulen)"
             >
               <SkipForward className="w-3.5 h-3.5" />
             </button>
@@ -471,8 +493,13 @@ export default function RetroBonusDecks({
           <div className="mt-4 flex items-center justify-center gap-2.5 flex-wrap">
             <button
               type="button"
-              onClick={() => onStepActive(-1)}
-              className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-400/35 text-sky-200 text-xs font-mono font-bold flex items-center gap-1"
+              {...bonusPrevHold.buttonProps}
+              className={`px-3 py-2 rounded-xl border text-xs font-mono font-bold flex items-center gap-1 select-none touch-none ${
+                bonusPrevHold.isSeeking
+                  ? 'bg-sky-500/30 border-sky-300 text-sky-100'
+                  : 'bg-slate-900 hover:bg-slate-800 border-sky-400/35 text-sky-200'
+              }`}
+              title="Vorheriger Titel (gedrückt halten zum Zurückspulen)"
             >
               <SkipBack className="w-3.5 h-3.5" />
               <span>PREV</span>
@@ -487,8 +514,13 @@ export default function RetroBonusDecks({
             </button>
             <button
               type="button"
-              onClick={() => onStepActive(1)}
-              className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-400/35 text-sky-200 text-xs font-mono font-bold flex items-center gap-1"
+              {...bonusNextHold.buttonProps}
+              className={`px-3 py-2 rounded-xl border text-xs font-mono font-bold flex items-center gap-1 select-none touch-none ${
+                bonusNextHold.isSeeking
+                  ? 'bg-sky-500/30 border-sky-300 text-sky-100'
+                  : 'bg-slate-900 hover:bg-slate-800 border-sky-400/35 text-sky-200'
+              }`}
+              title="Nächster Titel (gedrückt halten zum Vorspulen)"
             >
               <span>NEXT</span>
               <SkipForward className="w-3.5 h-3.5" />
@@ -609,12 +641,12 @@ export default function RetroBonusDecks({
               {/* Left: Previous */}
               <button
                 type="button"
-                onClick={() => {
-                  playIpodClickSound();
-                  onStepActive(-1);
-                }}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 p-2"
-                aria-label="Vorheriger Titel"
+                {...bonusPrevHold.buttonProps}
+                className={`absolute left-2.5 top-1/2 -translate-y-1/2 p-2 select-none touch-none ${
+                  bonusPrevHold.isSeeking ? 'text-amber-600 scale-110' : 'text-slate-500 hover:text-slate-900'
+                }`}
+                aria-label="Vorheriger Titel (gedrückt halten zum Zurückspulen)"
+                title="Vorheriger Titel (gedrückt halten zum Zurückspulen)"
               >
                 <SkipBack className="w-4 h-4 fill-current" />
               </button>
@@ -622,12 +654,12 @@ export default function RetroBonusDecks({
               {/* Right: Next */}
               <button
                 type="button"
-                onClick={() => {
-                  playIpodClickSound();
-                  onStepActive(1);
-                }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 p-2"
-                aria-label="Nächster Titel"
+                {...bonusNextHold.buttonProps}
+                className={`absolute right-2.5 top-1/2 -translate-y-1/2 p-2 select-none touch-none ${
+                  bonusNextHold.isSeeking ? 'text-amber-600 scale-110' : 'text-slate-500 hover:text-slate-900'
+                }`}
+                aria-label="Nächster Titel (gedrückt halten zum Vorspulen)"
+                title="Nächster Titel (gedrückt halten zum Vorspulen)"
               >
                 <SkipForward className="w-4 h-4 fill-current" />
               </button>
@@ -739,8 +771,12 @@ export default function RetroBonusDecks({
                 <div className="flex items-center justify-center gap-2">
                   <button
                     type="button"
-                    onClick={() => onStepActive(-1)}
-                    className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 text-white"
+                    {...bonusPrevHold.buttonProps}
+                    className={`p-2 rounded-lg border text-white select-none touch-none ${
+                      bonusPrevHold.isSeeking ? 'bg-amber-600 border-amber-300' : 'bg-slate-800 hover:bg-slate-700 border-white/15'
+                    }`}
+                    aria-label="Vorheriger Titel (gedrückt halten zum Zurückspulen)"
+                    title="Vorheriger Titel (gedrückt halten zum Zurückspulen)"
                   >
                     <SkipBack className="w-3.5 h-3.5" />
                   </button>
@@ -754,8 +790,12 @@ export default function RetroBonusDecks({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onStepActive(1)}
-                    className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 text-white"
+                    {...bonusNextHold.buttonProps}
+                    className={`p-2 rounded-lg border text-white select-none touch-none ${
+                      bonusNextHold.isSeeking ? 'bg-amber-600 border-amber-300' : 'bg-slate-800 hover:bg-slate-700 border-white/15'
+                    }`}
+                    aria-label="Nächster Titel (gedrückt halten zum Vorspulen)"
+                    title="Nächster Titel (gedrückt halten zum Vorspulen)"
                   >
                     <SkipForward className="w-3.5 h-3.5" />
                   </button>

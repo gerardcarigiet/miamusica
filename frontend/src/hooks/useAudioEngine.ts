@@ -19,6 +19,7 @@ import {
   isConsecutiveAlbumPair,
   resolveMediaSessionArtworkUrl,
 } from '@/lib/audioEngineHelpers';
+import { computeClampedSeekTarget, SEEK_DELTA_EVENT } from '@/hooks/useHoldToSeek';
 import { speakDjAnnouncement, generateDjIntro } from '@/components/DjSettingsModal';
 import { ActiveTogetherState, readDeviceLatencyMs } from '@/components/ListenTogetherModal';
 
@@ -1966,6 +1967,28 @@ export function useAudioEngine() {
       }
     }
   };
+
+  const seekToRef = useRef(seekTo);
+  seekToRef.current = seekTo;
+
+  // Global Hi-Fi hold-to-seek bridge for decks and player controls
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onSeekDelta = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ delta?: number }>).detail;
+      const delta = typeof detail?.delta === 'number' ? detail.delta : 0;
+      if (!delta) return;
+      const st = usePlayerStore.getState();
+      if (!st.currentTrack || isVirtualRadioTrack(st.currentTrack)) return;
+      const el = audioRef.current;
+      const cur = el && Number.isFinite(el.currentTime) ? el.currentTime : st.currentTime;
+      const dur = el && Number.isFinite(el.duration) && el.duration > 0 ? el.duration : st.duration;
+      if (!Number.isFinite(dur) || dur <= 1) return;
+      seekToRef.current(computeClampedSeekTarget(cur, dur, delta));
+    };
+    window.addEventListener(SEEK_DELTA_EVENT, onSeekDelta);
+    return () => window.removeEventListener(SEEK_DELTA_EVENT, onSeekDelta);
+  }, []);
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     seekTo(parseFloat(e.target.value));

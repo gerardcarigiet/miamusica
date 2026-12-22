@@ -284,3 +284,30 @@ app.include_router(entitlements.router)
 @app.get("/api/health")
 def health_check():
     return {"status": "ok", "app": "MiaMusica Backend"}
+
+
+@app.get("/api/ready")
+def readiness_check():
+    """Readiness probe verifying live DB connectivity and local disk capacity (< 95%)."""
+    from sqlalchemy import text
+    from app.database import engine
+    from app.services.storage_service import get_disk_capacity_status
+
+    db_ok = False
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+            db_ok = True
+    except Exception:
+        db_ok = False
+
+    disk = get_disk_capacity_status()
+    disk_pct = float(disk.get("used_pct") or 0.0)
+    disk_ok = disk_pct < 95.0
+
+    if not db_ok or not disk_ok:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "degraded", "db": db_ok, "disk_used_pct": round(disk_pct, 1)},
+        )
+    return {"status": "ready", "db": True, "disk_used_pct": round(disk_pct, 1)}

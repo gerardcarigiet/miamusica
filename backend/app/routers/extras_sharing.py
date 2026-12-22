@@ -105,7 +105,11 @@ def create_share_link(
         if pl.user_id != current_user.id and not bool(getattr(pl, "is_shared", False)) and current_user.role != "admin":
             raise HTTPException(status_code=403, detail="Keine Berechtigung zum Teilen dieser Playlist.")
     token = secrets.token_urlsafe(18)
-    days = max(1, min(int(payload.days or 3), 7))
+    # In commercial SaaS mode, cap anonymous share links to 24h (URG Art. 19 private circle hardening)
+    public_signup = (os.getenv("ALLOW_PUBLIC_SIGNUP", "true") or "true").strip().lower() not in ("0", "false", "no")
+    allow_extended = (os.getenv("ALLOW_EXTENDED_SHARE_LINKS", "false") or "false").strip().lower() in ("1", "true", "yes")
+    max_days = 1 if (public_signup and not allow_extended) else 7
+    days = max(1, min(int(payload.days or 1), max_days))
     expires_at = datetime.now(timezone.utc) + timedelta(days=days)
     link = ShareLink(
         family_id=fid,
@@ -216,6 +220,13 @@ def stream_public_shared_track(
     target = next((t for t in tracks if t.id == track_id), None)
     if not target:
         raise HTTPException(status_code=403, detail="Titel ist nicht Teil dieses Hörlinks.")
+    if target.file_path and target.file_path.startswith("s3://"):
+        from fastapi.responses import RedirectResponse
+        from app.services.storage_service import storage_backend
+        presigned = storage_backend.get_presigned_stream_url(target.file_path, expires_in=900)
+        if not presigned:
+            raise HTTPException(status_code=404, detail="Audiodatei nicht im Object Storage gefunden.")
+        return RedirectResponse(url=presigned, status_code=307)
     resolved = resolve_track_file_path(target.file_path)
     if not resolved or not resolved.exists():
         raise HTTPException(status_code=404, detail="Audiodatei nicht gefunden.")

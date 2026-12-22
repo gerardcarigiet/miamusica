@@ -34,7 +34,7 @@ def test_alembic_upgrade_and_downgrade_fresh_sqlite(tmp_path):
 
         with engine.connect() as conn:
             ctx = MigrationContext.configure(conn)
-            assert ctx.get_current_revision() == "0001_initial_baseline"
+            assert ctx.get_current_revision() == "0002_add_stripe_webhook_event"
 
             # Verify performance indexes were created
             idx_names = {
@@ -72,6 +72,6 @@ def test_alembic_stamp_existing_database(tmp_path):
         assert inspect(engine).has_table("alembic_version")
         with engine.connect() as conn:
             ctx = MigrationContext.configure(conn)
-            assert ctx.get_current_revision() == "0001_initial_baseline"
+            assert ctx.get_current_revision() == "0002_add_stripe_webhook_event"
     finally:
         engine.dispose()

@@ -532,8 +532,19 @@ def stream_audio(id: str = Query(...), u: Optional[str] = None, p: Optional[str]
     except Exception:
         track = None
 
-    file_path = resolve_file_path(track.file_path) if track else None
-    if not track or not file_path or not os.path.exists(file_path):
+    if not track:
+        raise HTTPException(status_code=404, detail="Audio file not found")
+
+    if track.file_path and track.file_path.startswith("s3://"):
+        from fastapi.responses import RedirectResponse
+        from app.services.storage_service import storage_backend
+        presigned = storage_backend.get_presigned_stream_url(track.file_path, expires_in=3600)
+        if not presigned:
+            raise HTTPException(status_code=404, detail="Audio file not found in object storage")
+        return RedirectResponse(url=presigned, status_code=307)
+
+    file_path = resolve_file_path(track.file_path)
+    if not file_path or not os.path.exists(file_path):
         raise HTTPException(status_code=404, detail="Audio file not found")
 
     ext = (track.file_format or "mp3").lower()
@@ -553,8 +564,19 @@ def download_audio(id: str = Query(...), u: Optional[str] = None, p: Optional[st
     except Exception:
         track = None
 
-    file_path = resolve_file_path(track.file_path) if track else None
-    if not track or not file_path or not os.path.exists(file_path):
+    if not track:
+        raise HTTPException(status_code=404, detail="Audio file not found")
+
+    if track.file_path and track.file_path.startswith("s3://"):
+        from fastapi.responses import RedirectResponse
+        from app.services.storage_service import storage_backend
+        presigned = storage_backend.get_presigned_stream_url(track.file_path, expires_in=3600)
+        if not presigned:
+            raise HTTPException(status_code=404, detail="Audio file not found in object storage")
+        return RedirectResponse(url=presigned, status_code=307)
+
+    file_path = resolve_file_path(track.file_path)
+    if not file_path or not os.path.exists(file_path):
         raise HTTPException(status_code=404, detail="Audio file not found")
 
     ext = (track.file_format or "mp3").lower()

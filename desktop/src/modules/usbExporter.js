@@ -98,7 +98,8 @@ async function exportTracksToUsb({
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const buf = Buffer.from(await res.arrayBuffer());
-      const srcExt = (tr.file_format || 'm4a').toLowerCase().replace(/^\./, '');
+      const rawExt = String(tr.file_format || 'm4a').toLowerCase().replace(/^\./, '');
+      const srcExt = /^[a-z0-9]{2,5}$/.test(rawExt) ? rawExt : 'm4a';
       const tmpSrc = path.join(tmpDir, `src_${i}.${srcExt}`);
       fs.writeFileSync(tmpSrc, buf);
 

@@ -1272,9 +1272,19 @@ ipcMain.handle('lan-cast', async (e, payload) => {
   return lanCast.castUrlToSpeaker(payload || {});
 });
 
+const approvedUsbExportDirs = new Set();
+
 ipcMain.handle('usb-list-drives', async (e) => {
   if (!isTrustedIpcSender(e)) return [];
-  return usbExporter.listRemovableDrives();
+  const drives = usbExporter.listRemovableDrives();
+  if (Array.isArray(drives)) {
+    for (const d of drives) {
+      if (d && typeof d.path === 'string' && d.path.trim()) {
+        approvedUsbExportDirs.add(path.resolve(d.path));
+      }
+    }
+  }
+  return drives;
 });
 
 ipcMain.handle('usb-select-folder', async (e) => {
@@ -1284,18 +1294,24 @@ ipcMain.handle('usb-select-folder', async (e) => {
     title: 'USB-Stick oder Zielordner für Auto-MP3 Export wählen',
   });
   if (!res.canceled && res.filePaths[0]) {
-    return { ok: true, path: res.filePaths[0] };
+    const resolved = path.resolve(res.filePaths[0]);
+    approvedUsbExportDirs.add(resolved);
+    return { ok: true, path: resolved };
   }
   return { ok: false };
 });
 
 ipcMain.handle('usb-export', async (e, payload) => {
   if (!isTrustedIpcSender(e)) return { ok: false, error: 'Unautorisiert' };
+  const rawTarget = typeof payload?.targetDir === 'string' ? payload.targetDir.trim() : '';
+  if (!rawTarget || !approvedUsbExportDirs.has(path.resolve(rawTarget))) {
+    return { ok: false, error: 'Bitte wähle zuerst einen Zielordner über den Dialog aus.' };
+  }
   const cfg = loadConfig();
   if (!cfg.serverUrl) return { ok: false, error: 'Kein Server verbunden.' };
   const cookieHeader = await getSessionCookieHeader(cfg.serverUrl);
   return usbExporter.exportTracksToUsb({
-    targetDir: payload?.targetDir,
+    targetDir: path.resolve(rawTarget),
     folderName: payload?.folderName || 'MiaMusica',
     tracks: payload?.tracks || [],
     serverUrl: cfg.serverUrl,

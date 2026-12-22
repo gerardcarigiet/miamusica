@@ -3,16 +3,21 @@
   "appName": "MiaMusica",
   "webDir": "www",
   "server": {
-    "allowNavigation": ["*"],
-    "cleartext": true
+    "allowNavigation": [
+      "app.miamusica.io",
+      "*.miamusica.io",
+      "localhost",
+      "127.0.0.1"
+    ],
+    "cleartext": false
   },
   "ios": {
     "contentInset": "automatic",
     "allowsLinkPreview": false,
-    "backgroundColor": "#090412"
+    "backgroundColor": "#0B0B0C"
   },
   "android": {
-    "backgroundColor": "#090412",
-    "allowMixedContent": true
+    "backgroundColor": "#0B0B0C",
+    "allowMixedContent": false
   }
 }

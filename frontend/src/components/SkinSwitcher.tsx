@@ -105,10 +105,10 @@ export const SKINS: SkinOption[] = [
   },
   {
     id: 'wurlitzer',
-    label: 'Wurlitzer 1956 Jukebox',
-    short: 'Wurlitz',
+    label: '1956 Chrome Jukebox',
+    short: 'Jukebox',
     emoji: '🎰',
-    tagline: 'Echte Jukebox mit Chrom-Münzschlitz & Handy-Münzeinwurf',
+    tagline: 'Klassische 50er-Chrom-Jukebox mit Münzschlitz & Vinyl-Wechsler',
     dot: '#f59e0b',
     previewBg: 'linear-gradient(135deg, #451a03, #1c0805)',
     previewBorder: '#f59e0b',

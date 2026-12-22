@@ -89,9 +89,31 @@ async function discoverLanSpeakers(timeoutMs = 2500) {
   });
 }
 
+function isPrivateLanControlUrl(rawUrl) {
+  try {
+    const parsed = new URL(String(rawUrl || ''));
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    const host = (parsed.hostname || '').trim();
+    const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+    if (!m) return false;
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    return (
+      a === 10 ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 169 && b === 254)
+    );
+  } catch {
+    return false;
+  }
+}
+
 async function castUrlToSpeaker({ controlUrl, streamUrl, title = 'MiaMusica', artist = '' }) {
   if (!controlUrl || !streamUrl) {
     return { ok: false, error: 'Lautsprecher oder Stream-URL fehlt.' };
+  }
+  if (!isPrivateLanControlUrl(controlUrl)) {
+    return { ok: false, error: 'Ungültige Lautsprecher-Adresse (nur lokales LAN erlaubt).' };
   }
   const didl = `<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/"><item id="0" parentID="-1" restricted="1"><dc:title>${escapeXml(title)}</dc:title><upnp:artist>${escapeXml(artist)}</upnp:artist><upnp:class>object.item.audioItem.musicTrack</upnp:class><res protocolInfo="http-get:*:audio/mpeg:*">${escapeXml(streamUrl)}</res></item></DIDL-Lite>`;
 

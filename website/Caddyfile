@@ -38,8 +38,13 @@
         respond `(function(){var id="{$UMAMI_WEBSITE_ID:}";if(!id)return;var s=document.createElement("script");s.defer=true;s.src="/stats/script.js";s.setAttribute("data-website-id",id);s.setAttribute("data-host-url","/stats");s.setAttribute("data-do-not-track","true");document.head.appendChild(s);})();` 200
     }
 
+    @festtage {
+        path /festtage /festtage/
+    }
+    rewrite @festtage /festtage.html
+
     @static {
-        path *.png *.jpg *.jpeg *.webp *.svg *.ico *.css *.js
+        path *.png *.jpg *.jpeg *.webp *.svg *.ico *.css *.js *.mp3
         not path /stats/*
     }
     header @static Cache-Control "public, max-age=604800, immutable"

@@ -1,0 +1,54 @@
+[
+  {
+    "id": "christmas",
+    "file": "/demo/christmas.mp3",
+    "title": "Deck the Halls",
+    "artist": "United States Air Force Band",
+    "category": "Christmas · Concert Band",
+    "tags": ["Christmas", "Concert Band", "Public Domain"],
+    "license": "Public Domain Mark 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "sourceUrl": "https://archive.org/details/DeckTheHalls_163",
+    "attribution": "Deck the Halls — United States Air Force Band (Public Domain Mark 1.0, Quelle: Internet Archive)",
+    "defaultSkin": "wurlitzer"
+  },
+  {
+    "id": "swing",
+    "file": "/demo/swing.mp3",
+    "title": "Hillbilly Swing",
+    "artist": "FreePD.com (CC0-Archiv)",
+    "category": "50s Jukebox · Swing",
+    "tags": ["50s Jukebox", "Swing", "CC0 1.0"],
+    "license": "CC0 1.0 Universal",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceUrl": "https://archive.org/details/abook-music-freepd-cc0",
+    "attribution": "Hillbilly Swing — FreePD.com (CC0 1.0 Universal, Quelle: Internet Archive)",
+    "defaultSkin": "wurlitzer"
+  },
+  {
+    "id": "silvester",
+    "file": "/demo/silvester.mp3",
+    "title": "Funkorama",
+    "artist": "Kevin MacLeod (incompetech.com)",
+    "category": "Silvester · Studio Funk",
+    "tags": ["Silvester", "Studio Funk", "CC BY 4.0"],
+    "license": "CC BY 4.0 (Royalty-Free / Archive.org CC0)",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "sourceUrl": "https://archive.org/details/KevinMacLeod",
+    "attribution": "\"Funkorama\" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License (http://creativecommons.org/licenses/by/4.0/)",
+    "defaultSkin": "neon"
+  },
+  {
+    "id": "studio",
+    "file": "/demo/studio.mp3",
+    "title": "J.S. Bach: Goldberg-Variationen, BWV 988 – Aria",
+    "artist": "Kimiko Ishizaka",
+    "category": "Hi-Fi Studio · Piano",
+    "tags": ["Hi-Fi Studio", "Piano", "CC0 1.0"],
+    "license": "CC0 1.0 Universal",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceUrl": "https://archive.org/details/OpenGoldbergVariations",
+    "attribution": "J.S. Bach: Goldberg-Variationen, BWV 988 – Aria — Kimiko Ishizaka (CC0 1.0 Universal, Open Goldberg Variations / Internet Archive)",
+    "defaultSkin": "hifi"
+  }
+]

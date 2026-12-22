@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiaMusica Festtags-Jukebox — Frohe Weihnachten &amp; es guets Neus!</title>
+  <meta
+    name="description"
+    content="Hör direkt in die MiaMusica 50s-Festtags-Jukebox rein (CC0 &amp; Public Domain), rechne aus was dich Musik-Abos kosten und hol deine eigene CD-, Vinyl- &amp; MP3-Sammlung zurück."
+  />
+  <link rel="icon" type="image/png" href="/icon.png" />
+  <link rel="canonical" href="https://miamusica.io/festtage" />
+  <script defer src="/stats/loader.js"></script>
+  <meta property="og:title" content="MiaMusica Festtags-Jukebox — Frohe Weihnachten &amp; es guets Neus!" />
+  <meta
+    property="og:description"
+    content="50s-Jukebox sofort im Browser anhören + Abo-Freiheits-Rechner: Wie viel gibst du für Musik-Abos aus, ohne einen einzigen Song zu besitzen?"
+  />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://miamusica.io/festtage" />
+  <meta property="og:image" content="https://miamusica.io/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="MiaMusica Festtags-Jukebox — Frohe Weihnachten &amp; es guets Neus!" />
+  <meta
+    name="twitter:description"
+    content="50s-Jukebox direkt anhören (Public Domain &amp; CC0) + Abo-Freiheits-Rechner + Aufruf für junge Musiker ohne SUISA."
+  />
+  <meta name="twitter:image" content="https://miamusica.io/og-card.png" />
+  <style>
+    :root {
+      --bg: #090512;
+      --bg-card: rgba(24, 14, 36, 0.84);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #f59e0b;
+      --gold-soft: #fde68a;
+      --cyan: #22d3ee;
+      --pink: #ec4899;
+      --emerald: #10b981;
+      --radius: 20px;
+      --max-w: 1040px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 75% 45% at 15% 0%, rgba(245, 158, 11, 0.2), transparent 65%),
+        radial-gradient(ellipse 65% 40% at 88% 8%, rgba(236, 72, 153, 0.16), transparent 60%),
+        radial-gradient(ellipse 55% 35% at 50% 100%, rgba(34, 211, 238, 0.12), transparent 70%),
+        var(--bg);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(9, 5, 18, 0.8);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 14px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.12rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand img {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
+    }
+
+    .brand .accent {
+      background: linear-gradient(90deg, var(--gold-soft), var(--gold), var(--pink));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .btn:active { transform: translateY(1px); }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b 55%, #ec4899);
+      color: #0b0612;
+      box-shadow: 0 8px 28px rgba(245, 158, 11, 0.32);
+    }
+
+    .btn-gold:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 34px rgba(245, 158, 11, 0.45);
+    }
+
+    .btn-wa {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #04150e;
+      box-shadow: 0 8px 26px rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-wa:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 32px rgba(16, 185, 129, 0.42);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-sm {
+      padding: 7px 13px;
+      font-size: 0.82rem;
+      border-radius: 10px;
+    }
+
+    main { padding: 40px 0 64px; }
+
+    .hero {
+      text-align: center;
+      max-width: 780px;
+      margin: 0 auto 34px;
+    }
+
+    .festive-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      color: var(--gold-soft);
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4.4vw, 3.2rem);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      font-weight: 850;
+      margin-bottom: 14px;
+    }
+
+    h1 .gradient {
+      background: linear-gradient(95deg, #fffbeb 8%, #fbbf24 45%, #f472b6 92%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-sub {
+      color: #cbd5e1;
+      font-size: 1.02rem;
+      max-width: 650px;
+      margin: 0 auto;
+    }
+
+    /* Jukebox Card */
+    .jukebox-card {
+      max-width: 780px;
+      margin: 0 auto 28px;
+      border-radius: 26px;
+      padding: 24px;
+      background: linear-gradient(160deg, rgba(48, 23, 10, 0.96), rgba(18, 9, 6, 0.98));
+      border: 1px solid rgba(245, 158, 11, 0.58);
+      box-shadow: 0 26px 75px rgba(0, 0, 0, 0.72), 0 0 54px rgba(245, 158, 11, 0.2);
+      transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .jukebox-card[data-skin="hifi"] {
+      background: linear-gradient(160deg, rgba(22, 13, 42, 0.96), rgba(10, 6, 20, 0.98));
+      border-color: rgba(34, 211, 238, 0.45);
+      box-shadow: 0 26px 75px rgba(0, 0, 0, 0.7), 0 0 46px rgba(34, 211, 238, 0.16);
+    }
+
+    .jukebox-card[data-skin="neon"] {
+      background: linear-gradient(160deg, rgba(35, 9, 44, 0.96), rgba(11, 5, 24, 0.98));
+      border-color: rgba(236, 72, 153, 0.55);
+      box-shadow: 0 26px 75px rgba(0, 0, 0, 0.7), 0 0 48px rgba(236, 72, 153, 0.22);
+    }
+
+    .jb-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .jb-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.13em;
+      font-weight: 800;
+      color: #fbbf24;
+    }
+
+    .jukebox-card[data-skin="hifi"] .jb-label { color: var(--cyan); }
+    .jukebox-card[data-skin="neon"] .jb-label { color: #f472b6; }
+
+    .skin-pills {
+      display: flex;
+      gap: 6px;
+    }
+
+    .skin-pill {
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .skin-pill.active,
+    .skin-pill:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.36);
+    }
+
+    .track-selector {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .track-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .track-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    .track-btn.active {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: #fff;
+    }
+
+    .jukebox-card[data-skin="hifi"] .track-btn.active {
+      background: rgba(34, 211, 238, 0.18);
+      border-color: rgba(34, 211, 238, 0.58);
+    }
+
+    .jukebox-card[data-skin="neon"] .track-btn.active {
+      background: rgba(236, 72, 153, 0.2);
+      border-color: rgba(236, 72, 153, 0.6);
+    }
+
+    .track-btn strong { font-size: 0.84rem; }
+    .track-btn span { font-size: 0.72rem; color: var(--muted); }
+
+    .deck {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 16px;
+    }
+
+    .vinyl-wrap {
+      width: 110px;
+      height: 110px;
+      flex-shrink: 0;
+    }
+
+    .vinyl {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: radial-gradient(circle at center, #140802 0 11%, #f59e0b 11.5% 28%, #1c1917 29% 31%, #0c0a09 31.5% 100%);
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08), 0 8px 24px rgba(0, 0, 0, 0.6);
+      position: relative;
+      animation: spin 5.5s linear infinite;
+    }
+
+    .vinyl::after {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      background: repeating-radial-gradient(circle at center, transparent 0 3px, rgba(255, 255, 255, 0.045) 3px 4px);
+    }
+
+    .jukebox-card.paused .vinyl { animation-play-state: paused; }
+
+    .jukebox-card[data-skin="hifi"] .vinyl {
+      background: radial-gradient(circle at center, #0a0512 0 11%, #22d3ee 11.5% 28%, #111827 29% 31%, #090d16 31.5% 100%);
+    }
+
+    .jukebox-card[data-skin="neon"] .vinyl {
+      background: radial-gradient(circle at center, #0a0512 0 11%, #ec4899 11.5% 28%, #111827 29% 31%, #090d16 31.5% 100%);
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .track-info { flex: 1; min-width: 0; }
+
+    .track-title {
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: #fff;
+      margin-bottom: 2px;
+    }
+
+    .track-artist {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+
+    .track-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      font-size: 0.72rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+    }
+
+    .waveform {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 50px;
+      margin-bottom: 8px;
+      padding: 4px 2px;
+      cursor: pointer;
+    }
+
+    .bar {
+      flex: 1;
+      border-radius: 3px;
+      min-height: 6px;
+      background: linear-gradient(180deg, #fde68a, #f59e0b 65%, #b45309);
+      transition: height 0.12s ease;
+    }
+
+    .jukebox-card[data-skin="hifi"] .bar {
+      background: linear-gradient(180deg, var(--cyan), rgba(236, 72, 153, 0.85));
+    }
+
+    .jukebox-card[data-skin="neon"] .bar {
+      background: linear-gradient(180deg, #f472b6, #a855f7 65%, #22d3ee);
+    }
+
+    .bar.dim { opacity: 0.25; }
+
+    .deck-time {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .deck-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .controls { display: flex; align-items: center; gap: 8px; }
+
+    .ctrl-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ctrl-btn:hover { background: rgba(255, 255, 255, 0.18); }
+
+    .ctrl-btn.play {
+      width: 46px;
+      height: 46px;
+      background: #f59e0b;
+      color: #090512;
+      border-color: transparent;
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+
+    .jukebox-card[data-skin="hifi"] .ctrl-btn.play { background: var(--cyan); }
+    .jukebox-card[data-skin="neon"] .ctrl-btn.play { background: var(--pink); color: #fff; }
+
+    .vu-meters {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+      max-width: 220px;
+    }
+
+    .vu-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+
+    .vu-track {
+      flex: 1;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+    }
+
+    .vu-fill {
+      height: 100%;
+      width: 6%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--emerald), var(--gold) 75%, #ef4444);
+      transition: width 0.09s ease;
+    }
+
+    .active-credit {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .active-credit a {
+      color: var(--gold-soft);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    /* Sections Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .panel-kicker {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-weight: 800;
+      color: var(--gold-soft);
+      margin-bottom: 6px;
+    }
+
+    .panel h2 {
+      font-size: 1.38rem;
+      line-height: 1.2;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .panel p {
+      font-size: 0.92rem;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+    }
+
+    /* Abo-Freiheits-Rechner */
+    .calc-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+
+    .preset-btn:hover,
+    .preset-btn.active {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fff;
+    }
+
+    .calc-row {
+      margin-bottom: 14px;
+    }
+
+    .calc-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #e2e8f0;
+    }
+
+    .calc-row input[type="range"] {
+      width: 100%;
+      accent-color: #f59e0b;
+      cursor: pointer;
+    }
+
+    .calc-result {
+      padding: 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(236, 72, 153, 0.12));
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      margin-bottom: 14px;
+    }
+
+    .calc-big {
+      font-size: 1.95rem;
+      font-weight: 900;
+      color: #fde68a;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .calc-note {
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      margin-top: 6px;
+    }
+
+    .calc-preview {
+      font-size: 0.78rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #cbd5e1;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+
+    /* Licenses Box */
+    .licenses-box {
+      background: var(--bg-card);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .license-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .license-item {
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+
+    .license-item strong {
+      display: block;
+      color: #fff;
+      font-size: 0.88rem;
+      margin-bottom: 2px;
+    }
+
+    .license-item .lic-meta {
+      color: var(--muted);
+      font-size: 0.76rem;
+      margin-bottom: 6px;
+    }
+
+    .license-item .lic-attr {
+      font-size: 0.74rem;
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 6px 8px;
+      border-radius: 8px;
+      margin: 6px 0;
+    }
+
+    .license-item a {
+      color: var(--cyan);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      word-break: break-word;
+    }
+
+    .licenses-footer {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .licenses-footer a {
+      color: var(--cyan);
+      text-decoration: underline;
+      font-weight: 700;
+    }
+
+    /* Young Musicians Callout */
+    .musician-box {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(20, 13, 36, 0.92) 55%, rgba(245, 158, 11, 0.14));
+      border: 1px solid rgba(16, 185, 129, 0.42);
+      border-radius: var(--radius);
+      padding: 26px;
+      margin-bottom: 24px;
+    }
+
+    .musician-box h2 {
+      font-size: 1.4rem;
+      font-weight: 850;
+      margin-bottom: 10px;
+    }
+
+    .musician-box p {
+      font-size: 0.95rem;
+      color: #e2e8f0;
+      max-width: 760px;
+      margin-bottom: 16px;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 40px;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .footer-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .footer-links a:hover { color: #fff; }
+
+    @media (max-width: 800px) {
+      .grid-2,
+      .license-grid,
+      .track-selector {
+        grid-template-columns: 1fr;
+      }
+
+      .deck {
+        flex-direction: column;
+        text-align: center;
+      }
+
+      .track-tags { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="/" class="brand">
+        <img src="/icon.png" alt="MiaMusica Logo" />
+        <span>Mia<span class="accent">Musica</span></span>
+      </a>
+      <div class="nav-actions">
+        <a href="/" class="btn btn-secondary btn-sm">Zur Startseite</a>
+        <a href="https://app.miamusica.io/signup" target="_blank" rel="noopener noreferrer" class="btn btn-gold btn-sm">
+          🚀 30 Tage gratis testen
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Weihnachts- & Silvester-Gruss-Header -->
+    <section class="hero">
+      <div class="festive-badge">🎄 Weihnachten &amp; Silvester · Gruss aus Graubünden</div>
+      <h1><span class="gradient">Frohe Festtage &amp; es guets Neus — mit deiner eigenen Musik.</span></h1>
+      <p class="hero-sub">
+        Wirf eine virtuelle Münze in unsere 50s-Festtags-Jukebox, hör direkt vier handverlesene
+        Public-Domain- &amp; CC0-Klassiker und entdecke, wie deine eigene CD-, Vinyl- &amp; MP3-Sammlung
+        ohne Abo-Zwang wieder lebendig wird.
+      </p>
+    </section>
+
+    <!-- Sofort hörbare 50s-Jukebox -->
+    <section class="jukebox-card paused" id="festJukebox" data-skin="wurlitzer" aria-label="MiaMusica Festtags-Jukebox">
+      <div class="jb-top">
+        <span class="jb-label" id="jbSkinLabel">50s Jukebox · Festtags-Edition</span>
+        <div class="skin-pills" role="tablist" aria-label="Jukebox-Skin wählen">
+          <button type="button" class="skin-pill active" data-skin-btn="wurlitzer">50s Jukebox</button>
+          <button type="button" class="skin-pill" data-skin-btn="hifi">Studio</button>
+          <button type="button" class="skin-pill" data-skin-btn="neon">Neon</button>
+        </div>
+      </div>
+
+      <div class="track-selector" role="group" aria-label="Titel wählen">
+        <button type="button" class="track-btn active" data-track-btn="0">
+          <strong>🎄 1. Deck the Halls</strong>
+          <span>United States Air Force Band · Public Domain</span>
+        </button>
+        <button type="button" class="track-btn" data-track-btn="1">
+          <strong>🎷 2. Hillbilly Swing</strong>
+          <span>FreePD.com · 50s Jukebox · CC0 1.0</span>
+        </button>
+        <button type="button" class="track-btn" data-track-btn="2">
+          <strong>🪩 3. Funkorama</strong>
+          <span>Kevin MacLeod · Silvester Funk · CC BY 4.0</span>
+        </button>
+        <button type="button" class="track-btn" data-track-btn="3">
+          <strong>🎹 4. Bach: Goldberg-Variationen – Aria</strong>
+          <span>Kimiko Ishizaka · Hi-Fi Piano · CC0 1.0</span>
+        </button>
+      </div>
+
+      <div class="deck">
+        <div class="vinyl-wrap" aria-hidden="true">
+          <div class="vinyl"></div>
+        </div>
+        <div class="track-info">
+          <div class="track-title" id="jbTitle">Deck the Halls</div>
+          <div class="track-artist" id="jbArtist">United States Air Force Band</div>
+          <div class="track-tags" id="jbTags">
+            <span class="tag">Christmas · Concert Band</span>
+            <span class="tag">Public Domain Mark 1.0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="waveform" id="jbWaveform" role="slider" tabindex="0" aria-label="Wiedergabeposition" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+      <div class="deck-time">
+        <span id="jbCurrent">0:00</span>
+        <span id="jbHint">▶ Auf Play oder einen Song tippen — läuft direkt im Browser</span>
+        <span id="jbDuration">--:--</span>
+      </div>
+
+      <audio id="jbAudio" preload="none"></audio>
+
+      <div class="deck-footer">
+        <div class="controls">
+          <button type="button" class="ctrl-btn" id="jbPrev" title="Vorheriger Titel" aria-label="Vorheriger Titel">⏮</button>
+          <button type="button" class="ctrl-btn play" id="jbPlay" title="Play / Pause" aria-label="Play oder Pause">▶</button>
+          <button type="button" class="ctrl-btn" id="jbNext" title="Nächster Titel" aria-label="Nächster Titel">⏭</button>
+        </div>
+        <div class="vu-meters" aria-hidden="true">
+          <div class="vu-row">
+            <span>L</span>
+            <div class="vu-track"><div class="vu-fill" id="jbVuL"></div></div>
+          </div>
+          <div class="vu-row">
+            <span>R</span>
+            <div class="vu-track"><div class="vu-fill" id="jbVuR"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="active-credit" aria-live="polite">
+        <span><strong>Aktive Quelle:</strong> <span id="jbAttribution">Deck the Halls — United States Air Force Band · Public Domain Mark 1.0</span></span>
+        <span>
+          <a id="jbSourceLink" href="https://archive.org/details/DeckTheHalls_163" target="_blank" rel="noopener noreferrer">Quelle öffnen ↗</a>
+          &nbsp;·&nbsp;
+          <a href="#quellen">Alle 4 Quellen &amp; Lizenzen</a>
+        </span>
+      </div>
+    </section>
+
+    <!-- Abo-Freiheits-Rechner + CD-Regal-im-Keller Share -->
+    <div class="grid-2">
+      <section class="panel" aria-labelledby="calc-heading">
+        <div class="panel-kicker">Interaktiver Rechner</div>
+        <h2 id="calc-heading">💸 Abo-Freiheits-Rechner</h2>
+        <p>
+          Wie viel Geld fliesst in Streaming-Abos — und wie viele Songs gehören dir danach wirklich?
+        </p>
+
+        <div class="calc-presets" role="group" aria-label="Typische Abo-Preise">
+          <button type="button" class="preset-btn" data-preset="13.95">Einzeln CHF 13.95</button>
+          <button type="button" class="preset-btn active" data-preset="18.95">Duo CHF 18.95</button>
+          <button type="button" class="preset-btn" data-preset="22.95">Family CHF 22.95</button>
+        </div>
+
+        <div class="calc-row">
+          <label for="calcYears">
+            <span>Zeitraum</span>
+            <span id="calcYearsVal">5 Jahre</span>
+          </label>
+          <input id="calcYears" type="range" min="1" max="20" step="1" value="5" />
+        </div>
+
+        <div class="calc-row">
+          <label for="calcPrice">
+            <span>Monatlicher Abo-Preis</span>
+            <span id="calcPriceVal">CHF 18.95 / Mt.</span>
+          </label>
+          <input id="calcPrice" type="range" min="5" max="35" step="0.05" value="18.95" />
+        </div>
+
+        <div class="calc-result">
+          <div class="calc-big" id="calcTotal">CHF 1’137.–</div>
+          <div class="calc-note" id="calcCompare">
+            Bezahlt für Miete — und bei Kündigung bleiben <strong>0 eigene Songs</strong>.
+            Mit MiaMusica Self-Hosting: <strong>CHF 0.–</strong> (oder Family Cloud: CHF 345.– für 5 Jahre).
+          </div>
+        </div>
+
+        <div class="calc-preview" id="calcSharePreview"></div>
+
+        <button type="button" class="btn btn-wa" id="calcShareBtn" style="width:100%;">
+          💬 Ergebnis per WhatsApp / Teilen schicken
+        </button>
+      </section>
+
+      <section class="panel" style="display:flex;flex-direction:column;justify-content:space-between;" aria-labelledby="cd-heading">
+        <div>
+          <div class="panel-kicker">Weitersagen lohnt sich</div>
+          <h2 id="cd-heading">💿 Kennst du jemanden mit einem CD-Regal im Keller?</h2>
+          <p>
+            Fast jede Familie hat Kisten voller Audio-CDs, MP3-CDs oder Schallplatten mit Erinnerungen,
+            die seit Jahren niemand mehr anhört.
+          </p>
+          <p>
+            Mit MiaMusica (Open Source aus Graubünden) werden diese Schätze in Minuten wieder hörbar —
+            im Wohnzimmer als 50s-Jukebox, auf dem Handy und im Auto mit Apple CarPlay &amp; Android Auto.
+            Dauerhaft kostenlos auf dem eigenen PC/NAS oder 30 Tage gratis in der Schweizer Family Cloud.
+          </p>
+        </div>
+
+        <div class="actions-row" style="flex-direction:column;">
+          <button type="button" class="btn btn-wa" id="cdShareBtn" style="width:100%;">
+            💬 CD-Regal-Gruss per WhatsApp teilen
+          </button>
+          <a href="https://app.miamusica.io/signup" target="_blank" rel="noopener noreferrer" class="btn btn-gold" style="width:100%;">
+            🚀 Eigene Sammlung 30 Tage kostenlos testen
+          </a>
+          <a href="/#starten" class="btn btn-secondary" style="width:100%;">
+            🏠 Kostenlos als Desktop-App / Self-Hosting ansehen
+          </a>
+        </div>
+      </section>
+    </div>
+
+    <!-- Jungmusiker-Aufruf -->
+    <section class="musician-box" aria-labelledby="musician-heading">
+      <div class="panel-kicker" style="color:#6ee7b7;">Förderung aus Graubünden · 100 % Rechte bei dir</div>
+      <h2 id="musician-heading">🎸 Machst du eigene Musik ohne SUISA?</h2>
+      <p>
+        <strong>Machst du eigene Musik ohne SUISA?</strong> Schick uns deinen Song an
+        <a href="mailto:allegra@miamusica.io?subject=Eigener%20Song%20f%C3%BCr%20die%20MiaMusica%20Jukebox" style="color:#6ee7b7;text-decoration:underline;font-weight:700;">allegra@miamusica.io</a>
+        — die besten laufen hier in der Jukebox &amp; kommen in die Auswahl für den gratis Studiotag in Graubünden.
+        Alle Rechte bleiben zu 100&nbsp;% bei den Musikerinnen und Musikern.
+      </p>
+      <div class="actions-row">
+        <a
+          href="mailto:allegra@miamusica.io?subject=Eigener%20Song%20f%C3%BCr%20die%20MiaMusica%20Jukebox&amp;body=Allegra%20MiaMusica-Team%2C%0A%0Ahier%20ist%20mein%20eigener%20SUISA-freier%20Song%20f%C3%BCr%20die%20Jukebox%20und%20den%20Studiotag%20in%20Graub%C3%BCnden%3A%0A%0AK%C3%BCnstler%2FBand%3A%20%0ASongtitel%3A%20%0ALink%20oder%20Anhang%3A%20%0A"
+          class="btn btn-gold"
+        >
+          ✉️ Song an allegra@miamusica.io senden
+        </a>
+        <a href="/#unterstuetzen" class="btn btn-secondary">
+          🪙 Mehr zum 70/30 Studiozeit-Topf
+        </a>
+      </div>
+    </section>
+
+    <!-- Klare, sichtbare Quellen- & Lizenzbox für alle 4 Stücke -->
+    <section class="licenses-box" id="quellen" aria-labelledby="licenses-heading">
+      <div class="panel-kicker" style="color:var(--cyan);">Transparenz &amp; Rechtssicherheit</div>
+      <h2 id="licenses-heading">📜 Quellen- &amp; Lizenzangaben der 4 Jukebox-Titel</h2>
+      <p style="font-size:0.88rem;color:#cbd5e1;margin-top:4px;">
+        Alle vier hörbaren Stücke dieser Seite sind verifizierte Public-Domain-, CC0- bzw. Creative-Commons-Aufnahmen
+        aus dem Internet Archive und werden direkt über <code>miamusica.io/demo/</code> ohne Drittanbieter-Tracking ausgeliefert.
+      </p>
+
+      <div class="license-grid">
+        <article class="license-item">
+          <strong>1. Deck the Halls</strong>
+          <div class="lic-meta">United States Air Force Band · Christmas · Concert Band</div>
+          <div>Lizenz: <a href="https://creativecommons.org/publicdomain/mark/1.0/" target="_blank" rel="noopener noreferrer">Public Domain Mark 1.0</a></div>
+          <div>Quelle: <a href="https://archive.org/details/DeckTheHalls_163" target="_blank" rel="noopener noreferrer">https://archive.org/details/DeckTheHalls_163</a></div>
+        </article>
+
+        <article class="license-item">
+          <strong>2. Hillbilly Swing</strong>
+          <div class="lic-meta">FreePD.com (CC0-Archiv) · 50s Jukebox · Swing</div>
+          <div>Lizenz: <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0 Universal</a></div>
+          <div>Quelle: <a href="https://archive.org/details/abook-music-freepd-cc0" target="_blank" rel="noopener noreferrer">https://archive.org/details/abook-music-freepd-cc0</a></div>
+        </article>
+
+        <article class="license-item">
+          <strong>3. Funkorama</strong>
+          <div class="lic-meta">Kevin MacLeod (incompetech.com) · Silvester · Studio Funk</div>
+          <div>Lizenz: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 (Royalty-Free / Archive.org CC0)</a></div>
+          <div class="lic-attr">
+            "Funkorama" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License (http://creativecommons.org/licenses/by/4.0/)
+          </div>
+          <div>Quelle: <a href="https://archive.org/details/KevinMacLeod" target="_blank" rel="noopener noreferrer">https://archive.org/details/KevinMacLeod</a></div>
+        </article>
+
+        <article class="license-item">
+          <strong>4. J.S. Bach: Goldberg-Variationen, BWV 988 – Aria</strong>
+          <div class="lic-meta">Kimiko Ishizaka · Hi-Fi Studio · Piano</div>
+          <div>Lizenz: <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0 Universal</a></div>
+          <div>Quelle: <a href="https://archive.org/details/OpenGoldbergVariations" target="_blank" rel="noopener noreferrer">https://archive.org/details/OpenGoldbergVariations</a></div>
+        </article>
+      </div>
+
+      <div class="licenses-footer">
+        <span>Vollständige Text-Dokumentation inkl. Dateinamen &amp; Lizenzlinks:</span>
+        <span style="display:inline-flex;gap:14px;flex-wrap:wrap;">
+          <a href="/demo/LICENSES.txt" target="_blank" rel="noopener noreferrer">/demo/LICENSES.txt ↗</a>
+          <a href="/demo/tracks.json" target="_blank" rel="noopener noreferrer">/demo/tracks.json ↗</a>
+        </span>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-row">
+      <div>
+        <strong>MiaMusica</strong> · Aus Graubünden · Open Source (AGPL-3.0)
+      </div>
+      <div class="footer-links">
+        <a href="/">Startseite</a>
+        <a href="/demo/LICENSES.txt">Lizenzen</a>
+        <a href="/impressum.html">Impressum</a>
+        <a href="/agb.html">AGB</a>
+        <a href="/datenschutz.html">Datenschutz</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const tracks = [
+        {
+          id: 'christmas',
+          file: '/demo/christmas.mp3',
+          title: 'Deck the Halls',
+          artist: 'United States Air Force Band',
+          tags: ['Christmas · Concert Band', 'Public Domain Mark 1.0'],
+          sourceUrl: 'https://archive.org/details/DeckTheHalls_163',
+          attribution: 'Deck the Halls — United States Air Force Band · Public Domain Mark 1.0',
+        },
+        {
+          id: 'swing',
+          file: '/demo/swing.mp3',
+          title: 'Hillbilly Swing',
+          artist: 'FreePD.com (CC0-Archiv)',
+          tags: ['50s Jukebox · Swing', 'CC0 1.0 Universal'],
+          sourceUrl: 'https://archive.org/details/abook-music-freepd-cc0',
+          attribution: 'Hillbilly Swing — FreePD.com (CC0-Archiv) · CC0 1.0 Universal',
+        },
+        {
+          id: 'silvester',
+          file: '/demo/silvester.mp3',
+          title: 'Funkorama',
+          artist: 'Kevin MacLeod (incompetech.com)',
+          tags: ['Silvester · Studio Funk', 'CC BY 4.0'],
+          sourceUrl: 'https://archive.org/details/KevinMacLeod',
+          attribution: '"Funkorama" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License (http://creativecommons.org/licenses/by/4.0/)',
+        },
+        {
+          id: 'studio',
+          file: '/demo/studio.mp3',
+          title: 'J.S. Bach: Goldberg-Variationen, BWV 988 – Aria',
+          artist: 'Kimiko Ishizaka',
+          tags: ['Hi-Fi Studio · Piano', 'CC0 1.0 Universal'],
+          sourceUrl: 'https://archive.org/details/OpenGoldbergVariations',
+          attribution: 'J.S. Bach: Goldberg-Variationen, BWV 988 – Aria — Kimiko Ishizaka · CC0 1.0 Universal',
+        },
+      ];
+
+      const skinLabels = {
+        wurlitzer: '50s Jukebox · Festtags-Edition',
+        hifi: 'Hi-Fi Studio · Festtags-Edition',
+        neon: 'Neon Silvester · Visualizer Mode',
+      };
+
+      const card = document.getElementById('festJukebox');
+      const skinLabel = document.getElementById('jbSkinLabel');
+      const titleEl = document.getElementById('jbTitle');
+      const artistEl = document.getElementById('jbArtist');
+      const tagsEl = document.getElementById('jbTags');
+      const attrEl = document.getElementById('jbAttribution');
+      const srcLinkEl = document.getElementById('jbSourceLink');
+      const audioEl = document.getElementById('jbAudio');
+      const waveformEl = document.getElementById('jbWaveform');
+      const currentEl = document.getElementById('jbCurrent');
+      const durationEl = document.getElementById('jbDuration');
+      const hintEl = document.getElementById('jbHint');
+      const playBtn = document.getElementById('jbPlay');
+      const prevBtn = document.getElementById('jbPrev');
+      const nextBtn = document.getElementById('jbNext');
+      const vuL = document.getElementById('jbVuL');
+      const vuR = document.getElementById('jbVuR');
+      const trackBtns = document.querySelectorAll('[data-track-btn]');
+
+      let currentTrack = 0;
+      let playing = false;
+      let audioCtx = null;
+      let analyserMix = null;
+      let analyserL = null;
+      let analyserR = null;
+      let freqData = null;
+      let timeDataL = null;
+      let timeDataR = null;
+      let rafId = null;
+
+      const barCount = 44;
+      const bars = [];
+      for (let i = 0; i < barCount; i++) {
+        const b = document.createElement('div');
+        b.className = 'bar dim';
+        b.style.height = (10 + Math.round(Math.abs(Math.sin(i * 0.42)) * 26)) + 'px';
+        waveformEl.appendChild(b);
+        bars.push(b);
+      }
+
+      function fmtTime(sec) {
+        if (!Number.isFinite(sec) || sec < 0) return '--:--';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return m + ':' + (s < 10 ? '0' : '') + s;
+      }
+
+      function initWebAudio() {
+        if (audioCtx || !audioEl) return;
+        const AudioContextCls = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextCls) return;
+        try {
+          audioCtx = new AudioContextCls();
+          const source = audioCtx.createMediaElementSource(audioEl);
+          analyserMix = audioCtx.createAnalyser();
+          analyserMix.fftSize = 128;
+          analyserMix.smoothingTimeConstant = 0.78;
+          freqData = new Uint8Array(analyserMix.frequencyBinCount);
+
+          const splitter = audioCtx.createChannelSplitter(2);
+          analyserL = audioCtx.createAnalyser();
+          analyserR = audioCtx.createAnalyser();
+          analyserL.fftSize = 256;
+          analyserR.fftSize = 256;
+          timeDataL = new Uint8Array(analyserL.fftSize);
+          timeDataR = new Uint8Array(analyserR.fftSize);
+
+          source.connect(analyserMix);
+          source.connect(splitter);
+          splitter.connect(analyserL, 0);
+          splitter.connect(analyserR, 1);
+          analyserMix.connect(audioCtx.destination);
+        } catch {
+          audioCtx = null;
+          analyserMix = null;
+          analyserL = null;
+          analyserR = null;
+        }
+      }
+
+      function rmsPercent(analyser, buf) {
+        analyser.getByteTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const v = (buf[i] - 128) / 128;
+          sum += v * v;
+        }
+        return Math.min(100, Math.max(6, Math.round(Math.sqrt(sum / buf.length) * 280)));
+      }
+
+      function setPlayingUi(isPlaying) {
+        playing = isPlaying;
+        card.classList.toggle('paused', !isPlaying);
+        playBtn.textContent = isPlaying ? '❚❚' : '▶';
+        hintEl.textContent = isPlaying
+          ? '● Läuft direkt im Browser (Same-Origin MP3)'
+          : '▶ Auf Play oder einen Song tippen — läuft direkt im Browser';
+        if (!isPlaying) {
+          vuL.style.width = '6%';
+          vuR.style.width = '6%';
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+        } else if (!rafId) {
+          rafId = requestAnimationFrame(renderVisualizer);
+        }
+      }
+
+      function renderVisualizer() {
+        if (!playing) {
+          rafId = null;
+          return;
+        }
+        const progress = audioEl.duration > 0 ? audioEl.currentTime / audioEl.duration : 0;
+        const activeBars = Math.floor(progress * barCount);
+        waveformEl.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+
+        if (analyserMix && freqData && analyserL && analyserR && timeDataL && timeDataR) {
+          analyserMix.getByteFrequencyData(freqData);
+          const step = Math.max(1, Math.floor(freqData.length / barCount));
+          bars.forEach((b, i) => {
+            const val = freqData[Math.min(freqData.length - 1, i * step)] || 0;
+            b.style.height = Math.min(46, Math.max(7, Math.round(7 + (val / 255) * 39))) + 'px';
+            b.classList.toggle('dim', i > activeBars);
+          });
+          vuL.style.width = rmsPercent(analyserL, timeDataL) + '%';
+          vuR.style.width = rmsPercent(analyserR, timeDataR) + '%';
+        } else {
+          const now = Date.now() * 0.006;
+          bars.forEach((b, i) => {
+            const wave = Math.abs(Math.sin(i * 0.4 + now));
+            b.style.height = Math.min(44, Math.max(8, Math.round(10 + wave * 30))) + 'px';
+            b.classList.toggle('dim', i > activeBars);
+          });
+          vuL.style.width = (26 + Math.round(Math.abs(Math.sin(now * 1.4)) * 56)) + '%';
+          vuR.style.width = (24 + Math.round(Math.abs(Math.cos(now * 1.25)) * 58)) + '%';
+        }
+        rafId = requestAnimationFrame(renderVisualizer);
+      }
+
+      async function startPlayback() {
+        initWebAudio();
+        if (audioCtx && audioCtx.state === 'suspended') {
+          try { await audioCtx.resume(); } catch {}
+        }
+        try {
+          await audioEl.play();
+          setPlayingUi(true);
+        } catch {
+          setPlayingUi(false);
+        }
+      }
+
+      function renderTrack(autoplay) {
+        const t = tracks[currentTrack];
+        titleEl.textContent = t.title;
+        artistEl.textContent = t.artist;
+        tagsEl.textContent = '';
+        t.tags.forEach((label) => {
+          const s = document.createElement('span');
+          s.className = 'tag';
+          s.textContent = label;
+          tagsEl.appendChild(s);
+        });
+        attrEl.textContent = t.attribution;
+        srcLinkEl.href = t.sourceUrl;
+        trackBtns.forEach((b) => {
+          b.classList.toggle('active', Number(b.getAttribute('data-track-btn')) === currentTrack);
+        });
+        if (audioEl.getAttribute('src') !== t.file) {
+          audioEl.src = t.file;
+          currentEl.textContent = '0:00';
+          durationEl.textContent = '--:--';
+        }
+        if (autoplay) startPlayback();
+      }
+
+      function syncProgressBars() {
+        const progress = Number.isFinite(audioEl.duration) && audioEl.duration > 0
+          ? audioEl.currentTime / audioEl.duration
+          : 0;
+        const activeBars = Math.floor(progress * barCount);
+        waveformEl.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+        bars.forEach((b, i) => b.classList.toggle('dim', i > activeBars));
+      }
+
+      audioEl.addEventListener('timeupdate', () => {
+        currentEl.textContent = fmtTime(audioEl.currentTime);
+        if (Number.isFinite(audioEl.duration)) durationEl.textContent = fmtTime(audioEl.duration);
+        syncProgressBars();
+      });
+      audioEl.addEventListener('loadedmetadata', () => {
+        durationEl.textContent = fmtTime(audioEl.duration);
+        syncProgressBars();
+      });
+      audioEl.addEventListener('pause', () => setPlayingUi(false));
+      audioEl.addEventListener('play', () => setPlayingUi(true));
+      audioEl.addEventListener('ended', () => {
+        currentTrack = (currentTrack + 1) % tracks.length;
+        renderTrack(true);
+      });
+
+      waveformEl.addEventListener('click', (e) => {
+        if (!Number.isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+        const rect = waveformEl.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+        audioEl.currentTime = ratio * audioEl.duration;
+        syncProgressBars();
+      });
+
+      waveformEl.addEventListener('keydown', (e) => {
+        if (!Number.isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          audioEl.currentTime = Math.min(audioEl.duration, audioEl.currentTime + 5);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          audioEl.currentTime = Math.max(0, audioEl.currentTime - 5);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          audioEl.currentTime = 0;
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          audioEl.currentTime = audioEl.duration;
+        } else {
+          return;
+        }
+        syncProgressBars();
+      });
+
+      playBtn.addEventListener('click', () => {
+        if (audioEl.paused) startPlayback();
+        else audioEl.pause();
+      });
+
+      prevBtn.addEventListener('click', () => {
+        currentTrack = (currentTrack - 1 + tracks.length) % tracks.length;
+        renderTrack(playing);
+      });
+
+      nextBtn.addEventListener('click', () => {
+        currentTrack = (currentTrack + 1) % tracks.length;
+        renderTrack(playing);
+      });
+
+      trackBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentTrack = Number(btn.getAttribute('data-track-btn')) || 0;
+          renderTrack(true);
+        });
+      });
+
+      document.querySelectorAll('[data-skin-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const skin = btn.getAttribute('data-skin-btn');
+          card.setAttribute('data-skin', skin);
+          skinLabel.textContent = skinLabels[skin] || skinLabels.wurlitzer;
+          document.querySelectorAll('[data-skin-btn]').forEach((el) => {
+            el.classList.toggle('active', el === btn);
+          });
+        });
+      });
+
+      async function shareOrWhatsapp(title, text, url) {
+        if (navigator.share) {
+          try {
+            await navigator.share({ title, text, url });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        const waText = text + ' ' + url;
+        window.open('https://wa.me/?text=' + encodeURIComponent(waText), '_blank', 'noopener,noreferrer');
+      }
+
+      // Abo-Freiheits-Rechner
+      const yearsInput = document.getElementById('calcYears');
+      const priceInput = document.getElementById('calcPrice');
+      const yearsVal = document.getElementById('calcYearsVal');
+      const priceVal = document.getElementById('calcPriceVal');
+      const totalEl = document.getElementById('calcTotal');
+      const compareEl = document.getElementById('calcCompare');
+      const previewEl = document.getElementById('calcSharePreview');
+      const calcShareBtn = document.getElementById('calcShareBtn');
+      const presetBtns = document.querySelectorAll('[data-preset]');
+
+      function formatChf(amount) {
+        const rounded = Math.round(amount);
+        return 'CHF ' + rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '’') + '.–';
+      }
+
+      let currentCalcShareText = '';
+
+      function updateCalc() {
+        const years = Number(yearsInput.value) || 5;
+        const monthly = Number(priceInput.value) || 18.95;
+        const total = years * 12 * monthly;
+        const familyCloudTotal = years * 69;
+
+        yearsVal.textContent = years + (years === 1 ? ' Jahr' : ' Jahre');
+        priceVal.textContent = 'CHF ' + monthly.toFixed(2) + ' / Mt.';
+        totalEl.textContent = formatChf(total);
+        compareEl.innerHTML =
+          'Bezahlt für Miete — und bei Kündigung bleiben <strong>0 eigene Songs</strong>. ' +
+          'MiaMusica Self-Hosting: <strong>CHF 0.–</strong> (oder Schweizer Family Cloud: ' +
+          formatChf(familyCloudTotal) + ' für ' + years + (years === 1 ? ' Jahr' : ' Jahre') + ').';
+
+        currentCalcShareText =
+          'Ich habe gerade ausgerechnet: In ' + years + (years === 1 ? ' Jahr' : ' Jahren') +
+          ' zahle ich ' + formatChf(total) + ' für Musik-Abos — und besitze danach 0 eigene Songs. ' +
+          'Schau dir mal die 50s-Festtags-Jukebox von MiaMusica an:';
+        previewEl.textContent = '„' + currentCalcShareText + ' https://miamusica.io/festtage“';
+      }
+
+      yearsInput.addEventListener('input', updateCalc);
+      priceInput.addEventListener('input', () => {
+        presetBtns.forEach((b) => b.classList.remove('active'));
+        updateCalc();
+      });
+
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          priceInput.value = btn.getAttribute('data-preset');
+          presetBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          updateCalc();
+        });
+      });
+
+      calcShareBtn.addEventListener('click', () => {
+        shareOrWhatsapp(
+          'Mein Abo-Freiheits-Rechner — MiaMusica',
+          currentCalcShareText,
+          'https://miamusica.io/festtage'
+        );
+      });
+
+      document.getElementById('cdShareBtn').addEventListener('click', () => {
+        shareOrWhatsapp(
+          'MiaMusica Festtags-Jukebox',
+          'Frohe Festtage! 🎄 Falls du noch CDs oder Schallplatten im Keller hast — schau dir mal diese Schweizer 50s-Jukebox an (ohne Abo-Zwang):',
+          'https://miamusica.io/festtage'
+        );
+      });
+
+      renderTrack(false);
+      updateCalc();
+    })();
+  </script>
+</body>
+</html>

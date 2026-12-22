@@ -380,6 +380,8 @@ export default function Dashboard() {
   const [showRadioBookmarkModal, setShowRadioBookmarkModal] = useState(false);
   const [showIntroModal, setShowIntroModal] = useState(false);
   const [shareToast, setShareToast] = useState('');
+  const [lastShareLink, setLastShareLink] = useState<{ url: string; label: string } | null>(null);
+  const shareToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [quickStartDismissed, setQuickStartDismissed] = useState(false);
 
   // Strictly user-scoped Likes, Dislikes & Personalized Ranking state
@@ -392,6 +394,10 @@ export default function Dashboard() {
   const [userLastPlayedAt, setUserLastPlayedAt] = useState<Record<string, string>>({});
 
   const handleShareLink = async (kind: 'track' | 'playlist', targetId: number, label: string) => {
+    if (shareToastTimerRef.current) {
+      clearTimeout(shareToastTimerRef.current);
+      shareToastTimerRef.current = null;
+    }
     try {
       const res = await axios.post(
         '/api/extras/share-links',
@@ -400,12 +406,47 @@ export default function Dashboard() {
       );
       const url = `${window.location.origin}/share?token=${res.data.token}`;
       await navigator.clipboard?.writeText(url).catch(() => {});
+      setLastShareLink({ url, label });
       setShareToast(`🔗 7-Tage-Hörlink für „${label}“ kopiert! (Nur privat mit Familie & Freunden teilen)`);
-      setTimeout(() => setShareToast(''), 4000);
+      shareToastTimerRef.current = setTimeout(() => {
+        setShareToast('');
+        setLastShareLink(null);
+        shareToastTimerRef.current = null;
+      }, 7000);
     } catch {
+      setLastShareLink(null);
       setShareToast('Hörlink konnte nicht erstellt werden.');
-      setTimeout(() => setShareToast(''), 3000);
+      shareToastTimerRef.current = setTimeout(() => {
+        setShareToast('');
+        shareToastTimerRef.current = null;
+      }, 3000);
     }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (shareToastTimerRef.current) {
+        clearTimeout(shareToastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleNativeShareLink = async () => {
+    if (!lastShareLink) return;
+    const text = `Hör mal rein — privater 7-Tage-Hörlink für „${lastShareLink.label}“:`;
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({ title: lastShareLink.label, text, url: lastShareLink.url });
+        return;
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(`${text} ${lastShareLink.url}`)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
   };
   const router = useRouter();
 
@@ -3001,8 +3042,17 @@ export default function Dashboard() {
       />
 
       {shareToast && (
-        <div className="fixed bottom-24 right-4 z-[220] px-4 py-2.5 rounded-2xl bg-[#0e071b]/95 border border-amber-400/60 text-amber-200 text-xs font-mono font-bold shadow-2xl">
-          {shareToast}
+        <div className="fixed bottom-24 right-4 z-[220] px-4 py-2.5 rounded-2xl bg-[#0e071b]/95 border border-amber-400/60 text-amber-200 text-xs font-mono font-bold shadow-2xl flex flex-wrap items-center gap-2.5 max-w-md">
+          <span>{shareToast}</span>
+          {lastShareLink && (
+            <button
+              type="button"
+              onClick={handleNativeShareLink}
+              className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-[11px] font-bold flex-shrink-0 transition"
+            >
+              💬 1-Tap teilen
+            </button>
+          )}
         </div>
       )}
     </div>

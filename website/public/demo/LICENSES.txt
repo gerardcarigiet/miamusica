@@ -1,0 +1,49 @@
+MiaMusica Website Demo-Jukebox — Quellen- & Lizenzangaben
+==========================================================
+
+Alle 4 Demo-Audiodateien unter /demo/ stammen aus verifizierten Public-Domain-,
+CC0- bzw. Creative-Commons-Quellen (Internet Archive) und werden direkt von
+miamusica.io (Same-Origin, ohne Drittanbieter-Tracking) ausgeliefert.
+
+--------------------------------------------------------------------------------
+1. christmas.mp3
+   Titel:       Deck the Halls
+   Interpret:   United States Air Force Band
+   Kategorie:   Christmas · Concert Band
+   Lizenz:      Public Domain Mark 1.0
+                https://creativecommons.org/publicdomain/mark/1.0/
+   Quelle:      https://archive.org/details/DeckTheHalls_163
+
+--------------------------------------------------------------------------------
+2. swing.mp3
+   Titel:       Hillbilly Swing
+   Interpret:   FreePD.com (CC0-Archiv)
+   Kategorie:   50s Jukebox · Swing
+   Lizenz:      CC0 1.0 Universal
+                https://creativecommons.org/publicdomain/zero/1.0/
+   Quelle:      https://archive.org/details/abook-music-freepd-cc0
+
+--------------------------------------------------------------------------------
+3. silvester.mp3
+   Titel:       Funkorama
+   Interpret:   Kevin MacLeod (incompetech.com)
+   Kategorie:   Silvester · Studio Funk
+   Lizenz:      CC BY 4.0 (Royalty-Free / Archive.org CC0)
+                http://creativecommons.org/licenses/by/4.0/
+   Quelle:      https://archive.org/details/KevinMacLeod
+   Attribution: "Funkorama" Kevin MacLeod (incompetech.com) — Licensed under
+                Creative Commons: By Attribution 4.0 License
+                (http://creativecommons.org/licenses/by/4.0/)
+
+--------------------------------------------------------------------------------
+4. studio.mp3
+   Titel:       J.S. Bach: Goldberg-Variationen, BWV 988 – Aria
+   Interpret:   Kimiko Ishizaka
+   Kategorie:   Hi-Fi Studio · Piano
+   Lizenz:      CC0 1.0 Universal
+                https://creativecommons.org/publicdomain/zero/1.0/
+   Quelle:      https://archive.org/details/OpenGoldbergVariations
+
+--------------------------------------------------------------------------------
+Kontakt bei Fragen zu Quellen oder eigenen SUISA-freien Einsendungen:
+allegra@miamusica.io — https://miamusica.io/festtage

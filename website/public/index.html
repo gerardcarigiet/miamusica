@@ -647,10 +647,127 @@
 
     .vu-fill {
       height: 100%;
-      width: 60%;
+      width: 6%;
       border-radius: 999px;
       background: linear-gradient(90deg, var(--emerald), var(--amber) 75%, #ef4444);
-      transition: width 0.16s ease;
+      transition: width 0.09s ease;
+    }
+
+    .demo-track-pills {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .demo-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 9px;
+      border-radius: 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .demo-pill:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .demo-pill.active {
+      color: #fff;
+      background: rgba(34, 211, 238, 0.16);
+      border-color: rgba(34, 211, 238, 0.5);
+    }
+
+    .studio-card[data-skin="wurlitzer"] .demo-pill.active {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+
+    .studio-card[data-skin="neon"] .demo-pill.active {
+      background: rgba(236, 72, 153, 0.2);
+      border-color: rgba(236, 72, 153, 0.55);
+    }
+
+    .waveform {
+      cursor: pointer;
+    }
+
+    .deck-time {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      margin-top: -8px;
+      margin-bottom: 10px;
+    }
+
+    .demo-credit {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 0.72rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .demo-credit strong {
+      color: #e2e8f0;
+    }
+
+    .demo-credit-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .demo-credit a {
+      color: var(--cyan);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .demo-credit a:hover {
+      color: #a5f3fc;
+    }
+
+    .demo-share-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.38);
+      color: #6ee7b7;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .demo-share-btn:hover {
+      background: rgba(16, 185, 129, 0.26);
+      border-color: rgba(16, 185, 129, 0.65);
     }
 
     /* Sections */
@@ -1354,10 +1471,10 @@
           </div>
         </div>
 
-        <!-- Interactive Hi-Fi / Wurlitzer Teaser -->
-        <div class="studio-card" id="studioCard" data-skin="hifi">
+        <!-- Interactive Hi-Fi / Wurlitzer Audible Jukebox -->
+        <div class="studio-card paused" id="studioCard" data-skin="hifi">
           <div class="studio-top">
-            <span class="studio-label" id="skinLabel">Hi-Fi Studio · Live Preview</span>
+            <span class="studio-label" id="skinLabel">Hi-Fi Studio · Live Jukebox</span>
             <div class="skin-pills" role="tablist" aria-label="Skin-Vorschau">
               <button type="button" class="skin-pill active" data-set-skin="hifi">Studio</button>
               <button type="button" class="skin-pill" data-set-skin="wurlitzer">50s Jukebox</button>
@@ -1365,27 +1482,40 @@
             </div>
           </div>
 
+          <div class="demo-track-pills" id="demoTrackPills" role="group" aria-label="Demo-Titel wählen">
+            <button type="button" class="demo-pill active" data-track-idx="0">🎄 Deck the Halls</button>
+            <button type="button" class="demo-pill" data-track-idx="1">🎷 Hillbilly Swing</button>
+            <button type="button" class="demo-pill" data-track-idx="2">🪩 Funkorama</button>
+            <button type="button" class="demo-pill" data-track-idx="3">🎹 Bach: Goldberg Aria</button>
+          </div>
+
           <div class="deck">
             <div class="vinyl-wrap" aria-hidden="true">
               <div class="vinyl"></div>
             </div>
             <div class="track-info">
-              <div class="track-title" id="demoTitle">Midnight Vinyl Sessions</div>
-              <div class="track-artist" id="demoArtist">Familien-Archiv · CD-Rip (FLAC)</div>
+              <div class="track-title" id="demoTitle">Deck the Halls</div>
+              <div class="track-artist" id="demoArtist">United States Air Force Band</div>
               <div class="track-tags" id="demoTags">
-                <span class="tag">118 BPM</span>
-                <span class="tag">8A · Am</span>
-                <span class="tag">FLAC 24-bit</span>
+                <span class="tag">Christmas · Concert Band</span>
+                <span class="tag">Public Domain Mark 1.0</span>
               </div>
             </div>
           </div>
 
-          <div class="waveform" id="waveform" aria-hidden="true"></div>
+          <div class="waveform" id="waveform" role="slider" tabindex="0" aria-label="Wiedergabeposition" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+          <div class="deck-time">
+            <span id="demoCurrentTime">0:00</span>
+            <span id="demoStatusHint">▶ Klicken zum Anhören (CC0 / Public Domain)</span>
+            <span id="demoDuration">--:--</span>
+          </div>
+
+          <audio id="demoAudio" preload="none"></audio>
 
           <div class="deck-footer">
             <div class="controls">
               <button type="button" class="ctrl-btn" id="prevBtn" title="Vorheriger Titel" aria-label="Vorheriger Titel">⏮</button>
-              <button type="button" class="ctrl-btn play" id="playBtn" title="Play / Pause" aria-label="Play oder Pause">❚❚</button>
+              <button type="button" class="ctrl-btn play" id="playBtn" title="Play / Pause" aria-label="Play oder Pause">▶</button>
               <button type="button" class="ctrl-btn" id="nextBtn" title="Nächster Titel" aria-label="Nächster Titel">⏭</button>
             </div>
             <div class="vu-meters" aria-hidden="true">
@@ -1397,6 +1527,23 @@
                 <span>R</span>
                 <div class="vu-track"><div class="vu-fill" id="vuR"></div></div>
               </div>
+            </div>
+          </div>
+
+          <div class="demo-credit" id="demoCredit" aria-live="polite">
+            <div>
+              <strong>Quelle &amp; Lizenz:</strong>
+              <span id="demoAttribution">Deck the Halls — United States Air Force Band · Public Domain Mark 1.0</span>
+            </div>
+            <div class="demo-credit-links">
+              <span style="display:inline-flex;flex-wrap:wrap;gap:10px;">
+                <a id="demoSourceLink" href="https://archive.org/details/DeckTheHalls_163" target="_blank" rel="noopener noreferrer">Quelle (Archive.org) ↗</a>
+                <a href="/demo/LICENSES.txt" target="_blank" rel="noopener noreferrer">Alle Lizenzen (LICENSES.txt)</a>
+                <a href="/festtage">🎄 Festtags-Jukebox</a>
+              </span>
+              <button type="button" class="demo-share-btn" id="demoShareBtn" title="MiaMusica per WhatsApp oder Teilen-Menü empfehlen">
+                💬 Teilen
+              </button>
             </div>
           </div>
         </div>
@@ -1831,55 +1978,166 @@ docker compose up -d --build</pre>
     (function () {
       const tracks = [
         {
-          title: 'Midnight Vinyl Sessions',
-          artist: 'Familien-Archiv · Audio-CD Rip',
-          tags: ['118 BPM', '8A · Am', 'FLAC Lossless'],
+          id: 'christmas',
+          file: '/demo/christmas.mp3',
+          title: 'Deck the Halls',
+          artist: 'United States Air Force Band',
+          tags: ['Christmas · Concert Band', 'Public Domain Mark 1.0'],
+          license: 'Public Domain Mark 1.0',
+          sourceUrl: 'https://archive.org/details/DeckTheHalls_163',
+          attribution: 'Deck the Halls — United States Air Force Band · Public Domain Mark 1.0',
         },
         {
-          title: 'Sommerferien 1998 (Mixtape)',
-          artist: 'MP3-CD Direkt-Import · ID3 erhalten',
-          tags: ['124 BPM', '11B · A', 'MP3 320k'],
+          id: 'swing',
+          file: '/demo/swing.mp3',
+          title: 'Hillbilly Swing',
+          artist: 'FreePD.com (CC0-Archiv)',
+          tags: ['50s Jukebox · Swing', 'CC0 1.0 Universal'],
+          license: 'CC0 1.0 Universal',
+          sourceUrl: 'https://archive.org/details/abook-music-freepd-cc0',
+          attribution: 'Hillbilly Swing — FreePD.com (CC0-Archiv) · CC0 1.0 Universal',
         },
         {
-          title: 'Sonntagmorgen am Plattenspieler',
-          artist: 'Analog-LP Aufnahme · Auto-Split',
-          tags: ['92 BPM', '4B · Ab', 'M4A 256k'],
+          id: 'silvester',
+          file: '/demo/silvester.mp3',
+          title: 'Funkorama',
+          artist: 'Kevin MacLeod (incompetech.com)',
+          tags: ['Silvester · Studio Funk', 'CC BY 4.0'],
+          license: 'CC BY 4.0 (Royalty-Free / Archive.org CC0)',
+          sourceUrl: 'https://archive.org/details/KevinMacLeod',
+          attribution: '"Funkorama" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License (http://creativecommons.org/licenses/by/4.0/)',
+        },
+        {
+          id: 'studio',
+          file: '/demo/studio.mp3',
+          title: 'J.S. Bach: Goldberg-Variationen, BWV 988 – Aria',
+          artist: 'Kimiko Ishizaka',
+          tags: ['Hi-Fi Studio · Piano', 'CC0 1.0 Universal'],
+          license: 'CC0 1.0 Universal',
+          sourceUrl: 'https://archive.org/details/OpenGoldbergVariations',
+          attribution: 'J.S. Bach: Goldberg-Variationen, BWV 988 – Aria — Kimiko Ishizaka · CC0 1.0 Universal',
         },
       ];
 
       const skinLabels = {
-        hifi: 'Hi-Fi Studio · Live Preview',
+        hifi: 'Hi-Fi Studio · Live Jukebox',
         wurlitzer: '50s Jukebox · Retro Mode',
         neon: 'Neon Club · Visualizer Mode',
       };
 
       let currentTrack = 0;
-      let playing = true;
-      let playhead = 14;
+      let playing = false;
+      let audioCtx = null;
+      let analyserL = null;
+      let analyserR = null;
+      let analyserMix = null;
+      let freqData = null;
+      let timeDataL = null;
+      let timeDataR = null;
+      let rafId = null;
 
       const card = document.getElementById('studioCard');
       const skinLabel = document.getElementById('skinLabel');
       const demoTitle = document.getElementById('demoTitle');
       const demoArtist = document.getElementById('demoArtist');
       const demoTags = document.getElementById('demoTags');
+      const demoAttribution = document.getElementById('demoAttribution');
+      const demoSourceLink = document.getElementById('demoSourceLink');
+      const demoCurrentTime = document.getElementById('demoCurrentTime');
+      const demoDuration = document.getElementById('demoDuration');
+      const demoStatusHint = document.getElementById('demoStatusHint');
+      const audioEl = document.getElementById('demoAudio');
       const waveformEl = document.getElementById('waveform');
       const playBtn = document.getElementById('playBtn');
       const prevBtn = document.getElementById('prevBtn');
       const nextBtn = document.getElementById('nextBtn');
       const vuL = document.getElementById('vuL');
       const vuR = document.getElementById('vuR');
+      const trackPills = document.querySelectorAll('[data-track-idx]');
 
       const barCount = 40;
       const bars = [];
       for (let i = 0; i < barCount; i++) {
         const b = document.createElement('div');
-        b.className = 'bar';
-        b.style.height = (12 + Math.round(Math.abs(Math.sin(i * 0.45)) * 28)) + 'px';
+        b.className = 'bar dim';
+        b.style.height = (10 + Math.round(Math.abs(Math.sin(i * 0.45)) * 22)) + 'px';
         waveformEl.appendChild(b);
         bars.push(b);
       }
 
-      function renderTrack() {
+      function fmtTime(sec) {
+        if (!Number.isFinite(sec) || sec < 0) return '--:--';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return m + ':' + (s < 10 ? '0' : '') + s;
+      }
+
+      function initWebAudio() {
+        if (audioCtx || !audioEl) return;
+        const AudioContextCls = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextCls) return;
+        try {
+          audioCtx = new AudioContextCls();
+          const source = audioCtx.createMediaElementSource(audioEl);
+          analyserMix = audioCtx.createAnalyser();
+          analyserMix.fftSize = 128;
+          analyserMix.smoothingTimeConstant = 0.78;
+          freqData = new Uint8Array(analyserMix.frequencyBinCount);
+
+          const splitter = audioCtx.createChannelSplitter(2);
+          analyserL = audioCtx.createAnalyser();
+          analyserR = audioCtx.createAnalyser();
+          analyserL.fftSize = 256;
+          analyserR.fftSize = 256;
+          timeDataL = new Uint8Array(analyserL.fftSize);
+          timeDataR = new Uint8Array(analyserR.fftSize);
+
+          source.connect(analyserMix);
+          source.connect(splitter);
+          splitter.connect(analyserL, 0);
+          splitter.connect(analyserR, 1);
+          analyserMix.connect(audioCtx.destination);
+        } catch {
+          audioCtx = null;
+          analyserMix = null;
+          analyserL = null;
+          analyserR = null;
+        }
+      }
+
+      function rmsPercent(analyser, buf) {
+        analyser.getByteTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const v = (buf[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / buf.length);
+        return Math.min(100, Math.max(6, Math.round(rms * 280)));
+      }
+
+      function setPlayingUi(isPlaying) {
+        playing = isPlaying;
+        card.classList.toggle('paused', !isPlaying);
+        playBtn.textContent = isPlaying ? '❚❚' : '▶';
+        if (demoStatusHint) {
+          demoStatusHint.textContent = isPlaying
+            ? '● Läuft lokal (0 % Backend-Last)'
+            : '▶ Klicken zum Anhören (CC0 / Public Domain)';
+        }
+        if (!isPlaying) {
+          vuL.style.width = '6%';
+          vuR.style.width = '6%';
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+        } else if (!rafId) {
+          rafId = requestAnimationFrame(renderVisualizer);
+        }
+      }
+
+      function renderTrack(autoplay) {
         const t = tracks[currentTrack];
         demoTitle.textContent = t.title;
         demoArtist.textContent = t.artist;
@@ -1890,41 +2148,150 @@ docker compose up -d --build</pre>
           span.textContent = label;
           demoTags.appendChild(span);
         });
+        if (demoAttribution) demoAttribution.textContent = t.attribution;
+        if (demoSourceLink) demoSourceLink.href = t.sourceUrl;
+        trackPills.forEach((pill) => {
+          pill.classList.toggle('active', Number(pill.getAttribute('data-track-idx')) === currentTrack);
+        });
+        if (audioEl && audioEl.getAttribute('src') !== t.file) {
+          audioEl.src = t.file;
+          demoCurrentTime.textContent = '0:00';
+          demoDuration.textContent = '--:--';
+        }
+        if (autoplay) {
+          startPlayback();
+        }
       }
 
-      function tick() {
-        if (!playing) return;
-        playhead = (playhead + 1) % barCount;
-        bars.forEach((b, i) => {
-          const wave = Math.abs(Math.sin((i + playhead * 0.6) * 0.42));
-          const jitter = Math.random() * 14;
-          b.style.height = Math.min(44, Math.max(7, Math.round(10 + wave * 24 + jitter))) + 'px';
-          b.classList.toggle('dim', i > playhead);
-        });
-        vuL.style.width = (32 + Math.round(Math.random() * 58)) + '%';
-        vuR.style.width = (28 + Math.round(Math.random() * 62)) + '%';
+      async function startPlayback() {
+        if (!audioEl) return;
+        initWebAudio();
+        if (audioCtx && audioCtx.state === 'suspended') {
+          try { await audioCtx.resume(); } catch {}
+        }
+        try {
+          await audioEl.play();
+          setPlayingUi(true);
+        } catch {
+          setPlayingUi(false);
+        }
       }
+
+      function renderVisualizer() {
+        if (!playing) {
+          rafId = null;
+          return;
+        }
+        const progress = audioEl && audioEl.duration > 0 ? audioEl.currentTime / audioEl.duration : 0;
+        const activeBars = Math.floor(progress * barCount);
+        waveformEl.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+
+        if (analyserMix && freqData && analyserL && analyserR && timeDataL && timeDataR) {
+          analyserMix.getByteFrequencyData(freqData);
+          const step = Math.max(1, Math.floor(freqData.length / barCount));
+          bars.forEach((b, i) => {
+            const val = freqData[Math.min(freqData.length - 1, i * step)] || 0;
+            const h = Math.min(44, Math.max(7, Math.round(7 + (val / 255) * 37)));
+            b.style.height = h + 'px';
+            b.classList.toggle('dim', i > activeBars);
+          });
+          vuL.style.width = rmsPercent(analyserL, timeDataL) + '%';
+          vuR.style.width = rmsPercent(analyserR, timeDataR) + '%';
+        } else {
+          // Graceful fallback if Web Audio API is blocked or unavailable
+          const now = Date.now() * 0.006;
+          bars.forEach((b, i) => {
+            const wave = Math.abs(Math.sin(i * 0.42 + now));
+            b.style.height = Math.min(42, Math.max(8, Math.round(10 + wave * 28))) + 'px';
+            b.classList.toggle('dim', i > activeBars);
+          });
+          vuL.style.width = (24 + Math.round(Math.abs(Math.sin(now * 1.4)) * 58)) + '%';
+          vuR.style.width = (22 + Math.round(Math.abs(Math.cos(now * 1.25)) * 60)) + '%';
+        }
+        rafId = requestAnimationFrame(renderVisualizer);
+      }
+
+      function syncProgressBars() {
+        const progress = audioEl && Number.isFinite(audioEl.duration) && audioEl.duration > 0
+          ? audioEl.currentTime / audioEl.duration
+          : 0;
+        const activeBars = Math.floor(progress * barCount);
+        waveformEl.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+        bars.forEach((b, i) => b.classList.toggle('dim', i > activeBars));
+      }
+
+      if (audioEl) {
+        audioEl.addEventListener('timeupdate', () => {
+          demoCurrentTime.textContent = fmtTime(audioEl.currentTime);
+          if (Number.isFinite(audioEl.duration)) {
+            demoDuration.textContent = fmtTime(audioEl.duration);
+          }
+          syncProgressBars();
+        });
+        audioEl.addEventListener('loadedmetadata', () => {
+          demoDuration.textContent = fmtTime(audioEl.duration);
+          syncProgressBars();
+        });
+        audioEl.addEventListener('pause', () => setPlayingUi(false));
+        audioEl.addEventListener('play', () => setPlayingUi(true));
+        audioEl.addEventListener('ended', () => {
+          currentTrack = (currentTrack + 1) % tracks.length;
+          renderTrack(true);
+        });
+      }
+
+      waveformEl.addEventListener('click', (e) => {
+        if (!audioEl || !Number.isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+        const rect = waveformEl.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+        audioEl.currentTime = ratio * audioEl.duration;
+        syncProgressBars();
+      });
+
+      waveformEl.addEventListener('keydown', (e) => {
+        if (!audioEl || !Number.isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          audioEl.currentTime = Math.min(audioEl.duration, audioEl.currentTime + 5);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          audioEl.currentTime = Math.max(0, audioEl.currentTime - 5);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          audioEl.currentTime = 0;
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          audioEl.currentTime = audioEl.duration;
+        } else {
+          return;
+        }
+        syncProgressBars();
+      });
 
       playBtn.addEventListener('click', () => {
-        playing = !playing;
-        card.classList.toggle('paused', !playing);
-        playBtn.textContent = playing ? '❚❚' : '▶';
-        if (!playing) {
-          vuL.style.width = '8%';
-          vuR.style.width = '8%';
+        if (!audioEl) return;
+        if (audioEl.paused) {
+          startPlayback();
+        } else {
+          audioEl.pause();
         }
       });
 
       prevBtn.addEventListener('click', () => {
         currentTrack = (currentTrack - 1 + tracks.length) % tracks.length;
-        playhead = 4;
-        renderTrack();
+        renderTrack(playing);
       });
 
       nextBtn.addEventListener('click', () => {
         currentTrack = (currentTrack + 1) % tracks.length;
-        playhead = 4;
-        renderTrack();
+        renderTrack(playing);
+      });
+
+      trackPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          currentTrack = Number(pill.getAttribute('data-track-idx')) || 0;
+          renderTrack(true);
+        });
       });
 
       document.querySelectorAll('[data-set-skin]').forEach((btn) => {
@@ -1937,6 +2304,27 @@ docker compose up -d --build</pre>
           });
         });
       });
+
+      const demoShareBtn = document.getElementById('demoShareBtn');
+      if (demoShareBtn) {
+        demoShareBtn.addEventListener('click', async () => {
+          const shareUrl = 'https://miamusica.io/festtage';
+          const shareText = 'Hör mal in diese 50s-Jukebox rein — MiaMusica macht alte CDs, Vinyl & MP3s ohne Abo wieder lebendig: ' + shareUrl;
+          if (navigator.share) {
+            try {
+              await navigator.share({
+                title: 'MiaMusica — Deine eigene Musik. Für immer.',
+                text: 'Hör mal in diese 50s-Jukebox rein — eigene CDs, Vinyl & MP3s ohne Abo:',
+                url: shareUrl,
+              });
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+            }
+          }
+          window.open('https://wa.me/?text=' + encodeURIComponent(shareText), '_blank', 'noopener,noreferrer');
+        });
+      }
 
       const copyBtn = document.getElementById('copyBtn');
       const dockerCmd = document.getElementById('dockerCmd');
@@ -1952,9 +2340,7 @@ docker compose up -d --build</pre>
         });
       }
 
-      renderTrack();
-      tick();
-      setInterval(tick, 220);
+      renderTrack(false);
     })();
   </script>
   <script defer src="/i18n.js?v=1"></script>

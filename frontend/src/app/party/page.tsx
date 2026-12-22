@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import axios from 'axios';
-import { Flame, Loader2, Music, Plus, Search, ThumbsUp } from 'lucide-react';
+import { Flame, Loader2, Music, Plus, Search, Share2, ThumbsUp } from 'lucide-react';
 
 interface QueueItem {
   id: number;
@@ -101,6 +101,20 @@ function GuestPartyContent() {
     } catch {
       // ignore
     }
+  };
+
+  const handleRecommendApp = async () => {
+    const appUrl = 'https://miamusica.io/festtage';
+    const text = 'Schau dir mal MiaMusica an — deine eigene CD-, Vinyl- & MP3-Sammlung als 50s-Jukebox ohne Abo:';
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({ title: 'MiaMusica — Deine eigene Musik', text, url: appUrl });
+        return;
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${appUrl}`)}`, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -216,6 +230,27 @@ function GuestPartyContent() {
           </div>
         </>
       )}
+
+      {/* Subtle Studio CTA Footer — promotes miamusica.io/festtage only, never private party tokens */}
+      <div className="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+        <a
+          href="https://miamusica.io/festtage"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[11px] text-slate-400 hover:text-cyan-300 transition"
+        >
+          Läuft mit <strong className="text-slate-200">MiaMusica</strong> · Deine eigene Musik ohne Abo — kostenlos testen →
+        </a>
+        <button
+          type="button"
+          onClick={handleRecommendApp}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 text-[10px] font-bold flex-shrink-0 transition"
+          title="MiaMusica per WhatsApp oder Teilen-Menü empfehlen"
+        >
+          <Share2 className="w-3 h-3" />
+          <span>App empfehlen</span>
+        </button>
+      </div>
     </div>
   );
 }

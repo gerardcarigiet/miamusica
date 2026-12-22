@@ -597,6 +597,28 @@ export default function FamilyHubModal({
                       </button>
                       <button
                         type="button"
+                        onClick={async () => {
+                          const text = '🎉 MiaMusica Gast-Party-Pass (ohne Login) — wünsch dir Songs & vote mit:';
+                          if (typeof navigator !== 'undefined' && navigator.share) {
+                            try {
+                              await navigator.share({ title: 'MiaMusica Party-Pass', text, url: guestPartyUrl });
+                              return;
+                            } catch (err: any) {
+                              if (err?.name === 'AbortError') return;
+                            }
+                          }
+                          window.open(
+                            `https://wa.me/?text=${encodeURIComponent(`${text} ${guestPartyUrl}`)}`,
+                            '_blank',
+                            'noopener,noreferrer'
+                          );
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/45 border border-emerald-400/50 text-emerald-200 text-[11px] font-bold"
+                      >
+                        💬 1-Tap teilen
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => {
                           setGuestPartyUrl('');
                           setGuestPartyQr('');

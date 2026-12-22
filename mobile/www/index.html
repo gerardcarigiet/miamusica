@@ -33,16 +33,22 @@
       text-align: center;
     }
     .logo {
-      width: 68px;
-      height: 68px;
+      width: 76px;
+      height: 76px;
       margin: 0 auto 14px;
-      border-radius: 18px;
-      background: linear-gradient(135deg, #ec4899, #8b5cf6, #06b6d4);
+      border-radius: 20px;
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 34px;
       box-shadow: 0 0 28px rgba(236, 72, 153, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
     .badge {
       display: inline-block;
@@ -123,7 +129,7 @@
 </head>
 <body>
   <main class="card">
-    <div class="logo">🎵</div>
+    <div class="logo"><img src="icon-192.png" alt="MiaMusica" /></div>
     <div class="badge">Private Family Hi-Fi Studio</div>
     <h1>MiaMusica</h1>
 

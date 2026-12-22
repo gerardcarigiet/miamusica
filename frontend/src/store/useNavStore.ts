@@ -8,6 +8,44 @@ export type ProfileModalTab = 'password' | 'family' | 'invites';
 export type NavSection = 'discover' | 'library' | 'radio';
 export type LibrarySubTab = 'tracks' | 'favorites' | 'albums' | 'artists' | 'playlists';
 
+export type ActiveStageVisual =
+  | { kind: 'world'; worldId: SkinId | null }
+  | { kind: 'visualizer'; preset: VisualizerPreset }
+  | null;
+
+const STAGE_VISUAL_STORAGE_KEY = 'miamusica_stage_visual_v1';
+
+function saveStageVisual(visual: ActiveStageVisual) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (!visual) {
+      localStorage.removeItem(STAGE_VISUAL_STORAGE_KEY);
+    } else {
+      localStorage.setItem(STAGE_VISUAL_STORAGE_KEY, JSON.stringify(visual));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function loadStageVisual(): ActiveStageVisual {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(STAGE_VISUAL_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.kind === 'world') {
+      return { kind: 'world', worldId: parsed.worldId ?? null };
+    }
+    if (parsed && parsed.kind === 'visualizer' && typeof parsed.preset === 'string') {
+      return { kind: 'visualizer', preset: parsed.preset as VisualizerPreset };
+    }
+  } catch {
+    // ignore malformed storage
+  }
+  return null;
+}
+
 interface NavState {
   section: NavSection;
   librarySubTab: LibrarySubTab;
@@ -23,6 +61,7 @@ interface NavState {
   showVisualizer3D: boolean;
   visualizerPreset: VisualizerPreset;
   screensaverWorldOverride: SkinId | null;
+  activeStageVisual: ActiveStageVisual;
   focusSearchTrigger: number;
   setSection: (section: NavSection) => void;
   setLibrarySubTab: (tab: LibrarySubTab) => void;
@@ -44,6 +83,10 @@ interface NavState {
   openZenScreensaver: (world?: SkinId | null) => void;
   openVisualizer3D: (preset?: VisualizerPreset) => void;
   closeScreensaver: () => void;
+  initStageVisual: () => void;
+  setActiveStageVisual: (visual: ActiveStageVisual) => void;
+  resetStageVisual: () => void;
+  activateStageVisualIfArmed: () => void;
   triggerMobileSearch: () => void;
 }
 
@@ -62,6 +105,7 @@ export const useNavStore = create<NavState>((set) => ({
   showVisualizer3D: false,
   visualizerPreset: 'auto',
   screensaverWorldOverride: null,
+  activeStageVisual: null,
   focusSearchTrigger: 0,
   setSection: (section) => set({ section }),
   openProfileModal: (tab = 'password') => set({ profileModalTab: tab }),
@@ -94,24 +138,75 @@ export const useNavStore = create<NavState>((set) => ({
   setVisualizerPreset: (visualizerPreset) => set({ visualizerPreset }),
   setScreensaverWorldOverride: (screensaverWorldOverride) => set({ screensaverWorldOverride }),
   openZenScreensaver: (world) =>
-    set((state) => ({
-      showScreensaverMenu: false,
-      showVisualizer3D: false,
-      zenMode: true,
-      screensaverWorldOverride: world === undefined ? state.screensaverWorldOverride : world,
-    })),
+    set((state) => {
+      const resolvedWorld = world === undefined ? state.screensaverWorldOverride : world;
+      const nextVisual: ActiveStageVisual = { kind: 'world', worldId: resolvedWorld ?? null };
+      saveStageVisual(nextVisual);
+      return {
+        showScreensaverMenu: false,
+        showVisualizer3D: false,
+        zenMode: true,
+        screensaverWorldOverride: resolvedWorld,
+        activeStageVisual: nextVisual,
+      };
+    }),
   openVisualizer3D: (preset) =>
-    set((state) => ({
-      showScreensaverMenu: false,
-      zenMode: false,
-      showVisualizer3D: true,
-      visualizerPreset: preset ?? state.visualizerPreset,
-    })),
+    set((state) => {
+      const resolvedPreset = preset ?? state.visualizerPreset;
+      const nextVisual: ActiveStageVisual = { kind: 'visualizer', preset: resolvedPreset };
+      saveStageVisual(nextVisual);
+      return {
+        showScreensaverMenu: false,
+        zenMode: false,
+        showVisualizer3D: true,
+        visualizerPreset: resolvedPreset,
+        activeStageVisual: nextVisual,
+      };
+    }),
   closeScreensaver: () =>
     set({
       zenMode: false,
       showVisualizer3D: false,
       screensaverWorldOverride: null,
+    }),
+  initStageVisual: () => {
+    const saved = loadStageVisual();
+    set({ activeStageVisual: saved });
+  },
+  setActiveStageVisual: (visual) => {
+    saveStageVisual(visual);
+    set({ activeStageVisual: visual });
+  },
+  resetStageVisual: () => {
+    saveStageVisual(null);
+    set({
+      activeStageVisual: null,
+      zenMode: false,
+      showVisualizer3D: false,
+      screensaverWorldOverride: null,
+    });
+  },
+  activateStageVisualIfArmed: () =>
+    set((state) => {
+      const visual = state.activeStageVisual;
+      if (!visual) return state;
+      if (state.flightMode || state.showDriveMode || state.showJukebox || state.showTvKiosk) {
+        return state;
+      }
+      if (visual.kind === 'world') {
+        return {
+          showScreensaverMenu: false,
+          showVisualizer3D: false,
+          zenMode: true,
+          screensaverWorldOverride: visual.worldId,
+        };
+      }
+      return {
+        showScreensaverMenu: false,
+        zenMode: false,
+        showVisualizer3D: true,
+        visualizerPreset: visual.preset,
+      };
     }),
   triggerMobileSearch: () =>
     set((state) => ({

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Lock, Monitor, Sparkles, Tv, X, Play } from 'lucide-react';
+import { Lock, Monitor, Sparkles, Tv, X, Play, RotateCcw } from 'lucide-react';
 import { useNavStore } from '@/store/useNavStore';
 import { SKINS, SkinId } from '@/components/SkinSwitcher';
 import { isSkinUnlocked } from '@/lib/skinProgression';
@@ -39,6 +39,8 @@ export default function ScreensaverMenuModal() {
     zenMode,
     showVisualizer3D,
     screensaverWorldOverride,
+    activeStageVisual,
+    resetStageVisual,
   } = useNavStore();
 
   const [tab, setTab] = useState<'worlds' | 'visualizer'>('worlds');
@@ -76,6 +78,11 @@ export default function ScreensaverMenuModal() {
 
   const activeWorldId = zenMode && screensaverWorldOverride ? screensaverWorldOverride : activeAppSkin;
   const currentSkinMeta = SKINS.find((s) => s.id === activeAppSkin);
+  const armedLabel = activeStageVisual
+    ? activeStageVisual.kind === 'visualizer'
+      ? `3D-Visualizer (${getPresetLabel(activeStageVisual.preset)})`
+      : SKINS.find((s) => s.id === (activeStageVisual.worldId || activeAppSkin))?.label || 'Aktuelle Themenwelt'
+    : null;
 
   return createPortal(
     <div
@@ -110,6 +117,32 @@ export default function ScreensaverMenuModal() {
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {/* Active Visual Auto-Stage Status & Reset to Standard */}
+        {armedLabel && (
+          <div className="mx-5 mt-3 px-3.5 py-2.5 rounded-2xl bg-cyan-500/10 border border-cyan-400/35 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold text-cyan-200 truncate">
+                ✨ Aktives Vollbild-Visual: {armedLabel}
+              </p>
+              <p className="text-[10px] text-slate-300/90 leading-snug">
+                Startet automatisch im Vollbild, sobald du eine Playlist abspielst.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                resetStageVisual();
+                setShowScreensaverMenu(false);
+              }}
+              className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-[11px] font-bold transition"
+              title="Aktives Visual deaktivieren und zur Standardansicht zurückkehren"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset</span>
+            </button>
+          </div>
+        )}
 
         {/* Mode Tabs */}
         <div className="px-5 pt-3 pb-2">

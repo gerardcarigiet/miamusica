@@ -64,6 +64,8 @@ export default function Navbar() {
     setShowDriveMode,
     setShowTvKiosk,
     setShowScreensaverMenu,
+    activeStageVisual,
+    resetStageVisual,
     setShowMiaAssistant,
     triggerMobileSearch,
   } = useNavStore();
@@ -310,15 +312,31 @@ export default function Navbar() {
                 <PictureInPicture2 className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
                 <span className="truncate">Mini-Player</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setShowScreensaverMenu(true)}
-                className="w-full flex items-center justify-start gap-2.5 px-3 py-1.5 rounded-lg text-left text-[11px] font-mono font-bold text-slate-300 hover:text-purple-200 hover:bg-purple-500/15 transition"
-                title="Themenwelten-Bildschirmschoner oder 3D-Musik-Visualizer auswählen"
-              >
-                <Minimize2 className="w-3.5 h-3.5 shrink-0 text-purple-400" />
-                <span className="truncate">Visuals</span>
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setShowScreensaverMenu(true)}
+                  className={`flex-1 flex items-center justify-start gap-2.5 px-3 py-1.5 rounded-lg text-left text-[11px] font-mono font-bold transition ${
+                    activeStageVisual
+                      ? 'text-cyan-200 bg-cyan-500/15 border border-cyan-400/35'
+                      : 'text-slate-300 hover:text-purple-200 hover:bg-purple-500/15'
+                  }`}
+                  title="Themenwelten-Bildschirmschoner oder 3D-Musik-Visualizer auswählen"
+                >
+                  <Minimize2 className="w-3.5 h-3.5 shrink-0 text-purple-400" />
+                  <span className="truncate">{activeStageVisual ? 'Visual aktiv' : 'Visuals'}</span>
+                </button>
+                {activeStageVisual && (
+                  <button
+                    type="button"
+                    onClick={resetStageVisual}
+                    className="px-2 py-1.5 rounded-lg text-[10px] font-mono font-bold text-rose-300 hover:bg-rose-500/20 border border-rose-400/30 transition"
+                    title="Reset: Standardansicht wiederherstellen"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={handleSyncWatchFolder}
@@ -380,6 +398,33 @@ export default function Navbar() {
                     <Coins className="w-3.5 h-3.5 text-amber-400" />
                     <span>🪙 Münze einwerfen</span>
                   </button>
+                  {!isDesktopApp && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setShowScreensaverMenu(true)}
+                        className={`flex-1 flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-medium transition ${
+                          activeStageVisual
+                            ? 'text-cyan-200 bg-cyan-500/15 border border-cyan-400/35'
+                            : 'text-slate-300 hover:text-purple-300 hover:bg-purple-500/15'
+                        }`}
+                        title="Vollbild-Visuals & 3D-Musikshow wählen"
+                      >
+                        <Minimize2 className="w-3.5 h-3.5 text-purple-400" />
+                        <span>{activeStageVisual ? 'Vollbild-Visual aktiv' : 'Vollbild-Visuals'}</span>
+                      </button>
+                      {activeStageVisual && (
+                        <button
+                          type="button"
+                          onClick={resetStageVisual}
+                          className="px-2 py-1.5 rounded-lg text-[10px] font-mono font-bold text-rose-300 hover:bg-rose-500/20 border border-rose-400/30 transition"
+                          title="Reset: Standardansicht wiederherstellen"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                  )}
                   {!isDesktopApp && (
                     <button
                       onClick={handleOpenTvKiosk}

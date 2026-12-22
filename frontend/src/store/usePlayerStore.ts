@@ -302,6 +302,13 @@ export const usePlayerStore = create<PlayerState>()(
           isPlaying: true,
           currentTime: 0,
         });
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('miamusica:playback-started', {
+              detail: { hasQueue: Boolean(newQueue && newQueue.length > 0) },
+            })
+          );
+        }
       },
 
       togglePlay: () => {

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { useNavStore } from '@/store/useNavStore';
 import { useAudioAnalyzer } from '@/hooks/useAudioAnalyzer';
-import { Play, Pause, SkipBack, SkipForward, X, Maximize, Minimize, Volume2, VolumeX, Sparkles, Disc, Radio, Monitor } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward, X, Maximize, Minimize, Volume2, VolumeX, Sparkles, Disc, Radio, Monitor, RotateCcw } from 'lucide-react';
 
 interface Visualizer3DModalProps {
   isOpen: boolean;
@@ -36,6 +36,7 @@ export default function Visualizer3DModal({ isOpen, onClose, audioRef }: Visuali
     openZenScreensaver,
     setShowScreensaverMenu,
     showScreensaverMenu,
+    resetStageVisual,
   } = useNavStore();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
@@ -75,8 +76,28 @@ export default function Visualizer3DModal({ isOpen, onClose, audioRef }: Visuali
 
     handleMouseMove();
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !showScreensaverMenu) {
+      if (showScreensaverMenu) return;
+      if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'BrowserBack') {
+        e.preventDefault();
         onClose();
+        return;
+      }
+      if (e.key === 'MediaPlayPause' || e.key === ' ' || e.key === 'Enter' || e.key === 'OK') {
+        e.preventDefault();
+        handleMouseMove();
+        togglePlay();
+        return;
+      }
+      if (e.key === 'MediaTrackNext' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        handleMouseMove();
+        playNext();
+        return;
+      }
+      if (e.key === 'MediaTrackPrevious' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        handleMouseMove();
+        playPrevious();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -84,7 +105,7 @@ export default function Visualizer3DModal({ isOpen, onClose, audioRef }: Visuali
       window.removeEventListener('keydown', onKeyDown);
       if (hideControlsTimer.current) clearTimeout(hideControlsTimer.current);
     };
-  }, [isOpen, showScreensaverMenu, onClose]);
+  }, [isOpen, showScreensaverMenu, onClose, togglePlay, playNext, playPrevious]);
 
   const toggleFullscreenMode = () => {
     if (!containerRef.current) return;
@@ -701,9 +722,18 @@ export default function Visualizer3DModal({ isOpen, onClose, audioRef }: Visuali
             </button>
 
             <button
+              onClick={resetStageVisual}
+              className="p-2.5 sm:p-3 bg-black/70 hover:bg-rose-600/30 backdrop-blur-xl border border-rose-500/45 text-rose-300 rounded-2xl transition"
+              title="Reset: Standardansicht wiederherstellen (Visual aus)"
+              aria-label="Reset auf Standardansicht"
+            >
+              <RotateCcw className="w-4 h-4 sm:w-5 sm:h-5" />
+            </button>
+
+            <button
               onClick={onClose}
               className="p-2.5 sm:p-3 bg-black/70 hover:bg-pink-600/30 backdrop-blur-xl border border-pink-500/50 text-pink-400 rounded-2xl transition shadow-[0_0_20px_rgba(255,0,127,0.4)]"
-              title="Beenden (oder ESC)"
+              title="Zurück zur Mediathek (Visual bleibt aktiv · ESC)"
             >
               <X className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>

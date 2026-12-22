@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import axios from 'axios';
 import { usePlayerStore } from '@/store/usePlayerStore';
-import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Shuffle, Repeat, Repeat1, Infinity as InfinityIcon, Mic, Sparkles, Bookmark, Tv, Bot, Sliders, Users, Disc3, ListMusic, ListPlus, Compass, Wand2, Moon, Radio, Wifi, Minimize2, X, MoreHorizontal, ChevronDown, ChevronUp, Airplay, Heart, ThumbsUp } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Shuffle, Repeat, Repeat1, Infinity as InfinityIcon, Mic, Sparkles, Bookmark, Tv, Bot, Sliders, Disc3, ListMusic, ListPlus, Compass, Wand2, Moon, Radio, Wifi, Minimize2, X, MoreHorizontal, ChevronDown, ChevronUp, Airplay, Heart } from 'lucide-react';
 import { useNavStore } from '@/store/useNavStore';
 import { useAudioEngine } from '@/hooks/useAudioEngine';
 import { useHoldToSeek } from '@/hooks/useHoldToSeek';
@@ -532,30 +532,17 @@ export default function AudioPlayer() {
 
           <div className="flex items-center gap-1 flex-shrink-0">
             {isRateableTrack && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => toggleLikeCurrentTrack()}
-                  className={`p-2 min-w-[38px] min-h-[38px] flex items-center justify-center active:scale-90 transition ${
-                    isCurrentLiked ? 'text-cyan-300' : 'text-slate-400 hover:text-cyan-300'
-                  }`}
-                  title={isCurrentLiked ? 'Like entfernen' : 'Song liken'}
-                  aria-label={isCurrentLiked ? 'Like entfernen' : 'Song liken'}
-                >
-                  <ThumbsUp className={`w-4 h-4 ${isCurrentLiked ? 'fill-current' : ''}`} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggleFavoriteCurrentTrack()}
-                  className={`p-2 min-w-[38px] min-h-[38px] flex items-center justify-center active:scale-90 transition ${
-                    isCurrentFavorited ? 'text-pink-400' : 'text-slate-400 hover:text-pink-400'
-                  }`}
-                  title={isCurrentFavorited ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
-                  aria-label={isCurrentFavorited ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
-                >
-                  <Heart className={`w-4 h-4 ${isCurrentFavorited ? 'fill-current' : ''}`} />
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => toggleFavoriteCurrentTrack()}
+                className={`p-2 min-w-[38px] min-h-[38px] flex items-center justify-center active:scale-90 transition ${
+                  isCurrentFavorited ? 'text-pink-400' : 'text-slate-400 hover:text-pink-400'
+                }`}
+                title={isCurrentFavorited ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
+                aria-label={isCurrentFavorited ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
+              >
+                <Heart className={`w-4 h-4 ${isCurrentFavorited ? 'fill-current' : ''}`} />
+              </button>
             )}
             <button
               onClick={togglePlay}
@@ -1100,20 +1087,6 @@ export default function AudioPlayer() {
                     </span>
                     <span className={`text-[10px] px-1.5 py-0.5 rounded-md ${togetherSession ? 'bg-emerald-500/25 text-emerald-300 font-bold' : 'text-slate-500'}`}>
                       {togetherSession ? 'Live' : 'Aus'}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowMoreMenu(false);
-                      useNavStore.getState().openHubModal('party');
-                    }}
-                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-white/10 text-slate-200 transition text-left"
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <Users className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                      <span className="truncate">Familien-Party-Queue</span>
                     </span>
                   </button>
                 </div>

@@ -164,13 +164,14 @@ export default function Dashboard() {
     setShowDriveMode,
     showTvKiosk,
     setShowTvKiosk,
+    showIntroModal,
+    setShowIntroModal,
     setFlightMode,
     focusSearchTrigger,
   } = useNavStore();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [showToolsDropdown, setShowToolsDropdown] = useState(false);
   const [showFiltersPanel, setShowFiltersPanel] = useState(false);
-  const [showMobileExtras, setShowMobileExtras] = useState(false);
 
   useEffect(() => {
     if (focusSearchTrigger > 0) {
@@ -378,7 +379,6 @@ export default function Dashboard() {
   const [showDjModal, setShowDjModal] = useState(false);
   const [showExtrasModal, setShowExtrasModal] = useState(false);
   const [showRadioBookmarkModal, setShowRadioBookmarkModal] = useState(false);
-  const [showIntroModal, setShowIntroModal] = useState(false);
   const [shareToast, setShareToast] = useState('');
   const [lastShareLink, setLastShareLink] = useState<{ url: string; label: string } | null>(null);
   const shareToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1343,7 +1343,7 @@ export default function Dashboard() {
               )}
               <p className="text-[11px] sm:text-[10px] text-slate-400 sm:text-pink-400 truncate">{track.artist}</p>
               
-              {/* Genre Chip (Desktop / Tablet — only shown when a real genre is set) */}
+              {/* Genre & Release Year as subtle inline metadata (Desktop / Tablet) */}
               {track.genre && track.genre.trim().toLowerCase() !== 'unbekannt' && (
                 <button
                   onClick={(e) => {
@@ -1351,17 +1351,18 @@ export default function Dashboard() {
                     setSelectedGenreTrack(track);
                     setShowGenreModal(true);
                   }}
-                  className="hidden sm:inline-flex px-1.5 py-0.2 rounded bg-purple-500/15 border border-purple-500/30 text-purple-300 hover:text-cyan-300 hover:border-cyan-400/50 transition text-[9px] font-bold tracking-wider uppercase truncate max-w-[85px] flex-shrink-0"
+                  className="hidden sm:inline-flex items-center gap-1 text-[10px] text-slate-400 hover:text-cyan-300 transition truncate max-w-[100px] flex-shrink-0"
                   title="Genre anpassen"
                 >
-                  {track.genre}
+                  <span className="opacity-50">·</span>
+                  <span className="truncate">{track.genre}</span>
                 </button>
               )}
 
-              {/* Release Year Badge (Desktop / Tablet) */}
               {track.release_year && (
-                <span className="hidden sm:inline-flex px-1.5 py-0.2 rounded bg-cyan-950/70 border border-cyan-500/30 text-cyan-300 text-[9px] font-bold flex-shrink-0">
-                  {track.release_year}
+                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] text-slate-400 tabular-nums flex-shrink-0">
+                  <span className="opacity-50">·</span>
+                  <span>{track.release_year}</span>
                 </span>
               )}
 
@@ -1387,7 +1388,11 @@ export default function Dashboard() {
               )}
 
               {/* "Warum hier?" Ranking Reason Badge (visible in "Für dich" sort) */}
-              {sortBy === 'for_you' && rankingReasons[String(track.id)] && rankingReasons[String(track.id)] !== 'Neu in der Mediathek' && (() => {
+              {sortBy === 'for_you' &&
+                rankingReasons[String(track.id)] &&
+                rankingReasons[String(track.id)] !== 'Neu in der Mediathek' &&
+                rankingReasons[String(track.id)] !== 'Dein Favorit' &&
+                rankingReasons[String(track.id)] !== 'Gefällt dir' && (() => {
                 const reason = rankingReasons[String(track.id)];
                 const isSession = reason.includes('Session');
                 const isTime = reason.includes('Tageszeit');
@@ -1434,28 +1439,24 @@ export default function Dashboard() {
 
         {/* Right Quick Actions: Spotify/Apple Music Best Practice -> Heart + Add-to-Playlist + ••• (Desktop also Like/Dislike) */}
         <div className="flex items-center gap-0.5 sm:gap-1 flex-shrink-0 relative">
-          {/* Personal Like Button (Desktop inline, Mobile in ••• menu; auto-active when Favorited) */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleLikeTrack(track.id);
-            }}
-            className={`hidden sm:flex items-center p-1.5 rounded-lg transition ${
-              likedSet.has(track.id)
-                ? 'text-emerald-400 bg-emerald-500/15'
-                : 'text-slate-500 hover:text-emerald-400 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100'
-            }`}
-            title={
-              likedSet.has(track.id)
-                ? isFav
-                  ? 'Geliked (über Favorit) – klicken zum Entfernen'
-                  : 'Like entfernen'
-                : 'Gefällt mir (nur für mein Profil)'
-            }
-            aria-label="Gefällt mir"
-          >
-            <ThumbsUp className={`w-3.5 h-3.5 ${likedSet.has(track.id) ? 'fill-current' : ''}`} />
-          </button>
+          {/* Personal Like Button (Desktop inline when not already Favorited; Mobile in ••• menu) */}
+          {!isFav && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleLikeTrack(track.id);
+              }}
+              className={`hidden sm:flex items-center p-1.5 rounded-lg transition ${
+                likedSet.has(track.id)
+                  ? 'text-emerald-400 bg-emerald-500/15'
+                  : 'text-slate-500 hover:text-emerald-400 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100'
+              }`}
+              title={likedSet.has(track.id) ? 'Like entfernen' : 'Gefällt mir (nur für mein Profil)'}
+              aria-label="Gefällt mir"
+            >
+              <ThumbsUp className={`w-3.5 h-3.5 ${likedSet.has(track.id) ? 'fill-current' : ''}`} />
+            </button>
+          )}
 
           {/* Favorite Button (automatically sets Like in background) */}
           <button
@@ -1470,14 +1471,14 @@ export default function Dashboard() {
             <Heart className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
           </button>
 
-          {/* 1-Tap Add to Playlist Button (Inline on Mobile & Desktop) */}
+          {/* 1-Tap Add to Playlist Button (Desktop inline; Mobile via ••• menu to keep titles wide) */}
           <button
             onClick={(e) => {
               e.stopPropagation();
               setSelectedTrackForPlaylist(track);
               setShowAddToPlaylistModal(true);
             }}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-300 active:scale-95 transition md:opacity-0 md:group-hover:opacity-100 focus:opacity-100"
+            className="hidden sm:inline-flex p-1.5 rounded-lg text-slate-400 hover:text-emerald-300 active:scale-95 transition md:opacity-0 md:group-hover:opacity-100 focus:opacity-100"
             title="In Playlist speichern"
             aria-label="In Playlist speichern"
           >
@@ -1761,109 +1762,7 @@ export default function Dashboard() {
                   Allegra{user?.username ? `, ${user.username}` : ''}
                 </h1>
               </div>
-
-              {/* Mobile: Single clean "Extras" toggle */}
-              <button
-                type="button"
-                onClick={() => setShowMobileExtras((v) => !v)}
-                className="sm:hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-slate-200 text-xs font-medium flex-shrink-0 active:scale-95 transition"
-              >
-                <span>Extras</span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showMobileExtras ? 'rotate-180' : ''}`} />
-              </button>
-
-              {/* Desktop: Shortcut Pills */}
-              <div className="hidden sm:flex items-center gap-2 flex-wrap">
-                <button
-                  onClick={() => {
-                    axios.post('/api/extras/feature-event', { feature_key: 'jukebox' }, { withCredentials: true }).catch(() => {});
-                    setShowJukebox(true);
-                  }}
-                  className="whitespace-nowrap flex-shrink-0 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/25 to-pink-600/25 border border-amber-400/60 text-amber-200 hover:border-cyan-400 text-xs font-bold transition shadow-[0_0_12px_rgba(245,158,11,0.25)]"
-                >
-                  🎰 Jukebox
-                </button>
-                <button
-                  onClick={() => openFamilyHub('party')}
-                  className="whitespace-nowrap flex-shrink-0 px-3 py-1.5 rounded-xl bg-pink-500/15 border border-pink-400/40 text-pink-200 hover:bg-pink-500/25 text-xs font-bold transition"
-                >
-                  🎉 Party-Queue
-                </button>
-                <button
-                  onClick={() => setShowDriveMode(true)}
-                  className="whitespace-nowrap flex-shrink-0 px-3 py-1.5 rounded-xl bg-blue-500/15 border border-blue-400/40 text-blue-200 hover:bg-blue-500/25 text-xs font-bold transition"
-                  title="Riesige Tasten fürs Auto oder unterwegs"
-                >
-                  🚗 Drive Mode
-                </button>
-                <button
-                  onClick={() => setShowTvKiosk(true)}
-                  className="whitespace-nowrap flex-shrink-0 px-3 py-1.5 rounded-xl bg-purple-500/15 border border-purple-400/40 text-purple-200 hover:bg-purple-500/25 text-xs font-bold transition"
-                  title="Vollbild-Anzeige für Tablet & Smart-TV"
-                >
-                  📺 TV-Kiosk
-                </button>
-                <button
-                  onClick={() => setShowIntroModal(true)}
-                  className="whitespace-nowrap flex-shrink-0 px-3 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/25 text-xs font-bold transition"
-                  title="3-Schritt-Kurzanleitung öffnen"
-                >
-                  ℹ️ Intro
-                </button>
-              </div>
             </div>
-
-            {/* Mobile Collapsible Extras Drawer */}
-            {showMobileExtras && (
-              <div className="sm:hidden grid grid-cols-2 gap-2 pt-1 animate-fadeIn">
-                <button
-                  onClick={() => {
-                    setShowMobileExtras(false);
-                    axios.post('/api/extras/feature-event', { feature_key: 'jukebox' }, { withCredentials: true }).catch(() => {});
-                    setShowJukebox(true);
-                  }}
-                  className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-amber-200 text-xs font-semibold text-left"
-                >
-                  🎰 Jukebox
-                </button>
-                <button
-                  onClick={() => {
-                    setShowMobileExtras(false);
-                    openFamilyHub('party');
-                  }}
-                  className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-pink-200 text-xs font-semibold text-left"
-                >
-                  🎉 Party-Queue
-                </button>
-                <button
-                  onClick={() => {
-                    setShowMobileExtras(false);
-                    setFlightMode(true);
-                  }}
-                  className="col-span-2 px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-white text-xs font-semibold text-left"
-                >
-                  ✈️ Flug-Modus (Reduce to the Max · 14h Offline)
-                </button>
-                <button
-                  onClick={() => {
-                    setShowMobileExtras(false);
-                    setShowDriveMode(true);
-                  }}
-                  className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-sky-200 text-xs font-semibold text-left"
-                >
-                  🚗 Auto-Modus
-                </button>
-                <button
-                  onClick={() => {
-                    setShowMobileExtras(false);
-                    setShowIntroModal(true);
-                  }}
-                  className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-cyan-200 text-xs font-semibold text-left"
-                >
-                  ℹ️ Kurzanleitung
-                </button>
-              </div>
-            )}
 
             {/* Smart Mixes (Discovery-First 2x2 Cover-Mosaic Tiles) */}
             {homeSmartPlaylists.length > 0 && (
@@ -1979,7 +1878,7 @@ export default function Dashboard() {
                 subtitle={
                   activeMix
                     ? activeMix.description
-                    : 'Überraschende Schätze, Zeitreisen & Vibes aus deiner Sammlung (ohne Favoriten-Schleife)'
+                    : 'Schätze, Zeitreisen & Vibes aus deiner Sammlung'
                 }
                 currentTrackId={currentTrack?.id}
                 isPlaying={isPlaying}
@@ -2012,6 +1911,53 @@ export default function Dashboard() {
               />
             );
           })()}
+
+          {/* Mobile: Modi & Erlebnisse (calmly placed at bottom of Start; Desktop uses Sidebar) */}
+          <section className="md:hidden pt-1 space-y-2.5">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400 px-0.5">
+              Modi &amp; Erlebnisse
+            </h2>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  axios.post('/api/extras/feature-event', { feature_key: 'jukebox' }, { withCredentials: true }).catch(() => {});
+                  setShowJukebox(true);
+                }}
+                className="px-3 py-2.5 rounded-xl bg-white/[0.05] border border-white/10 text-amber-200 text-xs font-semibold text-left active:scale-[0.98] transition"
+              >
+                🎰 Jukebox
+              </button>
+              <button
+                type="button"
+                onClick={() => openFamilyHub('party')}
+                className="px-3 py-2.5 rounded-xl bg-white/[0.05] border border-white/10 text-pink-200 text-xs font-semibold text-left active:scale-[0.98] transition"
+              >
+                🎉 Party-Queue
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowDriveMode(true)}
+                className="px-3 py-2.5 rounded-xl bg-white/[0.05] border border-white/10 text-sky-200 text-xs font-semibold text-left active:scale-[0.98] transition"
+              >
+                🚗 Auto-Modus
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowTvKiosk(true)}
+                className="px-3 py-2.5 rounded-xl bg-white/[0.05] border border-white/10 text-purple-200 text-xs font-semibold text-left active:scale-[0.98] transition"
+              >
+                📺 TV-Kiosk
+              </button>
+              <button
+                type="button"
+                onClick={() => setFlightMode(true)}
+                className="col-span-2 px-3 py-2.5 rounded-xl bg-white/[0.08] border border-white/15 text-white text-xs font-semibold text-left active:scale-[0.98] transition"
+              >
+                ✈️ Flug-Modus (Reduce to the Max · 14h Offline)
+              </button>
+            </div>
+          </section>
         </div>
       )}
 
@@ -2076,18 +2022,22 @@ export default function Dashboard() {
           setShowDislikedHidden(false);
         };
 
+        const subTabs = [
+          { id: 'tracks' as const, label: 'Titel', count: tracks.length, icon: Music },
+          { id: 'playlists' as const, label: 'Playlists', count: playlists.length, icon: ListMusic },
+          { id: 'favorites' as const, label: 'Favoriten', count: favorites.length, icon: Heart },
+          { id: 'albums' as const, label: 'Alben', count: albumList.length, icon: Disc },
+          { id: 'artists' as const, label: 'Künstler', count: artistList.length, icon: UserIcon },
+        ];
+        const activeSubTabMeta = subTabs.find((t) => t.id === librarySubTab) || subTabs[0];
+        const ActiveSubTabIcon = activeSubTabMeta.icon;
+
         return (
         <div className="sm:scratchy-glass-card sm:rounded-2xl sm:p-3 space-y-2.5 relative font-sans sm:font-mono sm:border sm:border-purple-500/30">
-          {/* Row 1: Sub-Tabs + Compact Tools Icon Menu */}
+          {/* Row 1: Sub-Tabs on Mobile/Small Tablet (< md), Clean Active Heading on Desktop (md+ uses Sidebar) + Tools Icon */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none text-xs font-medium sm:font-bold w-full sm:w-auto">
-              {[
-                { id: 'tracks' as const, label: 'Titel', count: tracks.length, icon: Music },
-                { id: 'playlists' as const, label: 'Playlists', count: playlists.length, icon: ListMusic },
-                { id: 'favorites' as const, label: 'Favoriten', count: favorites.length, icon: Heart },
-                { id: 'albums' as const, label: 'Alben', count: albumList.length, icon: Disc },
-                { id: 'artists' as const, label: 'Künstler', count: artistList.length, icon: UserIcon },
-              ].map((t) => {
+            <div className="flex md:hidden items-center gap-1.5 overflow-x-auto scrollbar-none text-xs font-medium sm:font-bold w-full sm:w-auto">
+              {subTabs.map((t) => {
                 const Icon = t.icon;
                 const active = librarySubTab === t.id;
                 return (
@@ -2108,6 +2058,13 @@ export default function Dashboard() {
                   </button>
                 );
               })}
+            </div>
+
+            {/* Desktop active section heading (avoids duplicating left Sidebar navigation) */}
+            <div className="hidden md:flex items-center gap-2 px-1">
+              <ActiveSubTabIcon className="w-4 h-4 text-pink-400" />
+              <h2 className="text-sm font-bold tracking-wide text-slate-100">{activeSubTabMeta.label}</h2>
+              <span className="text-xs text-slate-400 tabular-nums">({activeSubTabMeta.count})</span>
             </div>
 
             {/* Compact Maintenance Icon Button (Desktop/Tablet) */}
@@ -2210,25 +2167,6 @@ export default function Dashboard() {
                     </span>
                   )}
                 </button>
-
-                <div
-                  className="hidden lg:flex items-center gap-1.5 bg-[#0a0512]/90 border border-cyan-500/35 rounded-xl px-2.5 py-2 text-xs text-cyan-300 flex-shrink-0"
-                  title="Weiterhören nach Song-Start in der Mediathek"
-                >
-                  <Shuffle className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                  <select
-                    value={libraryPlayMode}
-                    onChange={(e) => setLibraryPlayMode(e.target.value as LibraryPlayMode)}
-                    aria-label="Weiterhören-Modus nach Song-Start"
-                    className="bg-transparent font-mono text-xs text-slate-100 focus:outline-none cursor-pointer"
-                  >
-                    {LIBRARY_PLAY_MODE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value} className="bg-slate-900 text-slate-100">
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
 
                 <div className="hidden sm:flex items-center gap-1.5 bg-[#0a0512]/90 border border-pink-500/35 rounded-xl px-2.5 py-2 text-xs text-cyan-300 flex-shrink-0">
                   <ArrowUpDown className="w-3.5 h-3.5 text-pink-400 shrink-0" />
@@ -2385,7 +2323,7 @@ export default function Dashboard() {
                   )}
                 </div>
 
-                <div className="flex lg:hidden items-center gap-1.5 bg-white/5 sm:bg-[#0a0512]/90 border border-white/10 sm:border-cyan-500/35 rounded-xl px-2.5 py-1.5 text-xs text-cyan-300 flex-1 sm:flex-initial min-w-[170px]">
+                <div className="flex items-center gap-1.5 bg-white/5 sm:bg-[#0a0512]/90 border border-white/10 sm:border-cyan-500/35 rounded-xl px-2.5 py-1.5 text-xs text-cyan-300 flex-1 sm:flex-initial min-w-[170px]">
                   <Shuffle className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                   <span className="text-[10px] uppercase tracking-wider text-slate-400">Danach</span>
                   <select

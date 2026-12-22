@@ -54,6 +54,7 @@ interface NavState {
   showJukebox: boolean;
   showDriveMode: boolean;
   showTvKiosk: boolean;
+  showIntroModal: boolean;
   zenMode: boolean;
   flightMode: boolean;
   showMiaAssistant: boolean;
@@ -74,6 +75,7 @@ interface NavState {
   setShowJukebox: (show: boolean) => void;
   setShowDriveMode: (show: boolean) => void;
   setShowTvKiosk: (show: boolean) => void;
+  setShowIntroModal: (show: boolean) => void;
   setZenMode: (zen: boolean) => void;
   setFlightMode: (flight: boolean) => void;
   setShowMiaAssistant: (show: boolean) => void;
@@ -100,6 +102,7 @@ export const useNavStore = create<NavState>((set) => ({
   showJukebox: false,
   showDriveMode: false,
   showTvKiosk: false,
+  showIntroModal: false,
   zenMode: false,
   flightMode: false,
   showMiaAssistant: false,
@@ -124,6 +127,7 @@ export const useNavStore = create<NavState>((set) => ({
   setShowJukebox: (showJukebox) => set({ showJukebox }),
   setShowDriveMode: (showDriveMode) => set({ showDriveMode }),
   setShowTvKiosk: (showTvKiosk) => set({ showTvKiosk }),
+  setShowIntroModal: (showIntroModal) => set({ showIntroModal }),
   setZenMode: (zenMode) =>
     set((state) => ({
       zenMode,

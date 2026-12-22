@@ -431,7 +431,7 @@ export default function DiscoverStage({
             {heading}
           </h2>
           {subtitle && (
-            <p className="text-[11px] text-slate-400 truncate mt-0.5">{subtitle}</p>
+            <p className="hidden sm:block text-[11px] text-slate-400 truncate mt-0.5">{subtitle}</p>
           )}
         </div>
 
@@ -585,16 +585,16 @@ export default function DiscoverStage({
           <button
             type="button"
             onClick={toggleFullscreen}
-            className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1 transition ${
+            className={`p-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1 transition ${
               isFullscreen
-                ? 'bg-pink-600/80 hover:bg-pink-500 border-pink-400/70 text-white shadow-sm'
+                ? 'px-2.5 bg-pink-600/80 hover:bg-pink-500 border-pink-400/70 text-white shadow-sm'
                 : 'bg-slate-900/90 hover:bg-slate-800 border-purple-400/40 text-purple-200 hover:text-white'
             }`}
             title={isFullscreen ? 'Vollbild beenden (ESC)' : 'Deck im Vollbild starten'}
             aria-label={isFullscreen ? 'Vollbild beenden' : 'Vollbild starten'}
           >
-            {isFullscreen ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
-            <span>{isFullscreen ? 'Schliessen' : 'Vollbild'}</span>
+            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            {isFullscreen && <span>Schliessen</span>}
           </button>
 
           <button
@@ -608,7 +608,7 @@ export default function DiscoverStage({
             <span className="hidden sm:inline">Neu entdecken</span>
           </button>
 
-          {isMixSelected && onClearMix ? (
+          {isMixSelected && onClearMix && (
             <button
               type="button"
               onClick={onClearMix}
@@ -616,16 +616,6 @@ export default function DiscoverStage({
             >
               ✕ Mix schliessen
             </button>
-          ) : (
-            onOpenLibrary && (
-              <button
-                type="button"
-                onClick={onOpenLibrary}
-                className="text-xs sm:text-[11px] font-semibold text-pink-300 hover:text-cyan-300 transition px-1"
-              >
-                Mediathek{typeof totalTrackCount === 'number' ? ` (${totalTrackCount})` : ''} →
-              </button>
-            )
           )}
         </div>
       </div>

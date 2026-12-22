@@ -29,6 +29,7 @@ import {
   Upload,
   Car,
   Tv,
+  Plane,
   PictureInPicture2,
   RefreshCw,
   Sliders,
@@ -49,7 +50,6 @@ import ProfileModal from '@/components/ProfileModal';
 import FeatureSuggestionsModal from '@/components/FeatureSuggestionsModal';
 import CoinDropModal from '@/components/CoinDropModal';
 import TvRemoteModal from '@/components/TvRemoteModal';
-import SkinSwitcher from '@/components/SkinSwitcher';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -64,6 +64,9 @@ export default function Navbar() {
     openHubModal,
     setShowJukebox,
     setShowDriveMode,
+    setShowTvKiosk,
+    setFlightMode,
+    setShowIntroModal,
     setShowScreensaverMenu,
     activeStageVisual,
     resetStageVisual,
@@ -442,6 +445,39 @@ export default function Navbar() {
                     <span>🎉 Familien-Party</span>
                   </button>
                   <button
+                    type="button"
+                    onClick={() => {
+                      setShowDriveMode(true);
+                      if (!isHomePage) router.push('/');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-medium text-slate-300 hover:text-sky-300 hover:bg-sky-500/15 transition"
+                    title="Riesige Tasten fürs Auto oder unterwegs"
+                  >
+                    <Car className="w-3.5 h-3.5 text-sky-400" />
+                    <span>🚗 Auto-Modus</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowTvKiosk(true);
+                      if (!isHomePage) router.push('/');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-medium text-slate-300 hover:text-purple-300 hover:bg-purple-500/15 transition"
+                    title="Vollbild-Anzeige für Tablet & Smart-TV"
+                  >
+                    <Tv className="w-3.5 h-3.5 text-purple-400" />
+                    <span>📺 TV-Kiosk</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFlightMode(true)}
+                    className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-medium text-slate-300 hover:text-cyan-200 hover:bg-cyan-500/15 transition"
+                    title="Reduce to the Max — 14h-Flug Offline-Modus"
+                  >
+                    <Plane className="w-3.5 h-3.5 text-cyan-300" />
+                    <span>✈️ Flug-Modus</span>
+                  </button>
+                  <button
                     onClick={() => setShowWhatsNew(true)}
                     className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-medium text-pink-300 hover:bg-pink-500/15 transition"
                   >
@@ -458,7 +494,6 @@ export default function Navbar() {
         <div className="pt-3 border-t border-purple-500/25">
           {user ? (
             <div className="space-y-2.5">
-              <SkinSwitcher />
               <div className="flex items-center justify-between px-2 py-1.5 rounded-xl bg-slate-900/70 border border-slate-800">
                 <button
                   onClick={() => setShowProfileModal(true)}
@@ -632,6 +667,12 @@ export default function Navbar() {
           setShowProfileModal(false);
           closeProfileModal();
           setShowBillingModal(true);
+        }}
+        onOpenIntro={() => {
+          setShowProfileModal(false);
+          closeProfileModal();
+          setShowIntroModal(true);
+          if (!isHomePage) router.push('/');
         }}
       />
       <FeatureSuggestionsModal

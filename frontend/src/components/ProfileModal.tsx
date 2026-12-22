@@ -5,7 +5,7 @@ import { useEscapeClose } from '@/hooks/useEscapeClose';
 import { askConfirm, showToast } from '@/lib/appFeedback';
 import { createPortal } from 'react-dom';
 import axios from 'axios';
-import { X, KeyRound, Users, UserPlus, Trash2, CheckCircle2, AlertCircle, Shield, Link2, QrCode, Copy, Check, Settings, LogOut, Lightbulb, Coins, Upload, Plane, CreditCard, Globe, Trophy, Activity } from 'lucide-react';
+import { X, KeyRound, Users, UserPlus, Trash2, CheckCircle2, AlertCircle, Shield, Link2, QrCode, Copy, Check, Settings, LogOut, Lightbulb, Coins, Upload, Plane, CreditCard, Globe, Trophy, Activity, Info } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useNavStore } from '@/store/useNavStore';
@@ -40,9 +40,10 @@ interface ProfileModalProps {
   onOpenCoinDrop?: () => void;
   onOpenUpload?: () => void;
   onOpenBilling?: () => void;
+  onOpenIntro?: () => void;
 }
 
-export default function ProfileModal({ isOpen, initialTab = 'password', onClose, onOpenSuggestions, onOpenWrapped, onOpenHealth, onOpenCoinDrop, onOpenUpload, onOpenBilling }: ProfileModalProps) {
+export default function ProfileModal({ isOpen, initialTab = 'password', onClose, onOpenSuggestions, onOpenWrapped, onOpenHealth, onOpenCoinDrop, onOpenUpload, onOpenBilling, onOpenIntro }: ProfileModalProps) {
   useEscapeClose(isOpen, onClose);
   const { user, logout } = useAuthStore();
   const lang = useLangStore((s) => s.lang);
@@ -573,10 +574,10 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
           )}
         </div>
 
-        {/* Mobile Quick Controls (Design Skin + Flight Mode + Upload moved out of mobile top header) */}
-        <div className="md:hidden px-5 py-3 border-t border-white/10 bg-[#0b0616]/90 flex flex-wrap items-center justify-between gap-2">
+        {/* Design Skin (Desktop & Mobile) + Mobile Quick Controls */}
+        <div className="px-5 py-3 border-t border-white/10 bg-[#0b0616]/90 flex flex-wrap items-center justify-between gap-2">
           <SkinSwitcher compact />
-          <div className="flex items-center gap-2">
+          <div className="flex md:hidden items-center gap-2">
             <button
               type="button"
               onClick={() => {
@@ -630,7 +631,7 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
               <button
                 type="button"
                 onClick={onOpenBilling}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 hover:bg-emerald-500/25 text-xs font-mono font-bold transition"
+                className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 hover:bg-emerald-500/25 text-xs font-mono font-bold transition"
                 title="Abo, Plan & Familienspeicher verwalten"
               >
                 <CreditCard className="w-3.5 h-3.5 text-emerald-300" />
@@ -667,6 +668,17 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
               >
                 <Lightbulb className="w-3.5 h-3.5 text-amber-300" />
                 <span>Idee</span>
+              </button>
+            )}
+            {onOpenIntro && (
+              <button
+                type="button"
+                onClick={onOpenIntro}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 hover:bg-cyan-500/25 text-xs font-mono font-bold transition"
+                title="3-Schritt-Kurzanleitung öffnen"
+              >
+                <Info className="w-3.5 h-3.5 text-cyan-300" />
+                <span>Kurzanleitung</span>
               </button>
             )}
           </div>

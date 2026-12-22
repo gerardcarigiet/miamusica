@@ -187,7 +187,7 @@ function InviteContent() {
           <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center">
             <CheckCircle2 className="w-6 h-6 text-emerald-400" />
           </div>
-          <h1 className="text-lg font-bold text-white">Willkommen, {activatedUser}!</h1>
+          <h1 className="text-lg font-bold text-white">Allegra, {activatedUser}!</h1>
           <p className="text-xs text-slate-300">
             Dein MiaMusica-Konto ist aktiviert. Lege die App jetzt in 2 Tipps auf deinen Home-Bildschirm:
           </p>

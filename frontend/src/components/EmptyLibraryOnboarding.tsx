@@ -22,7 +22,7 @@ export default function EmptyLibraryOnboarding({
       </div>
 
       <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-        Willkommen{username ? `, ${username}` : ''}!
+        Allegra{username ? `, ${username}` : ''}!
       </h2>
       <p className="text-sm text-slate-300 mt-2 max-w-md mx-auto leading-relaxed">
         Eure private Familien-Mediathek ist bereit. Lade eure ersten Songs oder Ordner hoch — oder höre sofort los.

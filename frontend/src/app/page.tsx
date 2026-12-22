@@ -1763,7 +1763,7 @@ export default function Dashboard() {
                   </p>
                 </div>
                 <h1 className="text-xl sm:text-2xl font-bold sm:font-black tracking-tight sm:tracking-wide text-white sm:text-transparent sm:bg-clip-text sm:bg-gradient-to-r sm:from-pink-400 sm:via-purple-300 sm:to-cyan-300 truncate">
-                  Willkommen{user?.username ? `, ${user.username}` : ''}
+                  Allegra{user?.username ? `, ${user.username}` : ''}
                 </h1>
               </div>
 

@@ -209,24 +209,24 @@ export default function Navbar() {
 
   return (
     <>
-      {/* Desktop & Web Left Sidebar — Swiss Hi-Fi Precision Instrumentarium */}
-      <aside className="hidden md:flex fixed top-0 left-0 bottom-0 w-60 bg-[#131315] border-r border-white/[0.07] z-40 flex-col justify-between p-4 pb-24">
+      {/* Desktop & Web Left Sidebar — Warmes Hi-Fi-Atelier */}
+      <aside className="hidden md:flex fixed top-0 left-0 bottom-0 w-60 bg-[#171512] border-r border-white/[0.07] z-40 flex-col justify-between p-4 pb-24">
         <div className="space-y-5 overflow-y-auto pr-1">
-          {/* Brand Logo — Monolith Vinyl Emblem + Clean Wordmark */}
+          {/* Brand Logo — Restored MiaMusica Music/Vinyl Icon + Clean Wordmark */}
           <button
             onClick={() => handleNavSection('discover')}
             className="flex items-center gap-2.5 group w-full text-left px-1"
           >
-            <div className="relative flex items-center justify-center flex-shrink-0 w-8 h-8 rounded-lg bg-[#0B0B0C] border border-white/10">
-              <div
-                className={`w-5 h-5 rounded-full border border-white/20 flex items-center justify-center ${
-                  isPlaying ? 'animate-[spin_6s_linear_infinite]' : ''
-                }`}
-              >
-                <div className="w-2 h-2 rounded-full bg-[#E84A27]" />
-              </div>
-            </div>
-            <span className="text-[15px] font-semibold tracking-tight text-[#F4F3EF] font-sans block leading-tight">
+            <img
+              src="/icon-192.png"
+              alt="MiaMusica"
+              width={32}
+              height={32}
+              className={`w-8 h-8 rounded-lg object-cover border border-white/10 shadow-sm ${
+                isPlaying ? 'ring-1 ring-[#C9A96E]/60' : ''
+              }`}
+            />
+            <span className="text-[15px] font-semibold tracking-tight text-[#F5F2EB] font-sans block leading-tight">
               MiaMusica
             </span>
           </button>
@@ -240,7 +240,7 @@ export default function Navbar() {
               onClick={() => handleNavSection('discover')}
               className={navItemClass(isHomePage && section === 'discover')}
             >
-              <Compass className={`w-4 h-4 flex-shrink-0 ${isHomePage && section === 'discover' ? 'text-[#E84A27]' : 'text-[#A3A19C]'}`} strokeWidth={1.5} />
+              <Compass className={`w-4 h-4 flex-shrink-0 ${isHomePage && section === 'discover' ? 'text-[#C9A96E]' : 'text-[#A3A19C]'}`} strokeWidth={1.5} />
               <span>{t.navDiscover}</span>
             </button>
 
@@ -248,7 +248,7 @@ export default function Navbar() {
               onClick={() => handleNavSection('radio')}
               className={navItemClass(isHomePage && section === 'radio')}
             >
-              <Radio className={`w-4 h-4 flex-shrink-0 ${isHomePage && section === 'radio' ? 'text-[#E84A27]' : 'text-[#A3A19C]'}`} strokeWidth={1.5} />
+              <Radio className={`w-4 h-4 flex-shrink-0 ${isHomePage && section === 'radio' ? 'text-[#C9A96E]' : 'text-[#A3A19C]'}`} strokeWidth={1.5} />
               <span>{t.navRadio}</span>
             </button>
 
@@ -258,9 +258,9 @@ export default function Navbar() {
                 className={navItemClass(isImportPage)}
               >
                 {isDesktopApp ? (
-                  <Disc3 className={`w-4 h-4 flex-shrink-0 ${isImportPage ? 'text-[#E84A27]' : 'text-[#A3A19C]'}`} strokeWidth={1.5} />
+                  <Disc3 className={`w-4 h-4 flex-shrink-0 ${isImportPage ? 'text-[#C9A96E]' : 'text-[#A3A19C]'}`} strokeWidth={1.5} />
                 ) : (
-                  <Upload className={`w-4 h-4 flex-shrink-0 ${isImportPage ? 'text-[#E84A27]' : 'text-[#A3A19C]'}`} strokeWidth={1.5} />
+                  <Upload className={`w-4 h-4 flex-shrink-0 ${isImportPage ? 'text-[#C9A96E]' : 'text-[#A3A19C]'}`} strokeWidth={1.5} />
                 )}
                 <span className="truncate">{isDesktopApp ? t.navCdImport : t.navUpload}</span>
               </Link>
@@ -292,7 +292,7 @@ export default function Navbar() {
                         : 'text-[#A3A19C] hover:text-[#F4F3EF] hover:bg-white/[0.04]'
                     }`}
                   >
-                    <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#E84A27]' : 'text-[#A3A19C]'}`} strokeWidth={1.5} />
+                    <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#C9A96E]' : 'text-[#A3A19C]'}`} strokeWidth={1.5} />
                     <span>{item.label}</span>
                   </button>
                 );
@@ -471,7 +471,7 @@ export default function Navbar() {
                 </button>
                 <button
                   onClick={() => logout()}
-                  className="p-1.5 text-[#A3A19C] hover:text-[#E84A27] transition rounded-lg hover:bg-white/[0.05]"
+                  className="p-1.5 text-[#A3A19C] hover:text-[#C9A96E] transition rounded-lg hover:bg-white/[0.05]"
                   title={t.navLogout}
                   aria-label={t.navLogout}
                 >
@@ -482,7 +482,7 @@ export default function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="w-full flex items-center justify-center gap-1.5 bg-[#E84A27] hover:bg-[#FF5B36] text-white font-semibold px-3 py-2 rounded-lg text-xs font-sans transition"
+              className="w-full flex items-center justify-center gap-1.5 bg-[#C9A96E] hover:bg-[#DEC088] text-[#14120E] font-semibold px-3 py-2 rounded-lg text-xs font-sans transition"
             >
               <LogIn className="w-4 h-4" strokeWidth={1.75} />
               <span>{t.loginBtn}</span>

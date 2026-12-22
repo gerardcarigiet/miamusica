@@ -120,7 +120,7 @@ export default function RootLayout({
         <meta name="robots" content="noindex, nofollow, noarchive" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#0B0B0C" />
+        <meta name="theme-color" content="#0F0E0C" />
 
         {/* Apple iOS PWA support */}
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -135,14 +135,14 @@ export default function RootLayout({
       <body
         className={
           showStealthShell
-            ? 'bg-[#0B0B0C] text-[#F4F3EF] flex flex-col min-h-screen antialiased font-sans relative selection:bg-[#E84A27] selection:text-white'
-            : 'bg-[#0B0B0C] text-[#F4F3EF] flex flex-col min-h-screen antialiased font-sans relative selection:bg-[#E84A27] selection:text-white'
+            ? 'bg-[#0F0E0C] text-[#F5F2EB] flex flex-col min-h-screen antialiased font-sans relative selection:bg-[#C9A96E] selection:text-[#14120E]'
+            : 'bg-[#0F0E0C] text-[#F5F2EB] flex flex-col min-h-screen antialiased font-sans relative selection:bg-[#C9A96E] selection:text-[#14120E]'
         }
         style={
           showStealthShell
             ? {
                 backgroundImage:
-                  'radial-gradient(ellipse 75% 45% at 50% -12%, rgba(232, 74, 39, 0.11), transparent 62%)',
+                  'radial-gradient(ellipse 75% 45% at 50% -12%, rgba(201, 169, 110, 0.11), transparent 62%)',
               }
             : undefined
         }

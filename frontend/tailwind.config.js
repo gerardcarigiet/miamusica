@@ -8,22 +8,22 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        obsidian: {
-          canvas: '#0B0B0C',
-          surface1: '#131315',
-          surface2: '#1B1B1E',
-          surface3: '#252529',
+        atelier: {
+          canvas: '#0F0E0C',
+          surface1: '#171512',
+          surface2: '#201D19',
+          surface3: '#2A2621',
         },
         paper: {
-          canvas: '#F4F2ED',
-          surface1: '#ECEAE3',
+          canvas: '#F4F1EA',
+          surface1: '#EBE6DC',
           surface2: '#FFFFFF',
-          surface3: '#E2DFD7',
+          surface3: '#E0D9CC',
         },
-        signal: {
-          DEFAULT: '#E84A27',
-          hover: '#FF5B36',
-          light: '#D93D1A',
+        brass: {
+          DEFAULT: '#C9A96E',
+          hover: '#DEC088',
+          deep: '#9A7432',
         },
       },
       fontFamily: {

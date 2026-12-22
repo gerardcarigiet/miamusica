@@ -4,36 +4,36 @@
 @import './skins.css';
 
 :root {
-  /* Swiss Hi-Fi Monolith — Obsidian Anodized (Default Semantic Tokens) */
-  --bg-canvas: #0B0B0C;
-  --bg-surface-1: #131315;
-  --bg-surface-2: #1B1B1E;
-  --bg-surface-3: #252529;
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-default: rgba(255, 255, 255, 0.11);
-  --border-strong: rgba(255, 255, 255, 0.20);
-  --text-primary: #F4F3EF;
-  --text-secondary: #A3A19C;
-  --text-tertiary: #6E6D68;
-  --accent-signal: #E84A27;
-  --accent-signal-hi: #FF5B36;
-  --accent-signal-bg: rgba(232, 74, 39, 0.12);
-  --status-ok: #3FB97A;
-  --status-warn: #D99B26;
-  --status-danger: #E04848;
+  /* Warmes Hi-Fi-Atelier — Rauchschwarz & Gebürstetes Champagner-Messing (Default) */
+  --bg-canvas: #0F0E0C;
+  --bg-surface-1: #171512;
+  --bg-surface-2: #201D19;
+  --bg-surface-3: #2A2621;
+  --border-subtle: rgba(245, 242, 235, 0.06);
+  --border-default: rgba(245, 242, 235, 0.11);
+  --border-strong: rgba(201, 169, 110, 0.32);
+  --text-primary: #F5F2EB;
+  --text-secondary: #A8A196;
+  --text-tertiary: #756E64;
+  --accent-signal: #C9A96E;
+  --accent-signal-hi: #DEC088;
+  --accent-signal-bg: rgba(201, 169, 110, 0.13);
+  --status-ok: #4FBF82;
+  --status-warn: #D9A441;
+  --status-danger: #DC5555;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
   --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;
 
   /* Legacy Synthwave / Ambient Fallbacks */
-  --background: #0B0B0C;
-  --foreground: #F4F3EF;
+  --background: #0F0E0C;
+  --foreground: #F5F2EB;
   --neon-pink: #ff007f;
   --neon-cyan: #00f0ff;
   --neon-purple: #a200ff;
   --neon-yellow: #facc15;
-  --cover-primary: #E84A27;
-  --cover-secondary: #F4F3EF;
-  --cover-glow-bg: rgba(232, 74, 39, 0.14);
+  --cover-primary: #C9A96E;
+  --cover-secondary: #F5F2EB;
+  --cover-glow-bg: rgba(201, 169, 110, 0.12);
 }
 
 html,
@@ -73,7 +73,7 @@ html.app-backgrounded *::after {
 
 /* Accessible keyboard focus indicator across all interactive elements */
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--accent-signal, #E84A27);
+  outline: 2px solid var(--accent-signal, #C9A96E);
   outline-offset: 2px;
 }
 

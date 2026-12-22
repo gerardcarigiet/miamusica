@@ -132,7 +132,7 @@ export default function NowPlayingShowcaseModal({
       className="fixed inset-0 z-[210] flex flex-col justify-between text-[#F4F3EF] font-sans overflow-hidden select-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       style={{
         background:
-          'radial-gradient(ellipse 95% 50% at 50% 8%, rgba(232, 74, 39, 0.12), #0B0B0C 62%, #070708 100%)',
+          'radial-gradient(ellipse 95% 50% at 50% 8%, rgba(201, 169, 110, 0.14), #0F0E0C 62%, #090807 100%)',
       }}
     >
       {/* Subtle Cover Color Aura Backdrop */}
@@ -173,7 +173,7 @@ export default function NowPlayingShowcaseModal({
           className="px-2.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-white/90 flex items-center gap-1 active:scale-95 transition"
           title="Ansicht wechseln (Vinyl / Cover)"
         >
-          <Sparkles className="w-3.5 h-3.5 text-[#E84A27]" />
+          <Sparkles className="w-3.5 h-3.5 text-[#C9A96E]" />
           <span>{visualStyle === 'vinyl' ? 'Vinyl' : 'Cover'}</span>
         </button>
       </div>
@@ -187,7 +187,7 @@ export default function NowPlayingShowcaseModal({
               className="absolute inset-2 rounded-full opacity-55 transition-colors duration-700"
               style={{
                 background:
-                  'radial-gradient(circle, rgba(232,74,39,0.22) 0%, transparent 70%)',
+                  'radial-gradient(circle, rgba(201,169,110,0.20) 0%, transparent 70%)',
               }}
             />
 
@@ -228,7 +228,7 @@ export default function NowPlayingShowcaseModal({
               className="absolute -inset-4 rounded-[2.2rem] opacity-55"
               style={{
                 background:
-                  'radial-gradient(circle, rgba(232,74,39,0.18) 0%, transparent 72%)',
+                  'radial-gradient(circle, rgba(201,169,110,0.18) 0%, transparent 72%)',
               }}
             />
             {track.cover_path ? (
@@ -251,7 +251,7 @@ export default function NowPlayingShowcaseModal({
         {/* Authentic Swiss Hi-Fi Signal-Path Spec Strip (no fake animated bars) */}
         <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] font-mono tabular-nums text-[11px] tracking-[0.08em] text-[#A3A19C]">
           <span
-            className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-[#E84A27]' : 'bg-white/25'}`}
+            className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-[#C9A96E]' : 'bg-white/25'}`}
             aria-hidden="true"
           />
           <span>{isPlaying ? 'SIGNAL LIVE' : 'PAUSIERT'}</span>

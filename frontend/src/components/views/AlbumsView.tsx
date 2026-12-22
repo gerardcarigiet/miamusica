@@ -72,23 +72,23 @@ export default function AlbumsView({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold tracking-tight text-[#F4F3EF]">
-            Alben <span className="font-mono tabular-nums text-[#A3A19C] font-normal">({albumList.length})</span>
+          <h2 className="text-sm font-semibold tracking-tight text-[#F5F2EB]">
+            Alben <span className="font-mono tabular-nums text-[#A8A196] font-normal">({albumList.length})</span>
           </h2>
           {albumCoverProgress && (
-            <p className="text-[11px] text-[#D99B26] font-mono tabular-nums mt-0.5">{albumCoverProgress}</p>
+            <p className="text-[11px] text-[#C9A96E] font-mono tabular-nums mt-0.5">{albumCoverProgress}</p>
           )}
         </div>
         <button
           type="button"
           onClick={onFetchAlbumCovers}
           disabled={fetchingAlbumCovers}
-          className="flex items-center gap-1.5 bg-[#1B1B1E] hover:bg-[#252529] border border-white/10 text-[#F4F3EF] text-xs font-medium px-3 py-1.5 rounded-lg transition disabled:opacity-50"
+          className="flex items-center gap-1.5 bg-[#201D19] hover:bg-[#2A2621] border border-white/10 text-[#F5F2EB] text-xs font-medium px-3 py-1.5 rounded-lg transition disabled:opacity-50"
         >
           {fetchingAlbumCovers ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E84A27]" strokeWidth={1.75} />
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C9A96E]" strokeWidth={1.75} />
           ) : (
-            <Sparkles className="w-3.5 h-3.5 text-[#A3A19C]" strokeWidth={1.75} />
+            <Sparkles className="w-3.5 h-3.5 text-[#C9A96E]" strokeWidth={1.75} />
           )}
           <span>{fetchingAlbumCovers ? 'Lade Cover...' : 'Album-Cover laden'}</span>
         </button>
@@ -110,76 +110,93 @@ export default function AlbumsView({
           return (
             <div
               key={`${alb.artist}-${alb.album}-${i}`}
-              className="scratchy-glass-card rounded-xl p-2.5 space-y-2.5 transition group"
+              className="scratchy-glass-card rounded-xl p-3 space-y-2.5 transition group"
             >
-              {/* Sacred Square Gallery Sleeve — zero clutter at rest */}
-              <div className="relative aspect-square rounded-[6px] overflow-hidden bg-[#131315] border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
-                {alb.cover ? (
-                  <img
-                    src={alb.cover.startsWith('/api/covers/') ? `${alb.cover}?thumb=1` : alb.cover}
-                    alt={alb.album}
-                    width={300}
-                    height={300}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
-                ) : (
-                  /* Curated Swiss / ECM Archival Typography Sleeve */
-                  <div
-                    className="w-full h-full p-3.5 flex flex-col justify-between text-left select-none"
-                    style={{ backgroundColor: palette.bg }}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span
-                        className="w-2 h-2 rounded-full"
-                        style={{ backgroundColor: palette.accent }}
-                        aria-hidden="true"
-                      />
-                      <span className="text-[10px] font-mono tabular-nums uppercase tracking-[0.14em] text-white/40">
-                        {releaseYear || `NO.${String(i + 1).padStart(2, '0')}`}
-                      </span>
-                    </div>
-                    <div className="space-y-0.5">
-                      <p className="text-[11px] uppercase tracking-[0.12em] text-white/55 truncate">
-                        {alb.artist}
-                      </p>
-                      <p className="text-sm font-semibold leading-snug text-[#F4F3EF] line-clamp-2 tracking-tight">
-                        {alb.album}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Hover / Active-only Precision Play Control */}
-                <button
-                  type="button"
-                  onClick={() => (isAlbPlaying ? onTogglePlay() : onPlayTrack(alb.tracks[0], alb.tracks))}
-                  className={`absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full flex items-center justify-center shadow-lg transition-all duration-200 ${
+              {/* Tactile Vinyl-Sleeve Stage: LP disc peeks out on hover / while playing */}
+              <div className="relative pr-3">
+                {/* Sliding Black Vinyl Disc with Brushed Brass Center Label */}
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute top-[6%] right-0 w-[86%] aspect-square rounded-full vinyl-grooves border border-white/10 shadow-[0_8px_22px_rgba(0,0,0,0.65)] flex items-center justify-center transition-transform duration-300 ease-out ${
                     isAlbPlaying
-                      ? 'bg-[#E84A27] text-white opacity-100 scale-100'
-                      : 'bg-[#0B0B0C]/85 hover:bg-[#E84A27] text-[#F4F3EF] border border-white/15 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 translate-y-1 group-hover:translate-y-0'
+                      ? 'translate-x-1.5 animate-[spin_9s_linear_infinite]'
+                      : '-translate-x-3 group-hover:translate-x-1'
                   }`}
-                  title={isAlbPlaying ? 'Pausieren' : 'Album abspielen'}
-                  aria-label={isAlbPlaying ? `${alb.album} pausieren` : `${alb.album} abspielen`}
                 >
-                  {isAlbPlaying ? (
-                    <Pause className="w-4 h-4 fill-current" />
+                  <div className="w-[34%] h-[34%] rounded-full bg-[#C9A96E] border-2 border-[#0F0E0C] flex items-center justify-center shadow-inner">
+                    <div className="w-1.5 h-1.5 rounded-full bg-[#0F0E0C]" />
+                  </div>
+                </div>
+
+                {/* Sacred Square Gallery Sleeve */}
+                <div className="relative z-10 aspect-square rounded-[6px] overflow-hidden bg-[#171512] border border-white/[0.09] shadow-[0_10px_28px_rgba(0,0,0,0.55)]">
+                  {alb.cover ? (
+                    <img
+                      src={alb.cover.startsWith('/api/covers/') ? `${alb.cover}?thumb=1` : alb.cover}
+                      alt={alb.album}
+                      width={300}
+                      height={300}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                    />
                   ) : (
-                    <Play className="w-4 h-4 fill-current translate-x-[1px]" />
+                    /* Curated Swiss / ECM Archival Typography Sleeve */
+                    <div
+                      className="w-full h-full p-3.5 flex flex-col justify-between text-left select-none"
+                      style={{ backgroundColor: palette.bg }}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span
+                          className="w-2 h-2 rounded-full"
+                          style={{ backgroundColor: '#C9A96E' }}
+                          aria-hidden="true"
+                        />
+                        <span className="text-[10px] font-mono tabular-nums uppercase tracking-[0.14em] text-white/40">
+                          {releaseYear || `NO.${String(i + 1).padStart(2, '0')}`}
+                        </span>
+                      </div>
+                      <div className="space-y-0.5">
+                        <p className="text-[11px] uppercase tracking-[0.12em] text-white/55 truncate">
+                          {alb.artist}
+                        </p>
+                        <p className="text-sm font-semibold leading-snug text-[#F5F2EB] line-clamp-2 tracking-tight">
+                          {alb.album}
+                        </p>
+                      </div>
+                    </div>
                   )}
-                </button>
+
+                  {/* Hover / Active-only Precision Brass Play Control */}
+                  <button
+                    type="button"
+                    onClick={() => (isAlbPlaying ? onTogglePlay() : onPlayTrack(alb.tracks[0], alb.tracks))}
+                    className={`absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full flex items-center justify-center shadow-lg transition-all duration-200 ${
+                      isAlbPlaying
+                        ? 'bg-[#C9A96E] text-[#14120E] opacity-100 scale-100'
+                        : 'bg-[#0F0E0C]/85 hover:bg-[#C9A96E] text-[#F5F2EB] hover:text-[#14120E] border border-white/15 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 translate-y-1 group-hover:translate-y-0'
+                    }`}
+                    title={isAlbPlaying ? 'Pausieren' : 'Album abspielen'}
+                    aria-label={isAlbPlaying ? `${alb.album} pausieren` : `${alb.album} abspielen`}
+                  >
+                    {isAlbPlaying ? (
+                      <Pause className="w-4 h-4 fill-current" />
+                    ) : (
+                      <Play className="w-4 h-4 fill-current translate-x-[1px]" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <div className="flex items-start justify-between gap-1.5 px-0.5">
                 <div className="min-w-0">
-                  <p className="font-semibold text-[13px] text-[#F4F3EF] truncate leading-snug flex items-center gap-1.5">
+                  <p className="font-semibold text-[13px] text-[#F5F2EB] truncate leading-snug flex items-center gap-1.5">
                     {isAlbPlaying && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#E84A27] shrink-0" aria-hidden="true" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#C9A96E] shrink-0" aria-hidden="true" />
                     )}
                     <span className="truncate">{alb.album}</span>
                   </p>
-                  <p className="text-[11px] text-[#A3A19C] truncate mt-0.5">{alb.artist}</p>
+                  <p className="text-[11px] text-[#A8A196] truncate mt-0.5">{alb.artist}</p>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                   <button

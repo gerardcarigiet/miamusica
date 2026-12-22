@@ -1262,7 +1262,7 @@ export default function Dashboard() {
                 loading="lazy"
                 decoding="async"
                 className={`w-11 h-11 sm:w-14 sm:h-14 rounded-[6px] object-cover border shadow-md ${
-                  isCurrent ? 'border-[#E84A27]' : 'border-white/10'
+                  isCurrent ? 'border-[#C9A96E]' : 'border-white/10'
                 }`}
               />
             ) : (
@@ -1711,82 +1711,37 @@ export default function Dashboard() {
             />
           )}
 
-          {/* Welcome & Quick Mixes (hidden when empty-library stage is active to avoid triple welcome) */}
+          {/* Welcome & Quick Mixes — Serene Atelier Stage (no rainbow pill clutter) */}
           {(loading || tracks.length > 0) && (
-          <div className="sm:scratchy-glass-card sm:rounded-2xl sm:p-5 sm:border sm:border-white/[0.08] space-y-3.5 sm:space-y-4">
-            <div className="flex items-center justify-between gap-2 sm:gap-3">
+          <div className="sm:scratchy-glass-card sm:rounded-2xl sm:p-6 sm:border sm:border-white/[0.08] space-y-5">
+            <div className="flex items-end justify-between gap-4 pb-3 border-b border-white/[0.06]">
               <div className="min-w-0">
                 <div className="hidden sm:flex items-center gap-2 flex-wrap">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#E84A27]" aria-hidden="true" />
-                  <p className="text-[11px] uppercase tracking-[0.14em] text-[#A3A19C] font-medium">
-                    MiaMusica · Swiss Hi-Fi Studio
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#C9A96E]" aria-hidden="true" />
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#A8A196] font-medium">
+                    MiaMusica · Hi-Fi Atelier
                   </p>
                 </div>
-                <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#F4F3EF] truncate mt-0.5">
+                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F5F2EB] truncate mt-1">
                   Willkommen{user?.username ? `, ${user.username}` : ''}
                 </h1>
               </div>
 
-              {/* Mobile: Single clean "Extras" toggle instead of 5 noisy pills */}
+              {/* Mobile: Single clean "Extras" toggle */}
               <button
                 type="button"
                 onClick={() => setShowMobileExtras((v) => !v)}
-                className="sm:hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-slate-200 text-xs font-medium flex-shrink-0 active:scale-95 transition"
+                className="sm:hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-[#F5F2EB] text-xs font-medium flex-shrink-0 active:scale-95 transition"
               >
                 <span>Extras</span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showMobileExtras ? 'rotate-180' : ''}`} />
               </button>
 
-              {/* Desktop: Full Shortcut Pills */}
-              <div className="hidden sm:flex items-center gap-2 flex-wrap">
-                <button
-                  onClick={() => {
-                    axios.post('/api/extras/feature-event', { feature_key: 'jukebox' }, { withCredentials: true }).catch(() => {});
-                    setShowJukebox(true);
-                  }}
-                  className="whitespace-nowrap flex-shrink-0 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/25 to-pink-600/25 border border-amber-400/60 text-amber-200 hover:border-cyan-400 text-xs font-bold transition shadow-[0_0_12px_rgba(245,158,11,0.25)]"
-                >
-                  🎰 Jukebox
-                </button>
-                <button
-                  onClick={() => openFamilyHub('party')}
-                  className="whitespace-nowrap flex-shrink-0 px-3 py-1.5 rounded-xl bg-pink-500/15 border border-pink-400/40 text-pink-200 hover:bg-pink-500/25 text-xs font-bold transition"
-                >
-                  🎉 Party-Queue
-                </button>
-                <button
-                  onClick={() => openFamilyHub('wrapped')}
-                  className="whitespace-nowrap flex-shrink-0 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 hover:bg-amber-500/25 text-xs font-bold transition"
-                >
-                  🏆 Wrapped
-                </button>
-                <button
-                  onClick={() => openFamilyHub('health')}
-                  className="whitespace-nowrap flex-shrink-0 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/25 text-xs font-bold transition"
-                >
-                  📊 Gesundheit
-                </button>
-                <button
-                  onClick={() => setShowDriveMode(true)}
-                  className="whitespace-nowrap flex-shrink-0 px-3 py-1.5 rounded-xl bg-blue-500/15 border border-blue-400/40 text-blue-200 hover:bg-blue-500/25 text-xs font-bold transition"
-                  title="Riesige Tasten fürs Auto oder unterwegs"
-                >
-                  🚗 Drive Mode
-                </button>
-                <button
-                  onClick={() => setShowTvKiosk(true)}
-                  className="whitespace-nowrap flex-shrink-0 px-3 py-1.5 rounded-xl bg-purple-500/15 border border-purple-400/40 text-purple-200 hover:bg-purple-500/25 text-xs font-bold transition"
-                  title="Vollbild-Anzeige für Tablet & Smart-TV"
-                >
-                  📺 TV-Kiosk
-                </button>
-                <button
-                  onClick={() => setShowIntroModal(true)}
-                  className="whitespace-nowrap flex-shrink-0 px-3 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/25 text-xs font-bold transition"
-                  title="3-Schritt-Kurzanleitung öffnen"
-                >
-                  ℹ️ Intro
-                </button>
+              {/* Desktop: Calm Archival Collection Counter (all tools live cleanly in Sidebar) */}
+              <div className="hidden sm:flex items-center gap-3 text-[11px] font-mono tabular-nums uppercase tracking-[0.12em] text-[#A8A196]">
+                <span>{allLibraryTracks.length || tracks.length} Titel</span>
+                <span className="text-white/20">·</span>
+                <span>{albumList.length} Alben</span>
               </div>
             </div>
 
@@ -1937,7 +1892,7 @@ export default function Dashboard() {
                             playTrack(pl.tracks[0], pl.tracks);
                           }
                         }}
-                        className="hidden sm:flex w-8 h-8 rounded-full bg-[#E84A27] hover:bg-[#FF5B36] items-center justify-center text-white flex-shrink-0 group-hover:scale-105 transition-transform shadow-sm"
+                        className="hidden sm:flex w-8 h-8 rounded-full bg-[#C9A96E] hover:bg-[#DEC088] items-center justify-center text-[#14120E] flex-shrink-0 group-hover:scale-105 transition-transform shadow-sm"
                         title={`${pl.name} abspielen`}
                       >
                         <Play className="w-3.5 h-3.5 fill-current ml-0.5" />

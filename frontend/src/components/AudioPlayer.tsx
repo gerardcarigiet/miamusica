@@ -486,7 +486,7 @@ export default function AudioPlayer() {
                 type="button"
                 onClick={() => toggleFavoriteCurrentTrack()}
                 className={`min-w-[44px] min-h-[44px] flex items-center justify-center active:scale-90 transition ${
-                  isCurrentFavorited ? 'text-[#E84A27]' : 'text-[#A3A19C] hover:text-[#F4F3EF]'
+                  isCurrentFavorited ? 'text-[#C9A96E]' : 'text-[#A8A196] hover:text-[#F5F2EB]'
                 }`}
                 title={isCurrentFavorited ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
                 aria-label={isCurrentFavorited ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
@@ -523,7 +523,7 @@ export default function AudioPlayer() {
         {/* Subtle bottom hairline progress bar */}
         <div className="h-[2px] w-full bg-white/10 overflow-hidden">
           <div
-            className="h-full bg-[#E84A27] transition-all duration-300"
+            className="h-full bg-[#C9A96E] transition-all duration-300"
             style={{ width: `${duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0}%` }}
           />
         </div>
@@ -551,13 +551,13 @@ export default function AudioPlayer() {
                 className="w-10 h-10 rounded-[4px] object-cover border border-white/10 shadow-[0_4px_14px_rgba(0,0,0,0.45)] group-hover:scale-[1.03] transition-transform track-cross-dissolve"
               />
             ) : (
-              <div className="w-10 h-10 rounded-[4px] bg-[#1B1B1E] border border-white/10 flex items-center justify-center">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#E84A27]" />
+              <div className="w-10 h-10 rounded-[4px] bg-[#201D19] border border-white/10 flex items-center justify-center">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#C9A96E]" />
               </div>
             )}
             {isPlaying && (
               <span
-                className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#E84A27] ring-2 ring-[#0B0B0C]"
+                className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#C9A96E] ring-2 ring-[#0F0E0C]"
                 aria-hidden="true"
               />
             )}
@@ -570,10 +570,20 @@ export default function AudioPlayer() {
             className="text-left truncate min-w-0 flex-1 cursor-pointer hover:opacity-90 transition track-cross-dissolve"
             title="Jetzt läuft öffnen (Hi-Fi Studio)"
           >
-            <p className="font-semibold text-[13px] text-cyan-300 truncate leading-tight">
+            <p className="font-semibold text-[13px] text-[#F5F2EB] truncate leading-tight">
               {currentTrack.title}
             </p>
-            <p className="text-[11px] text-pink-400 truncate mt-0.5">{currentTrack.artist}</p>
+            <p className="text-[11px] text-[#A8A196] truncate mt-0.5 flex items-center gap-1.5">
+              <span className="truncate">{currentTrack.artist}</span>
+              {(currentTrack.file_format || currentTrack.bpm) && (
+                <span className="hidden lg:inline-flex items-center px-1.5 py-[1px] rounded bg-white/[0.05] border border-[#C9A96E]/25 font-mono tabular-nums text-[9px] tracking-wider text-[#C9A96E] shrink-0">
+                  {[
+                    currentTrack.file_format ? currentTrack.file_format.toUpperCase() : null,
+                    currentTrack.bpm ? `${Math.round(currentTrack.bpm)} BPM` : null,
+                  ].filter(Boolean).join(' · ')}
+                </span>
+              )}
+            </p>
           </button>
         </div>
 
@@ -582,7 +592,7 @@ export default function AudioPlayer() {
           <div className="flex items-center gap-3">
             <button
               onClick={toggleShuffle}
-              className={`p-1.5 transition ${isShuffle ? 'text-[#E84A27] font-bold' : 'text-slate-400 hover:text-slate-200'}`}
+              className={`p-1.5 transition ${isShuffle ? 'text-[#C9A96E] font-bold' : 'text-[#756E64] hover:text-[#F5F2EB]'}`}
               title={isShuffle ? 'Zufallswiedergabe deaktivieren' : 'Zufallswiedergabe aktivieren'}
               aria-label={isShuffle ? 'Zufallswiedergabe deaktivieren' : 'Zufallswiedergabe aktivieren'}
             >
@@ -602,11 +612,11 @@ export default function AudioPlayer() {
             <button
               onClick={togglePlay}
               data-player-action="toggle"
-              className="p-2.5 bg-[#E84A27] hover:bg-[#FF5B36] rounded-full text-white transition shadow-[0_6px_18px_rgba(232,74,39,0.28)] font-bold"
+              className="p-2.5 bg-[#C9A96E] hover:bg-[#DEC088] rounded-full text-[#14120E] transition shadow-[0_6px_18px_rgba(201,169,110,0.24)] font-bold"
               title={isPlaying ? 'Pausieren' : 'Abspielen'}
               aria-label={isPlaying ? 'Pausieren' : 'Abspielen'}
             >
-              {isPlaying ? <Pause className="w-4 h-4 fill-current text-white" /> : <Play className="w-4 h-4 fill-current text-white" />}
+              {isPlaying ? <Pause className="w-4 h-4 fill-current text-[#14120E]" /> : <Play className="w-4 h-4 fill-current text-[#14120E]" />}
             </button>
 
             <button
@@ -621,7 +631,7 @@ export default function AudioPlayer() {
 
             <button
               onClick={toggleRepeat}
-              className={`p-1.5 transition ${repeatMode !== 'off' ? 'text-[#E84A27] font-bold' : 'text-slate-400 hover:text-slate-200'}`}
+              className={`p-1.5 transition ${repeatMode !== 'off' ? 'text-[#C9A96E] font-bold' : 'text-[#756E64] hover:text-[#F5F2EB]'}`}
               title={repeatMode === 'off' ? 'Wiederholen: Aus' : repeatMode === 'all' ? 'Wiederholen: Alle' : 'Wiederholen: Titel'}
               aria-label={repeatMode === 'off' ? 'Wiederholen: Aus' : repeatMode === 'all' ? 'Wiederholen: Alle' : 'Wiederholen: Titel'}
             >
@@ -679,9 +689,9 @@ export default function AudioPlayer() {
                           key={idx}
                           className={`flex-1 rounded-full transition-colors ${
                             isPlayhead
-                              ? 'bg-[#E84A27]'
+                              ? 'bg-[#C9A96E]'
                               : played
-                              ? 'bg-[#F4F3EF]/90'
+                              ? 'bg-[#F5F2EB]/90'
                               : 'bg-white/15 group-hover:bg-white/30'
                           }`}
                           style={{ height: `${Math.max(18, Math.min(100, val))}%` }}
@@ -699,7 +709,7 @@ export default function AudioPlayer() {
                   max={duration || 100}
                   value={currentTime}
                   onChange={handleSeek}
-                  className="w-full accent-[#E84A27] h-1 bg-white/15 rounded-lg cursor-pointer min-w-0"
+                  className="w-full accent-[#C9A96E] h-1 bg-white/15 rounded-lg cursor-pointer min-w-0"
                 />
               );
             })()}

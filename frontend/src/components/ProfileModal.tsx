@@ -5,11 +5,13 @@ import { useEscapeClose } from '@/hooks/useEscapeClose';
 import { askConfirm, showToast } from '@/lib/appFeedback';
 import { createPortal } from 'react-dom';
 import axios from 'axios';
-import { X, KeyRound, Users, UserPlus, Trash2, CheckCircle2, AlertCircle, Shield, Link2, QrCode, Copy, Check, Settings, LogOut, Lightbulb, Coins, Upload, Plane, CreditCard } from 'lucide-react';
+import { X, KeyRound, Users, UserPlus, Trash2, CheckCircle2, AlertCircle, Shield, Link2, QrCode, Copy, Check, Settings, LogOut, Lightbulb, Coins, Upload, Plane, CreditCard, Globe } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useNavStore } from '@/store/useNavStore';
+import { useLangStore } from '@/store/useLangStore';
 import SkinSwitcher from '@/components/SkinSwitcher';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
 
 interface FamilyUser {
   id: number;
@@ -41,6 +43,8 @@ interface ProfileModalProps {
 export default function ProfileModal({ isOpen, initialTab = 'password', onClose, onOpenSuggestions, onOpenCoinDrop, onOpenUpload, onOpenBilling }: ProfileModalProps) {
   useEscapeClose(isOpen, onClose);
   const { user, logout } = useAuthStore();
+  const lang = useLangStore((s) => s.lang);
+  const langLabel = lang === 'fr' ? 'Langue' : lang === 'it' ? 'Lingua' : lang === 'rm' ? 'Lungatg' : 'Sprache';
   const [mounted, setMounted] = useState(false);
   const [tab, setTab] = useState<'password' | 'family' | 'invites'>(initialTab);
 
@@ -268,6 +272,15 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
           >
             <X className="w-5 h-5" />
           </button>
+        </div>
+
+        {/* Language Selector (always reachable in Profile) */}
+        <div className="px-5 py-2.5 border-b border-slate-800/80 bg-slate-950/50 flex items-center justify-between gap-3 flex-shrink-0">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
+            <Globe className="w-3.5 h-3.5 text-cyan-300" />
+            <span>{langLabel}</span>
+          </div>
+          <LanguageSwitcher />
         </div>
 
         {/* Tabs */}
@@ -605,7 +618,7 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
                 type="button"
                 onClick={onOpenCoinDrop}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 hover:bg-amber-500/30 text-xs font-mono font-bold transition"
-                title="Münze fotografieren & in die Wurlitzer-Jukebox einwerfen"
+                title="Münze fotografieren & in die 1956 Chrome Jukebox einwerfen"
               >
                 <Coins className="w-3.5 h-3.5 text-amber-300" />
                 <span>🪙 Münze</span>

@@ -62,6 +62,7 @@ interface NavState {
   visualizerPreset: VisualizerPreset;
   screensaverWorldOverride: SkinId | null;
   activeStageVisual: ActiveStageVisual;
+  deckPlayerVisible: boolean;
   focusSearchTrigger: number;
   setSection: (section: NavSection) => void;
   setLibrarySubTab: (tab: LibrarySubTab) => void;
@@ -87,6 +88,7 @@ interface NavState {
   setActiveStageVisual: (visual: ActiveStageVisual) => void;
   resetStageVisual: () => void;
   activateStageVisualIfArmed: () => void;
+  setDeckPlayerVisible: (visible: boolean) => void;
   triggerMobileSearch: () => void;
 }
 
@@ -106,6 +108,7 @@ export const useNavStore = create<NavState>((set) => ({
   visualizerPreset: 'auto',
   screensaverWorldOverride: null,
   activeStageVisual: null,
+  deckPlayerVisible: false,
   focusSearchTrigger: 0,
   setSection: (section) => set({ section }),
   openProfileModal: (tab = 'password') => set({ profileModalTab: tab }),
@@ -208,6 +211,7 @@ export const useNavStore = create<NavState>((set) => ({
         visualizerPreset: visual.preset,
       };
     }),
+  setDeckPlayerVisible: (deckPlayerVisible) => set({ deckPlayerVisible }),
   triggerMobileSearch: () =>
     set((state) => ({
       section: 'library',

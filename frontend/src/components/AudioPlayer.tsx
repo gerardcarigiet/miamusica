@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import axios from 'axios';
 import { usePlayerStore } from '@/store/usePlayerStore';
-import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Shuffle, Repeat, Repeat1, Infinity as InfinityIcon, Mic, Sparkles, Bookmark, Tv, Bot, Sliders, Users, Disc3, ListMusic, ListPlus, Compass, Wand2, Moon, Radio, Wifi, Minimize2, X, MoreHorizontal, ChevronDown, Airplay, Heart, ThumbsUp } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Shuffle, Repeat, Repeat1, Infinity as InfinityIcon, Mic, Sparkles, Bookmark, Tv, Bot, Sliders, Users, Disc3, ListMusic, ListPlus, Compass, Wand2, Moon, Radio, Wifi, Minimize2, X, MoreHorizontal, ChevronDown, ChevronUp, Airplay, Heart, ThumbsUp } from 'lucide-react';
 import { useNavStore } from '@/store/useNavStore';
 import { useAudioEngine } from '@/hooks/useAudioEngine';
 import AudioVisualizer from './AudioVisualizer';
@@ -47,8 +47,20 @@ export default function AudioPlayer() {
   const pathname = usePathname();
   const zenMode = useNavStore((state) => state.zenMode);
   const flightMode = useNavStore((state) => state.flightMode);
+  const showJukebox = useNavStore((state) => state.showJukebox);
+  const showDriveMode = useNavStore((state) => state.showDriveMode);
+  const showTvKiosk = useNavStore((state) => state.showTvKiosk);
+  const deckPlayerVisible = useNavStore((state) => state.deckPlayerVisible);
   const navShowVisualizer3D = useNavStore((state) => state.showVisualizer3D);
   const setNavShowVisualizer3D = useNavStore((state) => state.setShowVisualizer3D);
+  const [deckBarOverride, setDeckBarOverride] = useState(false);
+
+  // Reset temporary bar reveal whenever the user scrolls away from the deck or leaves Discover
+  useEffect(() => {
+    if (!deckPlayerVisible) {
+      setDeckBarOverride(false);
+    }
+  }, [deckPlayerVisible]);
 
   // Pure Presentation UI Modal States
   const [showLyrics, setShowLyrics] = useState(false);
@@ -326,7 +338,24 @@ export default function AudioPlayer() {
     (sleepMode !== 'off' ? 1 : 0) +
     (togetherSession ? 1 : 0);
 
+  const hiddenByFullscreenTool =
+    zenMode || flightMode || showJukebox || showDriveMode || showTvKiosk || navShowVisualizer3D;
+  const hiddenByDeck = deckPlayerVisible && !deckBarOverride;
+  const hideBottomBar = hiddenByFullscreenTool || hiddenByDeck;
+
   return (
+    <>
+    {hiddenByDeck && !hiddenByFullscreenTool && (
+      <button
+        type="button"
+        onClick={() => setDeckBarOverride(true)}
+        className="fixed bottom-[calc(4.1rem+env(safe-area-inset-bottom))] md:bottom-3 right-3 z-50 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#100a1a]/85 hover:bg-[#19102a] backdrop-blur-xl border border-white/15 hover:border-cyan-400/50 text-[11px] font-mono font-bold text-slate-200 hover:text-cyan-200 shadow-[0_8px_24px_rgba(0,0,0,0.55)] transition"
+        title="Studio-Player-Leiste (EQ, Queue, Songtext, Lautstärke) einblenden"
+      >
+        <ChevronUp className="w-3.5 h-3.5 text-cyan-300" />
+        <span>Player-Leiste</span>
+      </button>
+    )}
     <div
       onTouchStart={(e) => {
         touchStartXRef.current = e.changedTouches[0]?.clientX ?? null;
@@ -344,12 +373,23 @@ export default function AudioPlayer() {
         }
       }}
       className={`fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom))] md:bottom-0 left-2 right-2 md:left-0 md:right-0 rounded-2xl md:rounded-none bg-[#100a1a]/95 md:bg-[#0a0512]/95 md:backdrop-blur-xl border border-white/15 md:border-0 md:border-t text-slate-100 md:p-2.5 z-50 transition-all duration-300 overflow-hidden md:overflow-visible ${
-        zenMode || flightMode ? 'opacity-0 pointer-events-none translate-y-4' : 'opacity-100'
+        hideBottomBar ? 'opacity-0 pointer-events-none translate-y-4' : 'opacity-100'
       }`}
       style={{
         boxShadow: '0 8px 30px -6px var(--cover-glow-bg, rgba(255, 0, 127, 0.35))',
       }}
     >
+      {deckPlayerVisible && deckBarOverride && !hiddenByFullscreenTool && (
+        <button
+          type="button"
+          onClick={() => setDeckBarOverride(false)}
+          className="hidden md:inline-flex items-center gap-1 absolute -top-7 right-3 px-2.5 py-1 rounded-t-xl bg-[#0a0512]/95 border border-b-0 border-white/15 text-[10px] font-mono font-bold text-slate-300 hover:text-cyan-200 transition"
+          title="Player-Leiste wieder ausblenden (Deck im Fokus)"
+        >
+          <ChevronDown className="w-3 h-3 text-cyan-300" />
+          <span>Ausblenden</span>
+        </button>
+      )}
       <audio
         ref={setDeckARef}
         crossOrigin="anonymous"
@@ -1277,5 +1317,6 @@ export default function AudioPlayer() {
         track={currentTrack}
       />
     </div>
+    </>
   );
 }

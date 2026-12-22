@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { Track } from '@/types';
 import { usePlayerStore } from '@/store/usePlayerStore';
+import { useNavStore } from '@/store/useNavStore';
 import {
   playCassetteSeekSound,
   playCdSeekSound,
@@ -136,10 +137,42 @@ export default function DiscoverStage({
   const windTimerRef = useRef<number | null>(null);
   const cdSeekTimerRef = useRef<number | null>(null);
   const lastSyncedTrackIdRef = useRef<number | null>(null);
+  const stageRootRef = useRef<HTMLDivElement | null>(null);
 
   const playerCurrentTime = usePlayerStore((s) => s.currentTime);
   const playerDuration = usePlayerStore((s) => s.duration);
   const requestSeek = usePlayerStore((s) => s.requestSeek);
+  const setDeckPlayerVisible = useNavStore((s) => s.setDeckPlayerVisible);
+
+  // Single-Player-Prinzip: hide bottom AudioPlayer while a hardware Retro-Deck is visible on screen
+  useEffect(() => {
+    const isHardwareDeck = viewMode !== 'coverflow';
+    if (!isHardwareDeck) {
+      setDeckPlayerVisible(false);
+      return;
+    }
+    if (isFullscreen) {
+      setDeckPlayerVisible(true);
+      return;
+    }
+    const el = stageRootRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setDeckPlayerVisible(true);
+      return () => setDeckPlayerVisible(false);
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        setDeckPlayerVisible(Boolean(entry && entry.isIntersecting));
+      },
+      { threshold: 0.2 }
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      setDeckPlayerVisible(false);
+    };
+  }, [viewMode, isFullscreen, setDeckPlayerVisible]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -323,6 +356,7 @@ export default function DiscoverStage({
 
   const stageContent = (
     <div
+      ref={stageRootRef}
       className={
         isFullscreen
           ? 'fixed inset-0 z-[999] bg-[#06040b] overflow-y-auto overflow-x-hidden overscroll-contain flex flex-col'

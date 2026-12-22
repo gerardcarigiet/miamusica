@@ -36,7 +36,6 @@ import {
 import RetroBonusDecks, { type BonusDeckMode } from './RetroBonusDecks';
 
 export type DiscoverViewMode =
-  | 'atelier'
   | 'coverflow'
   | 'vinyl'
   | 'minidisc'
@@ -45,7 +44,6 @@ export type DiscoverViewMode =
   | BonusDeckMode;
 
 const ALL_DISCOVER_MODES: ReadonlyArray<DiscoverViewMode> = [
-  'atelier',
   'coverflow',
   'vinyl',
   'minidisc',
@@ -93,7 +91,7 @@ interface DiscoverStageProps {
   totalTrackCount?: number;
 }
 
-const VIEW_STORAGE_KEY = 'miamusica_discover_view_v2';
+const VIEW_STORAGE_KEY = 'miamusica_discover_view_v1';
 
 function normalizeCoverUrl(coverPath?: string | null, thumb = false): string | null {
   if (!coverPath) return null;
@@ -129,8 +127,7 @@ export default function DiscoverStage({
   onOpenLibrary,
   totalTrackCount,
 }: DiscoverStageProps) {
-  const [viewMode, setViewMode] = useState<DiscoverViewMode>('atelier');
-  const [showRetroDeckBar, setShowRetroDeckBar] = useState<boolean>(false);
+  const [viewMode, setViewMode] = useState<DiscoverViewMode>('coverflow');
   const [activeIdx, setActiveIdx] = useState<number>(0);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [tapeWindDir, setTapeWindDir] = useState<'ff' | 'rew' | null>(null);
@@ -311,7 +308,7 @@ export default function DiscoverStage({
     }
     // When playing on any Hi-Fi deck (or in Fullscreen), stepping immediately switches & plays the next/prev song
     const shouldAutoPlayStep =
-      isFullscreen || (viewMode !== 'coverflow' && viewMode !== 'atelier' && isPlaying);
+      isFullscreen || (viewMode !== 'coverflow' && isPlaying);
     if (shouldAutoPlayStep && items[nextIdx]?.track) {
       const target = items[nextIdx].track;
       lastSyncedTrackIdRef.current = target.id;
@@ -353,107 +350,24 @@ export default function DiscoverStage({
       )}
 
       <div className={isFullscreen ? 'relative z-10 w-full flex-1 flex flex-col' : 'space-y-3.5'}>
-      {/* Stage Header + Calm Atelier / Retro-Decks Switcher (hidden in true Fullscreen) */}
+      {/* Stage Header + View Mode Switcher (hidden in true Fullscreen) */}
       {!isFullscreen && (
-      <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
         <div className="min-w-0">
-          <h2 className="text-sm sm:text-base font-semibold tracking-tight text-[#F5F2EB] truncate">
+          <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-purple-200 to-pink-300 truncate">
             {heading}
           </h2>
           {subtitle && (
-            <p className="text-xs text-[#A8A196] truncate mt-0.5">{subtitle}</p>
+            <p className="text-[11px] text-slate-400 truncate mt-0.5">{subtitle}</p>
           )}
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Calm 2-option primary switcher: Editorial Atelier vs. 11 Retro Decks */}
-          <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-[#171512] border border-white/[0.09] text-xs">
-            <button
-              type="button"
-              onClick={() => {
-                selectViewMode('atelier');
-                setShowRetroDeckBar(false);
-              }}
-              className={`px-2.5 py-1 rounded-md font-medium transition ${
-                viewMode === 'atelier'
-                  ? 'bg-[#C9A96E] text-[#14120E]'
-                  : 'text-[#A8A196] hover:text-[#F5F2EB]'
-              }`}
-            >
-              Atelier
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (viewMode === 'atelier') {
-                  setShowRetroDeckBar((v) => !v);
-                } else {
-                  setShowRetroDeckBar(true);
-                }
-              }}
-              className={`px-2.5 py-1 rounded-md font-medium transition ${
-                viewMode !== 'atelier' || showRetroDeckBar
-                  ? 'bg-white/10 text-[#F5F2EB]'
-                  : 'text-[#A8A196] hover:text-[#F5F2EB]'
-              }`}
-            >
-              Retro-Decks ({ALL_DISCOVER_MODES.length - 1})
-            </button>
-          </div>
-
-          {viewMode !== 'atelier' && (
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              className="px-2.5 py-1.5 rounded-lg bg-[#171512] hover:bg-[#201D19] border border-white/10 text-[#F5F2EB] text-xs font-medium flex items-center gap-1 transition"
-              title={isFullscreen ? 'Vollbild beenden (ESC)' : 'Deck im Vollbild starten'}
-              aria-label={isFullscreen ? 'Vollbild beenden' : 'Vollbild starten'}
-            >
-              {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">{isFullscreen ? 'Schliessen' : 'Vollbild'}</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={refreshing}
-            className="px-2.5 py-1.5 rounded-lg bg-[#171512] hover:bg-[#201D19] border border-white/10 text-[#A8A196] hover:text-[#F5F2EB] text-xs font-medium flex items-center gap-1.5 disabled:opacity-50 transition"
-            title="Neue Auswahl kuratieren"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-[#C9A96E]' : ''}`} strokeWidth={1.5} />
-            <span className="hidden sm:inline">Neu entdecken</span>
-          </button>
-
-          {isMixSelected && onClearMix ? (
-            <button
-              type="button"
-              onClick={onClearMix}
-              className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[#A8A196] hover:text-[#F5F2EB] text-xs font-medium transition"
-            >
-              ✕ Mix schliessen
-            </button>
-          ) : (
-            onOpenLibrary && (
-              <button
-                type="button"
-                onClick={onOpenLibrary}
-                className="text-xs font-medium text-[#C9A96E] hover:text-[#DEC088] transition px-1"
-              >
-                Mediathek{typeof totalTrackCount === 'number' ? ` (${totalTrackCount})` : ''} →
-              </button>
-            )
-          )}
-        </div>
-      </div>
-
-      {/* Expandable 11 Retro-Decks Bar (always 1 click away, never cluttering the Atelier default) */}
-      {(showRetroDeckBar || viewMode !== 'atelier') && (
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {/* Visual Modes Switcher (scrollable strip on mobile, wraps cleanly on desktop) */}
           <div
-            className="inline-flex items-center flex-wrap gap-0.5 p-1 rounded-xl bg-[#171512] border border-white/[0.08] text-[11px]"
+            className="inline-flex items-center flex-wrap gap-0.5 p-0.5 rounded-xl bg-white/[0.05] border border-white/10 text-[11px]"
             role="tablist"
-            aria-label="Retro-Deck wählen"
+            aria-label="Entdecken-Ansicht wählen"
           >
             <button
               type="button"
@@ -634,230 +548,55 @@ export default function DiscoverStage({
               <span className="hidden sm:inline">Jukebox</span>
             </button>
           </div>
-      )}
+
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1 transition ${
+              isFullscreen
+                ? 'bg-pink-600/80 hover:bg-pink-500 border-pink-400/70 text-white shadow-sm'
+                : 'bg-slate-900/90 hover:bg-slate-800 border-purple-400/40 text-purple-200 hover:text-white'
+            }`}
+            title={isFullscreen ? 'Vollbild beenden (ESC)' : 'Deck im Vollbild starten'}
+            aria-label={isFullscreen ? 'Vollbild beenden' : 'Vollbild starten'}
+          >
+            {isFullscreen ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
+            <span>{isFullscreen ? 'Schliessen' : 'Vollbild'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={refreshing}
+            className="px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/40 text-cyan-300 text-[11px] font-bold flex items-center gap-1 disabled:opacity-50 transition"
+            title="Neue Überraschungs-Auswahl würfeln"
+          >
+            <RefreshCw className={`w-3 h-3 ${refreshing ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Neu entdecken</span>
+          </button>
+
+          {isMixSelected && onClearMix ? (
+            <button
+              type="button"
+              onClick={onClearMix}
+              className="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white text-[11px] font-semibold transition"
+            >
+              ✕ Mix schliessen
+            </button>
+          ) : (
+            onOpenLibrary && (
+              <button
+                type="button"
+                onClick={onOpenLibrary}
+                className="text-xs sm:text-[11px] font-semibold text-pink-300 hover:text-cyan-300 transition px-1"
+              >
+                Mediathek{typeof totalTrackCount === 'number' ? ` (${totalTrackCount})` : ''} →
+              </button>
+            )
+          )}
+        </div>
       </div>
       )}
-
-      {/* ===================================================================== */}
-      {/* VIEW 0: EDITORIAL HI-FI ATELIER (FLAGSHIP DEFAULT)                    */}
-      {/* ===================================================================== */}
-      {viewMode === 'atelier' && (() => {
-        const specItems = [
-          featuredTrack.file_format ? featuredTrack.file_format.toUpperCase() : null,
-          featuredTrack.bpm ? `${Math.round(featuredTrack.bpm)} BPM` : null,
-          featuredTrack.musical_key || null,
-          typeof featuredTrack.loudness_lufs === 'number' && isFinite(featuredTrack.loudness_lufs)
-            ? `${featuredTrack.loudness_lufs.toFixed(1)} LUFS`
-            : null,
-          liveDuration > 0 ? formatDeckTime(liveDuration) : null,
-        ].filter(Boolean) as string[];
-
-        return (
-          <div className="space-y-6 select-none">
-            {/* Editorial Hero Spotlight — Warm Rauchschwarz & Brushed Champagner-Messing */}
-            <div className="relative overflow-hidden rounded-2xl bg-[#171512] border border-white/[0.08] p-5 sm:p-8 shadow-[0_24px_60px_rgba(0,0,0,0.5)]">
-              {/* Ultra-subtle warm cover wash (capped at 12% opacity so artwork breathes) */}
-              {featuredCover && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-cover bg-center blur-3xl opacity-[0.12] scale-110 transition-all duration-700"
-                  style={{ backgroundImage: `url(${featuredCover})` }}
-                />
-              )}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#171512]/90 via-[#171512]/75 to-[#0F0E0C]/90"
-              />
-
-              <div className="relative z-10 flex flex-col md:flex-row items-center md:items-center gap-7 md:gap-10">
-                {/* Left: Sacred Gallery Cover Sleeve + Sliding Black Vinyl Disc with Brass Label */}
-                <div className="relative flex-shrink-0 w-52 h-52 sm:w-64 sm:h-64 pr-7 group">
-                  <div
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute top-[6%] right-0 w-[86%] aspect-square rounded-full vinyl-grooves border border-white/10 shadow-[0_14px_34px_rgba(0,0,0,0.75)] flex items-center justify-center transition-transform duration-500 ease-out ${
-                      isFeaturedPlaying
-                        ? 'translate-x-2 animate-[spin_9s_linear_infinite]'
-                        : '-translate-x-2 group-hover:translate-x-2'
-                    }`}
-                  >
-                    <div className="w-[34%] h-[34%] rounded-full bg-[#C9A96E] border-2 border-[#0F0E0C] flex items-center justify-center shadow-inner">
-                      <div className="w-2 h-2 rounded-full bg-[#0F0E0C]" />
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handlePlayItem(featuredTrack)}
-                    className="relative z-10 w-full aspect-square rounded-[8px] overflow-hidden bg-[#201D19] border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.65)] block text-left"
-                    aria-label={isFeaturedPlaying ? 'Pausieren' : `${featuredTrack.title} abspielen`}
-                  >
-                    {featuredCover ? (
-                      <img
-                        src={featuredCover}
-                        alt={featuredTrack.title}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                      />
-                    ) : (
-                      <div className="w-full h-full p-5 flex flex-col justify-between bg-[#1D2226]">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#C9A96E]" />
-                        <div>
-                          <p className="text-[11px] uppercase tracking-[0.14em] text-white/55 truncate">
-                            {featuredTrack.artist}
-                          </p>
-                          <p className="text-lg font-semibold text-[#F5F2EB] line-clamp-2 mt-0.5">
-                            {featuredTrack.title}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </button>
-                </div>
-
-                {/* Right: Editorial Typography, Signal Spec & Tactile Controls */}
-                <div className="flex-1 min-w-0 text-center md:text-left space-y-4">
-                  <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.14em] text-[#C9A96E]">
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${isFeaturedPlaying ? 'bg-[#C9A96E]' : 'bg-[#C9A96E]/55'}`}
-                      aria-hidden="true"
-                    />
-                    <span>{isFeaturedPlaying ? 'Läuft im Atelier' : 'Kuratiert für dich'}</span>
-                    {featured.badge && (
-                      <>
-                        <span className="text-white/20">·</span>
-                        <span className="text-[#A8A196] normal-case font-sans tracking-normal">
-                          {featured.badge.replace(/^[^A-Za-zÀ-ÖØ-öø-ÿ0-9]+/, '')}
-                        </span>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="space-y-1">
-                    <h3 className="text-2xl sm:text-4xl font-semibold tracking-tight text-[#F5F2EB] leading-tight line-clamp-2">
-                      {featuredTrack.title}
-                    </h3>
-                    <p className="text-sm sm:text-base text-[#A8A196] truncate">
-                      {featuredTrack.artist}
-                      {featuredTrack.album ? ` — ${featuredTrack.album}` : ''}
-                    </p>
-                  </div>
-
-                  {specItems.length > 0 && (
-                    <div className="inline-flex flex-wrap items-center justify-center md:justify-start gap-2 px-3 py-1 rounded-md bg-white/[0.04] border border-white/[0.07] font-mono tabular-nums text-[11px] tracking-[0.08em] text-[#C9A96E]">
-                      {specItems.join(' · ')}
-                    </div>
-                  )}
-
-                  <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => handlePlayItem(featuredTrack)}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#C9A96E] hover:bg-[#DEC088] text-[#14120E] text-sm font-semibold shadow-[0_8px_24px_rgba(201,169,110,0.25)] transition active:scale-[0.98]"
-                    >
-                      {isFeaturedPlaying ? (
-                        <>
-                          <Pause className="w-4 h-4 fill-current" />
-                          <span>Pausieren</span>
-                        </>
-                      ) : (
-                        <>
-                          <Play className="w-4 h-4 fill-current translate-x-[1px]" />
-                          <span>Abspielen</span>
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => onToggleFavorite(featuredTrack.id)}
-                      className={`w-10 h-10 rounded-full border flex items-center justify-center transition ${
-                        isFeaturedFav
-                          ? 'bg-[#C9A96E]/15 border-[#C9A96E]/50 text-[#C9A96E]'
-                          : 'bg-white/[0.04] border-white/10 text-[#A8A196] hover:text-[#F5F2EB] hover:border-white/25'
-                      }`}
-                      title={isFeaturedFav ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
-                      aria-label={isFeaturedFav ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
-                    >
-                      <Heart className={`w-4 h-4 ${isFeaturedFav ? 'fill-current' : ''}`} strokeWidth={1.5} />
-                    </button>
-
-                    <div className="inline-flex items-center gap-1 ml-1">
-                      <button
-                        type="button"
-                        onClick={() => stepActive(-1)}
-                        className="w-9 h-9 rounded-full bg-white/[0.04] hover:bg-white/10 border border-white/10 text-[#A8A196] hover:text-[#F5F2EB] flex items-center justify-center transition"
-                        aria-label="Vorheriger Vorschlag"
-                      >
-                        <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => stepActive(1)}
-                        className="w-9 h-9 rounded-full bg-white/[0.04] hover:bg-white/10 border border-white/10 text-[#A8A196] hover:text-[#F5F2EB] flex items-center justify-center transition"
-                        aria-label="Nächster Vorschlag"
-                      >
-                        <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Calm Editorial Vinyl Shelf — Next Curated Picks */}
-            {items.length > 1 && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-                {items.slice(0, 6).map((item, idx) => {
-                  const cov = normalizeCoverUrl(item.track.cover_path, true);
-                  const selected = idx === safeIdx;
-                  const playingHere = currentTrackId === item.track.id && isPlaying;
-                  return (
-                    <button
-                      key={`atelier-shelf-${item.track.id}-${idx}`}
-                      type="button"
-                      onClick={() => {
-                        setActiveIdx(idx);
-                        if (selected) handlePlayItem(item.track);
-                      }}
-                      className={`group text-left rounded-xl p-2 transition border ${
-                        selected
-                          ? 'bg-[#201D19] border-[#C9A96E]/45'
-                          : 'bg-[#171512] border-white/[0.06] hover:border-white/[0.16] hover:bg-[#1C1A16]'
-                      }`}
-                    >
-                      <div className="relative aspect-square rounded-[6px] overflow-hidden bg-[#0F0E0C] border border-white/[0.07] mb-2">
-                        {cov ? (
-                          <img
-                            src={cov}
-                            alt={item.track.title}
-                            width={220}
-                            height={220}
-                            loading="lazy"
-                            decoding="async"
-                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-[#756E64]">
-                            <Disc3 className="w-7 h-7" strokeWidth={1.25} />
-                          </div>
-                        )}
-                        {playingHere && (
-                          <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#C9A96E] ring-2 ring-[#0F0E0C]" />
-                        )}
-                      </div>
-                      <p className="text-[12px] font-semibold text-[#F5F2EB] truncate leading-snug">
-                        {item.track.title}
-                      </p>
-                      <p className="text-[11px] text-[#A8A196] truncate mt-0.5">
-                        {item.track.artist}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        );
-      })()}
 
       {/* ===================================================================== */}
       {/* VIEW 1: 3D COVER-FLOW / PLATTENKISTE                                  */}

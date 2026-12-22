@@ -6,7 +6,7 @@ const UNLOCKED_SKINS_KEY = 'miamusica_unlocked_skins_v1';
 const EARLY_ADOPTER_KEY = 'miamusica_early_adopter_v1';
 const BILLING_MODE_KEY = 'miamusica_billing_mode_v1';
 
-export const CLASSIC_SKINS: SkinId[] = ['studio', 'studio_light', 'synthwave'];
+export const CLASSIC_SKINS: SkinId[] = ['synthwave'];
 
 export interface UserEntitlements {
   skin_plays: number;
@@ -24,9 +24,7 @@ export interface UserEntitlements {
 }
 
 export const SKIN_UNLOCK_PLAYS: Record<SkinId, number> = {
-  // Flagship Swiss Hi-Fi skins & classics (always unlocked)
-  studio: 0,
-  studio_light: 0,
+  // Start with the Original & Kaminfeuer classic (always unlocked)
   synthwave: 0,
   fireplace: 0,
 

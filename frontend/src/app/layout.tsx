@@ -76,7 +76,7 @@ export default function RootLayout({
     if (user && !isPublicAuthPage) {
       applySkinToDocument(loadSavedSkin());
     } else {
-      applySkinToDocument('studio');
+      applySkinToDocument('cupertino');
     }
   }, [user, isPublicAuthPage]);
 
@@ -114,13 +114,12 @@ export default function RootLayout({
   }, [user, isPublicAuthPage]);
 
   return (
-    <html lang="de" data-skin="studio">
+    <html lang="de">
       <head>
         <title>MiaMusica</title>
         <meta name="robots" content="noindex, nofollow, noarchive" />
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#0F0E0C" />
+        <meta name="theme-color" content="#0a0512" />
 
         {/* Apple iOS PWA support */}
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -135,14 +134,14 @@ export default function RootLayout({
       <body
         className={
           showStealthShell
-            ? 'bg-[#0F0E0C] text-[#F5F2EB] flex flex-col min-h-screen antialiased font-sans relative selection:bg-[#C9A96E] selection:text-[#14120E]'
-            : 'bg-[#0F0E0C] text-[#F5F2EB] flex flex-col min-h-screen antialiased font-sans relative selection:bg-[#C9A96E] selection:text-[#14120E]'
+            ? 'bg-[#0a0512] text-slate-100 flex flex-col min-h-screen antialiased font-sans relative selection:bg-pink-500 selection:text-white'
+            : 'bg-black md:bg-[#0a0512] text-slate-100 flex flex-col min-h-screen antialiased relative selection:bg-pink-500 selection:text-white'
         }
         style={
           showStealthShell
             ? {
                 backgroundImage:
-                  'radial-gradient(ellipse 75% 45% at 50% -12%, rgba(201, 169, 110, 0.11), transparent 62%)',
+                  'radial-gradient(ellipse 80% 50% at 50% -10%, rgba(168, 85, 247, 0.22), transparent 60%), radial-gradient(ellipse 60% 40% at 85% 95%, rgba(236, 72, 153, 0.14), transparent 60%)',
               }
             : undefined
         }

@@ -16,8 +16,6 @@ import {
 } from '@/lib/skinProgression';
 
 export type SkinId =
-  | 'studio'
-  | 'studio_light'
   | 'synthwave'
   | 'cupertino'
   | 'starbridge'
@@ -59,28 +57,6 @@ export interface SkinOption {
 }
 
 export const SKINS: SkinOption[] = [
-  {
-    id: 'studio',
-    label: 'Atelier Messing',
-    short: 'Atelier',
-    emoji: '●',
-    tagline: 'Flaggschiff · Rauchschwarz & Champagner-Messing (B&O × Vinyl-Wohnzimmer)',
-    dot: '#C9A96E',
-    previewBg: 'linear-gradient(135deg, #201D19, #0F0E0C)',
-    previewBorder: '#C9A96E',
-    previewAccent: '#F5F2EB',
-  },
-  {
-    id: 'studio_light',
-    label: 'Swiss Paper',
-    short: 'Paper',
-    emoji: '○',
-    tagline: 'Flaggschiff Hell · Warmes Archivpapier & gebürstete Bronze',
-    dot: '#9A7432',
-    previewBg: 'linear-gradient(135deg, #FFFFFF, #F4F1EA)',
-    previewBorder: '#9A7432',
-    previewAccent: '#161412',
-  },
   {
     id: 'synthwave',
     label: 'Synthwave Retro',
@@ -439,7 +415,7 @@ export function applySkinToDocument(skin: SkinId) {
 }
 
 export function loadSavedSkin(): SkinId {
-  if (typeof window === 'undefined') return 'studio';
+  if (typeof window === 'undefined') return 'cupertino';
   try {
     const raw = localStorage.getItem(STORAGE_KEY) as SkinId | null;
     if (raw && SKINS.some((s) => s.id === raw)) {
@@ -448,7 +424,7 @@ export function loadSavedSkin(): SkinId {
   } catch {
     // ignore
   }
-  return 'studio';
+  return 'cupertino';
 }
 
 interface SkinSwitcherProps {
@@ -456,7 +432,7 @@ interface SkinSwitcherProps {
 }
 
 export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
-  const [skin, setSkin] = useState<SkinId>(() => loadSavedSkin());
+  const [skin, setSkin] = useState<SkinId>('synthwave');
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [plays, setPlays] = useState(0);

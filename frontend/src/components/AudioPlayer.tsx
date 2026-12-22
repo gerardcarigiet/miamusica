@@ -480,23 +480,36 @@ export default function AudioPlayer() {
             </div>
           </div>
 
-          <div className="flex items-center gap-0.5 flex-shrink-0">
+          <div className="flex items-center gap-1 flex-shrink-0">
             {isRateableTrack && (
-              <button
-                type="button"
-                onClick={() => toggleFavoriteCurrentTrack()}
-                className={`min-w-[44px] min-h-[44px] flex items-center justify-center active:scale-90 transition ${
-                  isCurrentFavorited ? 'text-[#C9A96E]' : 'text-[#A8A196] hover:text-[#F5F2EB]'
-                }`}
-                title={isCurrentFavorited ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
-                aria-label={isCurrentFavorited ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
-              >
-                <Heart className={`w-4 h-4 ${isCurrentFavorited ? 'fill-current' : ''}`} strokeWidth={1.75} />
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => toggleLikeCurrentTrack()}
+                  className={`p-2 min-w-[38px] min-h-[38px] flex items-center justify-center active:scale-90 transition ${
+                    isCurrentLiked ? 'text-cyan-300' : 'text-slate-400 hover:text-cyan-300'
+                  }`}
+                  title={isCurrentLiked ? 'Like entfernen' : 'Song liken'}
+                  aria-label={isCurrentLiked ? 'Like entfernen' : 'Song liken'}
+                >
+                  <ThumbsUp className={`w-4 h-4 ${isCurrentLiked ? 'fill-current' : ''}`} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleFavoriteCurrentTrack()}
+                  className={`p-2 min-w-[38px] min-h-[38px] flex items-center justify-center active:scale-90 transition ${
+                    isCurrentFavorited ? 'text-pink-400' : 'text-slate-400 hover:text-pink-400'
+                  }`}
+                  title={isCurrentFavorited ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
+                  aria-label={isCurrentFavorited ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
+                >
+                  <Heart className={`w-4 h-4 ${isCurrentFavorited ? 'fill-current' : ''}`} />
+                </button>
+              </>
             )}
             <button
               onClick={togglePlay}
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#F4F3EF] active:scale-90 transition"
+              className="p-2.5 min-w-[40px] min-h-[40px] flex items-center justify-center text-white active:scale-90 transition"
               aria-label={isPlaying ? 'Pausieren' : 'Abspielen'}
             >
               {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
@@ -504,7 +517,7 @@ export default function AudioPlayer() {
             {!(currentTrack.album === 'Web Radio' || currentTrack.id >= 999000) && (
               <button
                 onClick={handleTrackEnded}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#A3A19C] active:text-[#F4F3EF] active:scale-90 transition"
+                className="p-2 min-w-[38px] min-h-[38px] flex items-center justify-center text-slate-300 active:text-white active:scale-90 transition"
                 aria-label="Nächster Titel"
               >
                 <SkipForward className="w-4 h-4 fill-current" />
@@ -512,18 +525,18 @@ export default function AudioPlayer() {
             )}
             <button
               onClick={handleClosePlayer}
-              className="ml-0.5 pl-1 border-l border-white/10 min-w-[44px] min-h-[44px] flex items-center justify-center text-[#A3A19C] hover:text-[#E04848] active:scale-90 transition"
+              className="ml-1 pl-2 border-l border-white/10 p-2 min-w-[38px] min-h-[38px] flex items-center justify-center text-slate-400 hover:text-rose-400 active:scale-90 transition"
               title="Stoppen & Player schliessen"
               aria-label="Stoppen & Player schliessen"
             >
-              <X className="w-4 h-4" strokeWidth={1.75} />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
         {/* Subtle bottom hairline progress bar */}
         <div className="h-[2px] w-full bg-white/10 overflow-hidden">
           <div
-            className="h-full bg-[#C9A96E] transition-all duration-300"
+            className="h-full bg-gradient-to-r from-pink-500 to-cyan-400 transition-all duration-300"
             style={{ width: `${duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0}%` }}
           />
         </div>
@@ -531,60 +544,44 @@ export default function AudioPlayer() {
 
       {/* Desktop & Tablet Full Studio Player Bar */}
       <div className="hidden md:flex max-w-7xl mx-auto flex-row items-center justify-between gap-2 px-1">
-        {/* Track Info with Museum-Grade Square Album Cover + Signal LED */}
-        <div className="flex items-center gap-3 w-full md:w-1/4 min-w-0 overflow-hidden">
-          <button
-            type="button"
-            onClick={() => setShowNowPlaying(true)}
-            className="relative flex items-center flex-shrink-0 cursor-pointer group rounded-[4px] focus-visible:outline-none"
-            title="Jetzt läuft öffnen (Hi-Fi Studio)"
-            aria-label="Jetzt läuft öffnen"
+        {/* Track Info with Spinning Vinyl Disc */}
+        <div className="flex items-center gap-2 sm:gap-2.5 w-full md:w-1/4 min-w-0 overflow-hidden">
+          <div
+            onClick={() => setShowVisualizer3D(true)}
+            className="relative flex items-center flex-shrink-0 cursor-pointer group"
+            title="Klick für 3D Cyberpunk Visualizer"
           >
-            {currentTrack.cover_path ? (
+            <div
+              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full vinyl-grooves border border-cyan-400/60 flex items-center justify-center shadow-[0_0_12px_rgba(0,240,255,0.6)] group-hover:scale-105 transition-transform ${
+                isPlaying ? 'animate-[spin_3s_linear_infinite]' : ''
+              }`}
+            >
+              <div className="w-3.5 h-3.5 rounded-full bg-pink-500 border border-zinc-950 flex items-center justify-center shadow-[0_0_8px_#ff007f]">
+                <div className="w-1 h-1 rounded-full bg-cyan-300"></div>
+              </div>
+            </div>
+
+            {currentTrack.cover_path && (
               <img
                 key={`desktop-cover-${currentTrack.id}`}
-                src={currentTrack.cover_path.includes('?') ? currentTrack.cover_path : `${currentTrack.cover_path}?thumb=1`}
+                src={currentTrack.cover_path}
                 alt={currentTrack.title}
-                width={40}
-                height={40}
-                decoding="async"
-                className="w-10 h-10 rounded-[4px] object-cover border border-white/10 shadow-[0_4px_14px_rgba(0,0,0,0.45)] group-hover:scale-[1.03] transition-transform track-cross-dissolve"
-              />
-            ) : (
-              <div className="w-10 h-10 rounded-[4px] bg-[#201D19] border border-white/10 flex items-center justify-center">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#C9A96E]" />
-              </div>
-            )}
-            {isPlaying && (
-              <span
-                className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#C9A96E] ring-2 ring-[#0F0E0C]"
-                aria-hidden="true"
+                className="w-6 h-6 sm:w-7 sm:h-7 rounded-full object-cover shadow-md absolute top-1.5 left-1.5 border border-purple-500/50 group-hover:scale-105 transition-transform track-cross-dissolve"
               />
             )}
-          </button>
+          </div>
 
-          <button
-            type="button"
+          <div
             key={`desktop-meta-${currentTrack.id}`}
-            onClick={() => setShowNowPlaying(true)}
-            className="text-left truncate min-w-0 flex-1 cursor-pointer hover:opacity-90 transition track-cross-dissolve"
-            title="Jetzt läuft öffnen (Hi-Fi Studio)"
+            onClick={() => setShowVisualizer3D(true)}
+            className="truncate min-w-0 flex-1 cursor-pointer hover:opacity-90 transition track-cross-dissolve"
+            title="Klick für 3D Cyberpunk Visualizer"
           >
-            <p className="font-semibold text-[13px] text-[#F5F2EB] truncate leading-tight">
+            <p className="font-bold text-xs text-cyan-300 truncate tracking-wide">
               {currentTrack.title}
             </p>
-            <p className="text-[11px] text-[#A8A196] truncate mt-0.5 flex items-center gap-1.5">
-              <span className="truncate">{currentTrack.artist}</span>
-              {(currentTrack.file_format || currentTrack.bpm) && (
-                <span className="hidden lg:inline-flex items-center px-1.5 py-[1px] rounded bg-white/[0.05] border border-[#C9A96E]/25 font-mono tabular-nums text-[9px] tracking-wider text-[#C9A96E] shrink-0">
-                  {[
-                    currentTrack.file_format ? currentTrack.file_format.toUpperCase() : null,
-                    currentTrack.bpm ? `${Math.round(currentTrack.bpm)} BPM` : null,
-                  ].filter(Boolean).join(' · ')}
-                </span>
-              )}
-            </p>
-          </button>
+            <p className="text-[10px] font-mono text-pink-400 truncate">{currentTrack.artist}</p>
+          </div>
         </div>
 
         {/* Player Controls & Scrubber */}
@@ -592,55 +589,55 @@ export default function AudioPlayer() {
           <div className="flex items-center gap-3">
             <button
               onClick={toggleShuffle}
-              className={`p-1.5 transition ${isShuffle ? 'text-[#C9A96E] font-bold' : 'text-[#756E64] hover:text-[#F5F2EB]'}`}
+              className={`p-1.5 transition ${isShuffle ? 'text-cyan-400 font-bold shadow-[0_0_8px_rgba(0,240,255,0.5)]' : 'text-slate-500 hover:text-slate-200'}`}
               title={isShuffle ? 'Zufallswiedergabe deaktivieren' : 'Zufallswiedergabe aktivieren'}
               aria-label={isShuffle ? 'Zufallswiedergabe deaktivieren' : 'Zufallswiedergabe aktivieren'}
             >
-              <Shuffle className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <Shuffle className="w-3.5 h-3.5" />
             </button>
 
             <button
               onClick={playPrevious}
               data-player-action="prev"
-              className="p-1.5 text-slate-300 hover:text-white transition"
+              className="p-1.5 text-slate-300 hover:text-cyan-400 transition"
               title="Vorheriger Titel"
               aria-label="Vorheriger Titel"
             >
-              <SkipBack className="w-4 h-4" strokeWidth={1.75} />
+              <SkipBack className="w-4 h-4" />
             </button>
 
             <button
               onClick={togglePlay}
               data-player-action="toggle"
-              className="p-2.5 bg-[#C9A96E] hover:bg-[#DEC088] rounded-full text-[#14120E] transition shadow-[0_6px_18px_rgba(201,169,110,0.24)] font-bold"
+              className="p-2.5 bg-gradient-to-r from-pink-600 via-purple-600 to-cyan-500 hover:from-pink-500 hover:to-cyan-400 rounded-full text-slate-950 transition shadow-[0_0_15px_rgba(255,0,127,0.5)] font-bold"
               title={isPlaying ? 'Pausieren' : 'Abspielen'}
               aria-label={isPlaying ? 'Pausieren' : 'Abspielen'}
             >
-              {isPlaying ? <Pause className="w-4 h-4 fill-current text-[#14120E]" /> : <Play className="w-4 h-4 fill-current text-[#14120E]" />}
+              {isPlaying ? <Pause className="w-4 h-4 fill-current text-white" /> : <Play className="w-4 h-4 fill-current text-white" />}
             </button>
 
             <button
               onClick={handleTrackEnded}
               data-player-action="next"
-              className="p-1.5 text-slate-300 hover:text-white transition"
+              className="p-1.5 text-slate-300 hover:text-cyan-400 transition"
               title="Nächster Titel"
               aria-label="Nächster Titel"
             >
-              <SkipForward className="w-4 h-4" strokeWidth={1.75} />
+              <SkipForward className="w-4 h-4" />
             </button>
 
             <button
               onClick={toggleRepeat}
-              className={`p-1.5 transition ${repeatMode !== 'off' ? 'text-[#C9A96E] font-bold' : 'text-[#756E64] hover:text-[#F5F2EB]'}`}
+              className={`p-1.5 transition ${repeatMode !== 'off' ? 'text-cyan-400 font-bold shadow-[0_0_8px_rgba(0,240,255,0.5)]' : 'text-slate-500 hover:text-slate-200'}`}
               title={repeatMode === 'off' ? 'Wiederholen: Aus' : repeatMode === 'all' ? 'Wiederholen: Alle' : 'Wiederholen: Titel'}
               aria-label={repeatMode === 'off' ? 'Wiederholen: Aus' : repeatMode === 'all' ? 'Wiederholen: Alle' : 'Wiederholen: Titel'}
             >
-              {repeatMode === 'one' ? <Repeat1 className="w-3.5 h-3.5" strokeWidth={1.75} /> : <Repeat className="w-3.5 h-3.5" strokeWidth={1.75} />}
+              {repeatMode === 'one' ? <Repeat1 className="w-3.5 h-3.5" /> : <Repeat className="w-3.5 h-3.5" />}
             </button>
           </div>
 
-          <div className="flex items-center gap-2 w-full text-[11px] font-mono tabular-nums text-slate-400">
-            <span className="shrink-0 tabular-nums">{formatTime(currentTime)}</span>
+          <div className="flex items-center gap-2 w-full text-[10px] font-mono text-slate-400">
+            <span className="shrink-0">{formatTime(currentTime)}</span>
             {(() => {
               let bars: number[] | null = null;
               if (currentTrack.waveform_json) {
@@ -653,46 +650,25 @@ export default function AudioPlayer() {
               }
               if (bars) {
                 const progressRatio = duration > 0 ? currentTime / duration : 0;
-                const playheadIdx = Math.min(bars.length - 1, Math.floor(progressRatio * bars.length));
                 return (
                   <div
-                    role="slider"
-                    tabIndex={0}
-                    aria-label="Wiedergabeposition"
-                    aria-valuemin={0}
-                    aria-valuemax={Math.round(duration || 0)}
-                    aria-valuenow={Math.round(currentTime)}
                     onClick={(e) => {
                       const rect = e.currentTarget.getBoundingClientRect();
                       const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
                       seekTo(ratio * (duration || 0));
                     }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'ArrowRight') {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        seekTo(Math.min(duration || 0, currentTime + 5));
-                      } else if (e.key === 'ArrowLeft') {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        seekTo(Math.max(0, currentTime - 5));
-                      }
-                    }}
                     className="flex items-end gap-[1.5px] h-5 w-full cursor-pointer min-w-0 group"
-                    title="In die Wellenform klicken oder Pfeiltasten nutzen"
+                    title="In die Wellenform klicken zum Springen"
                   >
                     {bars.map((val, idx) => {
-                      const isPlayhead = idx === playheadIdx && duration > 0;
                       const played = idx / bars!.length <= progressRatio;
                       return (
                         <span
                           key={idx}
                           className={`flex-1 rounded-full transition-colors ${
-                            isPlayhead
-                              ? 'bg-[#C9A96E]'
-                              : played
-                              ? 'bg-[#F5F2EB]/90'
-                              : 'bg-white/15 group-hover:bg-white/30'
+                            played
+                              ? 'bg-gradient-to-t from-pink-500 to-cyan-300'
+                              : 'bg-slate-700/80 group-hover:bg-slate-500/80'
                           }`}
                           style={{ height: `${Math.max(18, Math.min(100, val))}%` }}
                         />
@@ -704,16 +680,15 @@ export default function AudioPlayer() {
               return (
                 <input
                   type="range"
-                  aria-label="Wiedergabeposition"
                   min="0"
                   max={duration || 100}
                   value={currentTime}
                   onChange={handleSeek}
-                  className="w-full accent-[#C9A96E] h-1 bg-white/15 rounded-lg cursor-pointer min-w-0"
+                  className="w-full accent-cyan-400 h-1 bg-slate-800 rounded-lg cursor-pointer min-w-0"
                 />
               );
             })()}
-            <span className="shrink-0 tabular-nums">{formatTime(duration)}</span>
+            <span className="shrink-0">{formatTime(duration)}</span>
           </div>
         </div>
 

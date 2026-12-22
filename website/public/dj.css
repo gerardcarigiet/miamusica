@@ -1,16 +1,16 @@
 /* DJ Allegra — 100 % lokales MiaMusica Chat-Widget */
 .dj-root {
-  --dj-accent: #C9A96E;
-  --dj-accent-soft: rgba(201, 169, 110, 0.14);
-  --dj-accent-border: rgba(201, 169, 110, 0.42);
-  --dj-accent-text: #14120E;
-  --dj-bg: rgba(15, 14, 12, 0.96);
-  --dj-surface: #171512;
-  --dj-surface-2: #201D19;
-  --dj-border: rgba(245, 242, 235, 0.09);
-  --dj-text: #F5F2EB;
-  --dj-muted: #A8A196;
-  --dj-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+  --dj-accent: #22d3ee;
+  --dj-accent-soft: rgba(34, 211, 238, 0.14);
+  --dj-accent-border: rgba(34, 211, 238, 0.38);
+  --dj-accent-text: #04131a;
+  --dj-bg: rgba(14, 9, 28, 0.94);
+  --dj-surface: rgba(25, 17, 46, 0.9);
+  --dj-surface-2: rgba(35, 24, 62, 0.95);
+  --dj-border: rgba(148, 163, 184, 0.18);
+  --dj-text: #f1f5f9;
+  --dj-muted: #94a3b8;
+  --dj-shadow: 0 22px 60px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
 
   position: fixed;
   right: 20px;

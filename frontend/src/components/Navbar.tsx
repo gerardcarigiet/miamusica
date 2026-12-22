@@ -6,8 +6,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { useNavStore, NavSection, LibrarySubTab } from '@/store/useNavStore';
-import { useLangStore } from '@/store/useLangStore';
-import LanguageSwitcher from '@/components/LanguageSwitcher';
 import {
   useImportQueueStore,
   isUrlImportJob,
@@ -55,7 +53,6 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuthStore();
-  const { t } = useLangStore();
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const {
     section,
@@ -201,55 +198,59 @@ export default function Navbar() {
   };
 
   const navItemClass = (active: boolean) =>
-    `w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-sans font-medium transition ${
+    `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-mono font-bold tracking-wide transition ${
       active
-        ? 'bg-white/[0.07] text-[#F4F3EF] border border-white/[0.10]'
-        : 'text-[#A3A19C] hover:text-[#F4F3EF] hover:bg-white/[0.04] border border-transparent'
+        ? 'bg-gradient-to-r from-pink-600/25 via-purple-600/20 to-cyan-500/20 text-cyan-200 border border-cyan-400/40 shadow-[0_0_14px_rgba(0,240,255,0.18)]'
+        : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/50 border border-transparent'
     }`;
 
   return (
     <>
-      {/* Desktop & Web Left Sidebar — Warmes Hi-Fi-Atelier */}
-      <aside className="hidden md:flex fixed top-0 left-0 bottom-0 w-60 bg-[#171512] border-r border-white/[0.07] z-40 flex-col justify-between p-4 pb-24">
+      {/* Desktop & Web Left Sidebar */}
+      <aside className="hidden md:flex fixed top-0 left-0 bottom-0 w-60 bg-[#0c0618]/95 border-r border-pink-500/25 backdrop-blur-xl z-40 flex-col justify-between p-4 pb-24">
         <div className="space-y-5 overflow-y-auto pr-1">
-          {/* Brand Logo — Restored MiaMusica Music/Vinyl Icon + Clean Wordmark */}
+          {/* Brand Logo */}
           <button
             onClick={() => handleNavSection('discover')}
             className="flex items-center gap-2.5 group w-full text-left px-1"
           >
-            <img
-              src="/icon-192.png"
-              alt="MiaMusica"
-              width={32}
-              height={32}
-              className={`w-8 h-8 rounded-lg object-cover border border-white/10 shadow-sm ${
-                isPlaying ? 'ring-1 ring-[#C9A96E]/60' : ''
-              }`}
-            />
-            <span className="text-[15px] font-semibold tracking-tight text-[#F5F2EB] font-sans block leading-tight">
+            <div className="relative flex items-center justify-center flex-shrink-0">
+              <div
+                className={`w-9 h-9 rounded-full vinyl-grooves border border-cyan-400/60 flex items-center justify-center shadow-[0_0_12px_rgba(0,240,255,0.5)] ${
+                  isPlaying
+                    ? 'animate-[spin_2.5s_linear_infinite]'
+                    : 'animate-[spin_10s_linear_infinite] group-hover:animate-[spin_2s_linear_infinite]'
+                }`}
+              >
+                <div className="w-3.5 h-3.5 rounded-full bg-pink-500 flex items-center justify-center shadow-[0_0_8px_#ff007f]">
+                  <div className="w-1 h-1 rounded-full bg-cyan-300"></div>
+                </div>
+              </div>
+            </div>
+            <span className="text-lg font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-400 to-cyan-400 font-mono uppercase block leading-tight">
               MiaMusica
             </span>
           </button>
 
           {/* Main Navigation (Tailored for Desktop vs. Web) */}
           <nav className="space-y-1">
-            <p className="px-3 text-[11px] font-sans uppercase tracking-[0.12em] text-[#6E6D68] mb-1.5">
+            <p className="px-3 text-[10px] font-mono uppercase tracking-widest text-slate-500 mb-1.5">
               Navigation
             </p>
             <button
               onClick={() => handleNavSection('discover')}
               className={navItemClass(isHomePage && section === 'discover')}
             >
-              <Compass className={`w-4 h-4 flex-shrink-0 ${isHomePage && section === 'discover' ? 'text-[#C9A96E]' : 'text-[#A3A19C]'}`} strokeWidth={1.5} />
-              <span>{t.navDiscover}</span>
+              <Compass className="w-4 h-4 text-cyan-400 flex-shrink-0" />
+              <span>Entdecken</span>
             </button>
 
             <button
               onClick={() => handleNavSection('radio')}
               className={navItemClass(isHomePage && section === 'radio')}
             >
-              <Radio className={`w-4 h-4 flex-shrink-0 ${isHomePage && section === 'radio' ? 'text-[#C9A96E]' : 'text-[#A3A19C]'}`} strokeWidth={1.5} />
-              <span>{t.navRadio}</span>
+              <Radio className="w-4 h-4 text-purple-400 flex-shrink-0" />
+              <span>Webradio</span>
             </button>
 
             {user && (
@@ -258,27 +259,27 @@ export default function Navbar() {
                 className={navItemClass(isImportPage)}
               >
                 {isDesktopApp ? (
-                  <Disc3 className={`w-4 h-4 flex-shrink-0 ${isImportPage ? 'text-[#C9A96E]' : 'text-[#A3A19C]'}`} strokeWidth={1.5} />
+                  <Disc3 className="w-4 h-4 text-amber-400 flex-shrink-0" />
                 ) : (
-                  <Upload className={`w-4 h-4 flex-shrink-0 ${isImportPage ? 'text-[#C9A96E]' : 'text-[#A3A19C]'}`} strokeWidth={1.5} />
+                  <Upload className="w-4 h-4 text-amber-400 flex-shrink-0" />
                 )}
-                <span className="truncate">{isDesktopApp ? t.navCdImport : t.navUpload}</span>
+                <span className="truncate">{isDesktopApp ? 'CD & Import' : 'Musik hochladen'}</span>
               </Link>
             )}
           </nav>
 
           {/* Quick Library Shortcuts */}
           {user && (
-            <div className="space-y-0.5 pt-2 border-t border-white/[0.07]">
-              <p className="px-3 text-[11px] font-sans uppercase tracking-[0.12em] text-[#6E6D68] mb-1.5">
-                {t.navLibrarySection}
+            <div className="space-y-0.5 pt-2 border-t border-slate-800/80">
+              <p className="px-3 text-[10px] font-mono uppercase tracking-widest text-slate-500 mb-1.5">
+                Meine Sammlung
               </p>
               {[
-                { id: 'tracks' as const, label: t.navTracks, icon: Music },
-                { id: 'playlists' as const, label: t.navPlaylists, icon: ListMusic },
-                { id: 'favorites' as const, label: t.navFavorites, icon: Heart },
-                { id: 'albums' as const, label: t.navAlbums, icon: Disc },
-                { id: 'artists' as const, label: t.navArtists, icon: UserIcon },
+                { id: 'tracks' as const, label: 'Mediathek', icon: Music, color: 'text-pink-400' },
+                { id: 'playlists' as const, label: 'Playlists', icon: ListMusic, color: 'text-emerald-400' },
+                { id: 'favorites' as const, label: 'Favoriten', icon: Heart, color: 'text-pink-400' },
+                { id: 'albums' as const, label: 'Alben', icon: Disc, color: 'text-cyan-400' },
+                { id: 'artists' as const, label: 'Künstler', icon: UserIcon, color: 'text-purple-400' },
               ].map((item) => {
                 const Icon = item.icon;
                 const active = isHomePage && section === 'library' && librarySubTab === item.id;
@@ -286,13 +287,13 @@ export default function Navbar() {
                   <button
                     key={item.id}
                     onClick={() => handleLibraryShortcut(item.id)}
-                    className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] font-sans font-medium transition ${
+                    className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-mono font-bold transition ${
                       active
-                        ? 'text-[#F4F3EF] bg-white/[0.07]'
-                        : 'text-[#A3A19C] hover:text-[#F4F3EF] hover:bg-white/[0.04]'
+                        ? 'text-cyan-200 bg-purple-500/20'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
                     }`}
                   >
-                    <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#C9A96E]' : 'text-[#A3A19C]'}`} strokeWidth={1.5} />
+                    <Icon className={`w-3.5 h-3.5 ${item.color}`} />
                     <span>{item.label}</span>
                   </button>
                 );
@@ -374,16 +375,16 @@ export default function Navbar() {
                     }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[11px] font-sans font-semibold bg-gradient-to-r from-amber-500/20 via-pink-500/20 to-purple-500/20 border border-amber-400/40 text-amber-200 hover:border-cyan-400 transition mb-1"
                   >
-                    <Disc3 className="w-4 h-4 text-[#A3A19C]" strokeWidth={1.5} />
-                    <span>Jukebox-Modus</span>
+                    <Disc3 className="w-4 h-4 text-amber-300" />
+                    <span>🎰 Jukebox-Modus</span>
                   </button>
                   <button
                     onClick={() => setShowCoinDrop(true)}
-                    className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[12px] font-sans font-medium text-[#A3A19C] hover:text-[#F4F3EF] hover:bg-white/[0.04] transition"
-                    title="Münze fotografieren & in die Jukebox einwerfen"
+                    className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-sans font-medium text-amber-200 hover:text-amber-100 hover:bg-amber-500/15 transition"
+                    title="Münze fotografieren & in die Wurlitzer-Jukebox einwerfen"
                   >
-                    <Coins className="w-3.5 h-3.5 text-[#A3A19C]" strokeWidth={1.5} />
-                    <span>Münze einwerfen</span>
+                    <Coins className="w-3.5 h-3.5 text-amber-400" />
+                    <span>🪙 Münze einwerfen</span>
                   </button>
                   {!isDesktopApp && (
                     <button
@@ -436,56 +437,53 @@ export default function Navbar() {
         </div>
 
         {/* User Footer */}
-        <div className="pt-3 border-t border-white/[0.07]">
+        <div className="pt-3 border-t border-purple-500/25">
           {user ? (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <SkinSwitcher />
-                <LanguageSwitcher />
-              </div>
+            <div className="space-y-2.5">
+              <SkinSwitcher />
               <button
                 type="button"
                 onClick={() => setShowBillingModal(true)}
-                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-[#F4F3EF] text-xs font-sans font-medium transition"
+                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 text-amber-200 text-xs font-mono transition"
                 title="Abo, Plan & Familienspeicher anzeigen"
               >
                 <span className="flex items-center gap-1.5">
-                  <Crown className="w-3.5 h-3.5 text-[#D99B26]" strokeWidth={1.5} />
-                  <span>{t.navPlan}</span>
+                  <Crown className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Abo &amp; Speicher</span>
                 </span>
-                <span className="text-[10px] font-mono uppercase text-[#A3A19C]">Plan</span>
+                <span className="text-[10px] uppercase text-amber-400/90">Plan</span>
               </button>
-              <div className="flex items-center justify-between px-2 py-1.5 rounded-lg bg-[#1B1B1E] border border-white/[0.08]">
+              <div className="flex items-center justify-between px-2 py-1.5 rounded-xl bg-slate-900/70 border border-slate-800">
                 <button
                   onClick={() => setShowProfileModal(true)}
                   className="flex items-center gap-2 min-w-0 text-left hover:opacity-90 transition flex-1"
                   title="Profil, Passwort & Familie verwalten"
                 >
-                  <div className="w-7 h-7 rounded-full bg-[#252529] border border-white/10 flex items-center justify-center text-[#F4F3EF] text-xs font-semibold uppercase flex-shrink-0">
+                  <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-pink-600 to-cyan-500 flex items-center justify-center text-white text-xs font-black uppercase flex-shrink-0">
                     {user.username.slice(0, 1)}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-sans font-semibold text-[#F4F3EF] truncate">{user.username}</p>
-                    <p className="text-[10px] font-sans text-[#A3A19C]">Profil &amp; Familie</p>
+                    <p className="text-xs font-mono font-bold text-slate-100 truncate">{user.username}</p>
+                    <p className="text-[9px] font-mono text-cyan-400 uppercase">Profil &amp; Passwort</p>
                   </div>
                 </button>
                 <button
                   onClick={() => logout()}
-                  className="p-1.5 text-[#A3A19C] hover:text-[#C9A96E] transition rounded-lg hover:bg-white/[0.05]"
-                  title={t.navLogout}
-                  aria-label={t.navLogout}
+                  className="p-1.5 text-slate-400 hover:text-pink-400 transition rounded-lg hover:bg-slate-800"
+                  title="Abmelden"
+                  aria-label="Abmelden"
                 >
-                  <LogOut className="w-4 h-4" strokeWidth={1.5} />
+                  <LogOut className="w-4 h-4" />
                 </button>
               </div>
             </div>
           ) : (
             <Link
               href="/login"
-              className="w-full flex items-center justify-center gap-1.5 bg-[#C9A96E] hover:bg-[#DEC088] text-[#14120E] font-semibold px-3 py-2 rounded-lg text-xs font-sans transition"
+              className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white font-bold px-3 py-2 rounded-xl text-xs font-mono uppercase transition"
             >
-              <LogIn className="w-4 h-4" strokeWidth={1.75} />
-              <span>{t.loginBtn}</span>
+              <LogIn className="w-4 h-4" />
+              <span>Anmelden</span>
             </Link>
           )}
         </div>

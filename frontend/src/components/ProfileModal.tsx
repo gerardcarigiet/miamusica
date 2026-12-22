@@ -641,11 +641,11 @@ export default function ProfileModal({ isOpen, initialTab = 'password', onClose,
               <button
                 type="button"
                 onClick={onOpenHealth}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-400/30 text-cyan-200 hover:bg-cyan-500/20 text-xs font-mono font-bold transition"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 hover:bg-emerald-500/25 text-xs font-mono font-bold transition"
                 title="Mediathek-Gesundheit prüfen"
               >
-                <Activity className="w-3.5 h-3.5 text-cyan-300" />
-                <span>Status</span>
+                <Activity className="w-3.5 h-3.5 text-emerald-300" />
+                <span>Gesundheit</span>
               </button>
             )}
             {onOpenCoinDrop && (

@@ -1795,18 +1795,6 @@ export default function Dashboard() {
                   🎉 Party-Queue
                 </button>
                 <button
-                  onClick={() => openFamilyHub('wrapped')}
-                  className="whitespace-nowrap flex-shrink-0 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 hover:bg-amber-500/25 text-xs font-bold transition"
-                >
-                  🏆 Wrapped
-                </button>
-                <button
-                  onClick={() => openFamilyHub('health')}
-                  className="whitespace-nowrap flex-shrink-0 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/25 text-xs font-bold transition"
-                >
-                  📊 Gesundheit
-                </button>
-                <button
                   onClick={() => setShowDriveMode(true)}
                   className="whitespace-nowrap flex-shrink-0 px-3 py-1.5 rounded-xl bg-blue-500/15 border border-blue-400/40 text-blue-200 hover:bg-blue-500/25 text-xs font-bold transition"
                   title="Riesige Tasten fürs Auto oder unterwegs"
@@ -1851,24 +1839,6 @@ export default function Dashboard() {
                   className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-pink-200 text-xs font-semibold text-left"
                 >
                   🎉 Party-Queue
-                </button>
-                <button
-                  onClick={() => {
-                    setShowMobileExtras(false);
-                    openFamilyHub('wrapped');
-                  }}
-                  className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-amber-200 text-xs font-semibold text-left"
-                >
-                  🏆 Wrapped
-                </button>
-                <button
-                  onClick={() => {
-                    setShowMobileExtras(false);
-                    openFamilyHub('health');
-                  }}
-                  className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-emerald-200 text-xs font-semibold text-left"
-                >
-                  📊 Gesundheit
                 </button>
                 <button
                   onClick={() => {

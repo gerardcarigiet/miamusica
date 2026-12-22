@@ -618,15 +618,11 @@ export default function Navbar() {
           closeProfileModal();
           handleOpenHub('wrapped');
         }}
-        onOpenHealth={
-          user?.role === 'admin'
-            ? () => {
-                setShowProfileModal(false);
-                closeProfileModal();
-                handleOpenHub('health');
-              }
-            : undefined
-        }
+        onOpenHealth={() => {
+          setShowProfileModal(false);
+          closeProfileModal();
+          handleOpenHub('health');
+        }}
         onOpenUpload={() => {
           setShowProfileModal(false);
           closeProfileModal();

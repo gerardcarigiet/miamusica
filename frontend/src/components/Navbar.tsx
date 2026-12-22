@@ -209,24 +209,18 @@ export default function Navbar() {
       {/* Desktop & Web Left Sidebar */}
       <aside className="hidden md:flex fixed top-0 left-0 bottom-0 w-60 bg-[#0c0618]/95 border-r border-pink-500/25 backdrop-blur-xl z-40 flex-col justify-between p-4 pb-24">
         <div className="space-y-5 overflow-y-auto pr-1">
-          {/* Brand Logo */}
+          {/* Brand Logo (matches Desktop App Icon) */}
           <button
             onClick={() => handleNavSection('discover')}
             className="flex items-center gap-2.5 group w-full text-left px-1"
           >
-            <div className="relative flex items-center justify-center flex-shrink-0">
-              <div
-                className={`w-9 h-9 rounded-full vinyl-grooves border border-cyan-400/60 flex items-center justify-center shadow-[0_0_12px_rgba(0,240,255,0.5)] ${
-                  isPlaying
-                    ? 'animate-[spin_2.5s_linear_infinite]'
-                    : 'animate-[spin_10s_linear_infinite] group-hover:animate-[spin_2s_linear_infinite]'
-                }`}
-              >
-                <div className="w-3.5 h-3.5 rounded-full bg-pink-500 flex items-center justify-center shadow-[0_0_8px_#ff007f]">
-                  <div className="w-1 h-1 rounded-full bg-cyan-300"></div>
-                </div>
-              </div>
-            </div>
+            <img
+              src="/icon-192.png"
+              alt="MiaMusica"
+              width={36}
+              height={36}
+              className="w-9 h-9 rounded-xl object-cover flex-shrink-0 shadow-[0_0_12px_rgba(0,240,255,0.35)] group-hover:scale-105 transition-transform"
+            />
             <span className="text-lg font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-400 to-cyan-400 font-mono uppercase block leading-tight">
               MiaMusica
             </span>
@@ -496,9 +490,13 @@ export default function Navbar() {
             onClick={() => handleNavSection('discover')}
             className="flex items-center gap-2 min-w-0"
           >
-            <div className="w-7 h-7 rounded-full vinyl-grooves border border-cyan-400/60 flex items-center justify-center flex-shrink-0">
-              <div className="w-2.5 h-2.5 rounded-full bg-pink-500"></div>
-            </div>
+            <img
+              src="/icon-192.png"
+              alt="MiaMusica"
+              width={28}
+              height={28}
+              className="w-7 h-7 rounded-lg object-cover flex-shrink-0"
+            />
             <span className="text-base font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-purple-300 to-cyan-300 font-sans truncate">
               MiaMusica
             </span>

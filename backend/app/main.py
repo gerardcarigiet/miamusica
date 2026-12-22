@@ -290,9 +290,10 @@ def health_check():
 @app.get("/api/ready")
 def readiness_check():
     """Readiness probe verifying live DB connectivity and local disk capacity (< 95%)."""
+    from fastapi.responses import JSONResponse
     from sqlalchemy import text
     from app.database import engine
-    from app.services.storage_service import get_disk_capacity_status
+    from app.services.storage_service import storage_backend
 
     db_ok = False
     try:
@@ -302,8 +303,8 @@ def readiness_check():
     except Exception:
         db_ok = False
 
-    disk = get_disk_capacity_status()
-    disk_pct = float(disk.get("used_pct") or 0.0)
+    disk = storage_backend.get_disk_capacity_status()
+    disk_pct = float(disk.get("used_percent") or disk.get("used_pct") or 0.0)
     disk_ok = disk_pct < 95.0
 
     if not db_ok or not disk_ok:

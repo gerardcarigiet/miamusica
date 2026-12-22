@@ -11,6 +11,7 @@ import {
   Rewind,
   SkipBack,
   SkipForward,
+  ThumbsDown,
   Volume2,
 } from 'lucide-react';
 import { Track } from '@/types';
@@ -33,6 +34,7 @@ interface RetroBonusDecksProps {
   isFeaturedCurrent: boolean;
   isFeaturedPlaying: boolean;
   isFeaturedFav: boolean;
+  isFeaturedDisliked?: boolean;
   isFullscreen: boolean;
   livePosition: number;
   liveDuration: number;
@@ -46,6 +48,7 @@ interface RetroBonusDecksProps {
   onScrub: (deltaSec: number) => void;
   onSeekTo: (targetSec: number) => void;
   onToggleFavorite: (trackId: number) => void;
+  onDislikeFeatured?: () => void;
 }
 
 /**
@@ -153,6 +156,7 @@ export default function RetroBonusDecks({
   isFeaturedCurrent,
   isFeaturedPlaying,
   isFeaturedFav,
+  isFeaturedDisliked = false,
   isFullscreen,
   livePosition,
   liveDuration,
@@ -166,6 +170,7 @@ export default function RetroBonusDecks({
   onScrub,
   onSeekTo,
   onToggleFavorite,
+  onDislikeFeatured,
 }: RetroBonusDecksProps) {
   const [vuLeft, vuRight] = useAnalogMeters(isFeaturedPlaying && (mode === 'reel' || mode === 'tube'));
   const fsShell =
@@ -365,6 +370,19 @@ export default function RetroBonusDecks({
             >
               <Heart className={`w-4 h-4 ${isFeaturedFav ? 'fill-current' : ''}`} />
             </button>
+            {onDislikeFeatured && (
+              <button
+                type="button"
+                onClick={onDislikeFeatured}
+                className={`p-2 rounded-xl border transition ${
+                  isFeaturedDisliked ? 'bg-rose-500/25 border-rose-400/70 text-rose-300' : 'bg-white/5 border-white/15 text-slate-400 hover:text-rose-300'
+                }`}
+                title={isFeaturedDisliked ? 'Dislike zurücknehmen' : 'Gefällt mir nicht (überspringen)'}
+                aria-label={isFeaturedDisliked ? 'Dislike zurücknehmen' : 'Dislike geben'}
+              >
+                <ThumbsDown className={`w-4 h-4 ${isFeaturedDisliked ? 'fill-current' : ''}`} />
+              </button>
+            )}
           </div>
         </div>
         {renderDeckTray('border-slate-500/30', 'bg-amber-500/20 border-amber-400', 'REEL')}
@@ -485,6 +503,19 @@ export default function RetroBonusDecks({
             >
               <Heart className={`w-4 h-4 ${isFeaturedFav ? 'fill-current' : ''}`} />
             </button>
+            {onDislikeFeatured && (
+              <button
+                type="button"
+                onClick={onDislikeFeatured}
+                className={`p-2 rounded-xl border transition ${
+                  isFeaturedDisliked ? 'bg-rose-500/25 border-rose-400/70 text-rose-300' : 'bg-white/5 border-white/15 text-slate-400 hover:text-rose-300'
+                }`}
+                title={isFeaturedDisliked ? 'Dislike zurücknehmen' : 'Gefällt mir nicht (überspringen)'}
+                aria-label={isFeaturedDisliked ? 'Dislike zurücknehmen' : 'Dislike geben'}
+              >
+                <ThumbsDown className={`w-4 h-4 ${isFeaturedDisliked ? 'fill-current' : ''}`} />
+              </button>
+            )}
           </div>
         </div>
         {renderDeckTray('border-sky-500/25', 'bg-sky-500/20 border-sky-400', 'AMP')}
@@ -996,6 +1027,19 @@ export default function RetroBonusDecks({
           >
             <Heart className={`w-4 h-4 ${isFeaturedFav ? 'fill-current' : ''}`} />
           </button>
+          {onDislikeFeatured && (
+            <button
+              type="button"
+              onClick={onDislikeFeatured}
+              className={`p-2 rounded-xl border transition ${
+                isFeaturedDisliked ? 'bg-rose-500/25 border-rose-400/70 text-rose-300' : 'bg-white/5 border-white/15 text-slate-400 hover:text-rose-300'
+              }`}
+              title={isFeaturedDisliked ? 'Dislike zurücknehmen' : 'Gefällt mir nicht (überspringen)'}
+              aria-label={isFeaturedDisliked ? 'Dislike zurücknehmen' : 'Dislike geben'}
+            >
+              <ThumbsDown className={`w-4 h-4 ${isFeaturedDisliked ? 'fill-current' : ''}`} />
+            </button>
+          )}
         </div>
       </div>
     </div>

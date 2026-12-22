@@ -25,6 +25,7 @@ import {
   Smartphone,
   Speaker,
   Sparkles,
+  ThumbsDown,
 } from 'lucide-react';
 import { Track } from '@/types';
 import { usePlayerStore } from '@/store/usePlayerStore';
@@ -82,11 +83,13 @@ interface DiscoverStageProps {
   currentTrackId?: number | null;
   isPlaying: boolean;
   favoritesSet: Set<number>;
+  dislikedSet?: Set<number>;
   refreshing?: boolean;
   isMixSelected?: boolean;
   onPlayTrack: (track: Track, queue: Track[]) => void;
   onTogglePlay: () => void;
   onToggleFavorite: (trackId: number) => void;
+  onToggleDislike?: (trackId: number) => void;
   onRefresh: () => void;
   onClearMix?: () => void;
   onOpenLibrary?: () => void;
@@ -119,11 +122,13 @@ export default function DiscoverStage({
   currentTrackId,
   isPlaying,
   favoritesSet,
+  dislikedSet,
   refreshing = false,
   isMixSelected = false,
   onPlayTrack,
   onTogglePlay,
   onToggleFavorite,
+  onToggleDislike,
   onRefresh,
   onClearMix,
   onOpenLibrary,
@@ -309,6 +314,16 @@ export default function DiscoverStage({
   const isFeaturedCurrent = currentTrackId === featuredTrack.id;
   const isFeaturedPlaying = isFeaturedCurrent && isPlaying;
   const isFeaturedFav = favoritesSet.has(featuredTrack.id);
+  const isFeaturedDisliked = Boolean(dislikedSet?.has(featuredTrack.id));
+
+  const handleDislikeFeatured = () => {
+    if (!onToggleDislike) return;
+    const wasDisliked = isFeaturedDisliked;
+    onToggleDislike(featuredTrack.id);
+    if (!wasDisliked && items.length > 1) {
+      stepActive(1);
+    }
+  };
   const liveDuration = isFeaturedCurrent && playerDuration > 0 ? playerDuration : featuredTrack.duration || 0;
   const livePosition = isFeaturedCurrent ? Math.min(liveDuration || playerCurrentTime, playerCurrentTime) : 0;
   const liveProgressPct = liveDuration > 0 ? Math.min(100, Math.max(0, (livePosition / liveDuration) * 100)) : 0;
@@ -761,6 +776,21 @@ export default function DiscoverStage({
               >
                 <Heart className={`w-4 h-4 ${isFeaturedFav ? 'fill-current' : ''}`} />
               </button>
+              {onToggleDislike && (
+                <button
+                  type="button"
+                  onClick={handleDislikeFeatured}
+                  className={`p-1.5 rounded-xl border transition ${
+                    isFeaturedDisliked
+                      ? 'bg-rose-500/25 border-rose-400/70 text-rose-300'
+                      : 'bg-white/5 border-white/15 text-slate-400 hover:text-rose-300'
+                  }`}
+                  title={isFeaturedDisliked ? 'Dislike zurücknehmen' : 'Gefällt mir nicht (überspringen)'}
+                  aria-label={isFeaturedDisliked ? 'Dislike zurücknehmen' : 'Dislike geben'}
+                >
+                  <ThumbsDown className={`w-4 h-4 ${isFeaturedDisliked ? 'fill-current' : ''}`} />
+                </button>
+              )}
             </div>
             <p className="text-[10px] text-slate-500">
               {safeIdx + 1} / {items.length} · Tippen oder wischen zum Blättern
@@ -968,6 +998,21 @@ export default function DiscoverStage({
                   >
                     <Heart className={`w-4 h-4 ${isFeaturedFav ? 'fill-current' : ''}`} />
                   </button>
+                  {onToggleDislike && (
+                    <button
+                      type="button"
+                      onClick={handleDislikeFeatured}
+                      className={`p-2 rounded-xl border transition ${
+                        isFeaturedDisliked
+                          ? 'bg-rose-500/25 border-rose-400/70 text-rose-300'
+                          : 'bg-white/5 border-white/15 text-slate-400 hover:text-rose-300'
+                      }`}
+                      title={isFeaturedDisliked ? 'Dislike zurücknehmen' : 'Gefällt mir nicht (überspringen)'}
+                      aria-label={isFeaturedDisliked ? 'Dislike zurücknehmen' : 'Dislike geben'}
+                    >
+                      <ThumbsDown className={`w-4 h-4 ${isFeaturedDisliked ? 'fill-current' : ''}`} />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -1176,6 +1221,21 @@ export default function DiscoverStage({
                   >
                     <Heart className={`w-4 h-4 ${isFeaturedFav ? 'fill-current' : ''}`} />
                   </button>
+                  {onToggleDislike && (
+                    <button
+                      type="button"
+                      onClick={handleDislikeFeatured}
+                      className={`p-2 rounded-xl border transition ${
+                        isFeaturedDisliked
+                          ? 'bg-rose-500/25 border-rose-400/70 text-rose-300'
+                          : 'bg-white/5 border-white/15 text-slate-400 hover:text-rose-300'
+                      }`}
+                      title={isFeaturedDisliked ? 'Dislike zurücknehmen' : 'Gefällt mir nicht (überspringen)'}
+                      aria-label={isFeaturedDisliked ? 'Dislike zurücknehmen' : 'Dislike geben'}
+                    >
+                      <ThumbsDown className={`w-4 h-4 ${isFeaturedDisliked ? 'fill-current' : ''}`} />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -1499,6 +1559,21 @@ export default function DiscoverStage({
                   >
                     <Heart className={`w-4 h-4 ${isFeaturedFav ? 'fill-current' : ''}`} />
                   </button>
+                  {onToggleDislike && (
+                    <button
+                      type="button"
+                      onClick={handleDislikeFeatured}
+                      className={`p-2 rounded-xl border transition ${
+                        isFeaturedDisliked
+                          ? 'bg-rose-500/25 border-rose-400/70 text-rose-300'
+                          : 'bg-white/5 border-white/15 text-slate-400 hover:text-rose-300'
+                      }`}
+                      title={isFeaturedDisliked ? 'Dislike zurücknehmen' : 'Gefällt mir nicht (überspringen)'}
+                      aria-label={isFeaturedDisliked ? 'Dislike zurücknehmen' : 'Dislike geben'}
+                    >
+                      <ThumbsDown className={`w-4 h-4 ${isFeaturedDisliked ? 'fill-current' : ''}`} />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -1731,6 +1806,21 @@ export default function DiscoverStage({
                   >
                     <Heart className={`w-4 h-4 ${isFeaturedFav ? 'fill-current' : ''}`} />
                   </button>
+                  {onToggleDislike && (
+                    <button
+                      type="button"
+                      onClick={handleDislikeFeatured}
+                      className={`p-2 rounded-xl border transition ${
+                        isFeaturedDisliked
+                          ? 'bg-rose-500/25 border-rose-400/70 text-rose-300'
+                          : 'bg-white/5 border-white/15 text-slate-400 hover:text-rose-300'
+                      }`}
+                      title={isFeaturedDisliked ? 'Dislike zurücknehmen' : 'Gefällt mir nicht (überspringen)'}
+                      aria-label={isFeaturedDisliked ? 'Dislike zurücknehmen' : 'Dislike geben'}
+                    >
+                      <ThumbsDown className={`w-4 h-4 ${isFeaturedDisliked ? 'fill-current' : ''}`} />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -1790,6 +1880,7 @@ export default function DiscoverStage({
           isFeaturedCurrent={isFeaturedCurrent}
           isFeaturedPlaying={isFeaturedPlaying}
           isFeaturedFav={isFeaturedFav}
+          isFeaturedDisliked={isFeaturedDisliked}
           isFullscreen={isFullscreen}
           livePosition={livePosition}
           liveDuration={liveDuration}
@@ -1808,6 +1899,7 @@ export default function DiscoverStage({
           onScrub={handleCassetteScrub}
           onSeekTo={requestSeek}
           onToggleFavorite={onToggleFavorite}
+          onDislikeFeatured={onToggleDislike ? handleDislikeFeatured : undefined}
         />
       )}
       </div>

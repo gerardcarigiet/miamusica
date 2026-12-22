@@ -2019,6 +2019,7 @@ export default function Dashboard() {
                 currentTrackId={currentTrack?.id}
                 isPlaying={isPlaying}
                 favoritesSet={favoritesSet}
+                dislikedSet={myDislikedSet}
                 refreshing={refreshingMixes}
                 isMixSelected={Boolean(activeMix)}
                 onPlayTrack={(track, queue) => {
@@ -2035,6 +2036,7 @@ export default function Dashboard() {
                 }}
                 onTogglePlay={togglePlay}
                 onToggleFavorite={toggleFavoriteTrack}
+                onToggleDislike={toggleDislikeTrack}
                 onRefresh={() => fetchHomeSmartPlaylists(true)}
                 onClearMix={() => setSelectedHomeMixId(null)}
                 onOpenLibrary={() => {

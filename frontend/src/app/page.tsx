@@ -1443,7 +1443,7 @@ export default function Dashboard() {
             className={`hidden sm:flex items-center p-1.5 rounded-lg transition ${
               likedSet.has(track.id)
                 ? 'text-emerald-400 bg-emerald-500/15'
-                : 'text-slate-500 hover:text-emerald-400'
+                : 'text-slate-500 hover:text-emerald-400 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100'
             }`}
             title={
               likedSet.has(track.id)
@@ -1477,7 +1477,7 @@ export default function Dashboard() {
               setSelectedTrackForPlaylist(track);
               setShowAddToPlaylistModal(true);
             }}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-300 active:scale-95 transition"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-300 active:scale-95 transition md:opacity-0 md:group-hover:opacity-100 focus:opacity-100"
             title="In Playlist speichern"
             aria-label="In Playlist speichern"
           >
@@ -1493,7 +1493,7 @@ export default function Dashboard() {
             className={`hidden sm:flex items-center gap-0.5 p-1.5 rounded-lg transition text-[10px] font-bold ${
               myDislikedSet.has(track.id)
                 ? 'text-rose-400 bg-rose-500/15'
-                : 'text-slate-500 hover:text-rose-400'
+                : 'text-slate-500 hover:text-rose-400 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100'
             }`}
             title={
               myDislikedSet.has(track.id)

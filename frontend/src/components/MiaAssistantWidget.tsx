@@ -630,20 +630,7 @@ export default function MiaAssistantWidget() {
 
   return (
     <>
-      {/* Floating Mia Trigger Button (Desktop/Tablet only; on Mobile triggered cleanly from top header) */}
-      {!open && (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="hidden md:flex fixed bottom-24 right-4 z-[90] items-center gap-2 px-3.5 py-2.5 rounded-full bg-gradient-to-r from-pink-600 via-purple-600 to-cyan-600 text-white shadow-[0_6px_24px_rgba(236,72,153,0.45)] border border-white/25 hover:scale-105 transition font-mono text-xs font-black"
-          title="DJ Allegra — Sprach- & Chat-DJ öffnen (⌘K)"
-        >
-          <Mic className="w-4 h-4" />
-          <span>DJ Allegra</span>
-        </button>
-      )}
-
-      {/* Floating Chat & Voice Drawer */}
+      {/* Floating Chat & Voice Drawer (triggered cleanly from speech-bubble icon in Navbar / ⌘K) */}
       {open && (
         <div className="fixed bottom-28 md:bottom-24 right-3 sm:right-4 z-[180] w-[calc(100vw-24px)] max-w-md bg-[#0e071b]/95 border border-cyan-500/50 rounded-3xl shadow-2xl backdrop-blur-xl flex flex-col overflow-hidden font-mono">
           {/* Header */}

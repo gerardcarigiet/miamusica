@@ -40,6 +40,7 @@ import {
   Search,
   Crown,
   ChevronDown,
+  MessageCircle,
 } from 'lucide-react';
 import BillingModal from './BillingModal';
 import { subscribeOpenBillingModal } from '@/lib/freemiumEvents';
@@ -222,22 +223,35 @@ export default function Navbar() {
       {/* Desktop & Web Left Sidebar */}
       <aside className="hidden md:flex fixed top-0 left-0 bottom-0 w-60 bg-[#0c0618]/95 border-r border-pink-500/25 backdrop-blur-xl z-40 flex-col justify-between p-4 pb-24">
         <div className="space-y-5 overflow-y-auto pr-1">
-          {/* Brand Logo (matches Desktop App Icon) */}
-          <button
-            onClick={() => handleNavSection('discover')}
-            className="flex items-center gap-2.5 group w-full text-left px-1"
-          >
-            <img
-              src="/icon-192.png"
-              alt="MiaMusica"
-              width={36}
-              height={36}
-              className="w-9 h-9 rounded-xl object-cover flex-shrink-0 shadow-[0_0_12px_rgba(0,240,255,0.35)] group-hover:scale-105 transition-transform"
-            />
-            <span className="text-lg font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-400 to-cyan-400 font-mono uppercase block leading-tight">
-              MiaMusica
-            </span>
-          </button>
+          {/* Brand Logo + Discreet Speech-Bubble DJ Allegra Trigger */}
+          <div className="flex items-center justify-between gap-2 px-1">
+            <button
+              onClick={() => handleNavSection('discover')}
+              className="flex items-center gap-2.5 group min-w-0 text-left flex-1"
+            >
+              <img
+                src="/icon-192.png"
+                alt="MiaMusica"
+                width={36}
+                height={36}
+                className="w-9 h-9 rounded-xl object-cover flex-shrink-0 shadow-[0_0_12px_rgba(0,240,255,0.35)] group-hover:scale-105 transition-transform"
+              />
+              <span className="text-lg font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-400 to-cyan-400 font-mono uppercase block leading-tight truncate">
+                MiaMusica
+              </span>
+            </button>
+            {user && (
+              <button
+                type="button"
+                onClick={() => setShowMiaAssistant(true)}
+                className="p-2 rounded-xl bg-white/5 hover:bg-cyan-500/15 border border-white/10 hover:border-cyan-400/40 text-cyan-300 transition flex-shrink-0"
+                title="DJ Allegra — Sprach- & Chat-DJ öffnen (⌘K)"
+                aria-label="DJ Allegra öffnen"
+              >
+                <MessageCircle className="w-4 h-4" />
+              </button>
+            )}
+          </div>
 
           {/* Main Navigation (Tailored for Desktop vs. Web) */}
           <nav className="space-y-1">
@@ -509,7 +523,7 @@ export default function Navbar() {
                 title="DJ Allegra — Sprach- & Chat-DJ öffnen"
                 aria-label="DJ Allegra öffnen"
               >
-                <Mic className="w-4 h-4" />
+                <MessageCircle className="w-4 h-4" />
               </button>
             )}
             {user ? (

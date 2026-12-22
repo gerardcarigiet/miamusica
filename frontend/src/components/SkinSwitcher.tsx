@@ -758,16 +758,6 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={boosterDrawing || unlockedCount < 2}
-                        onClick={handleDrawBooster}
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-pink-600/25 to-purple-600/25 hover:from-pink-600/45 hover:to-purple-600/45 border border-pink-400/50 text-pink-100 text-[11px] font-mono font-bold transition disabled:opacity-40"
-                        title="Aktiviert zufällig eine deiner Themenwelten"
-                      >
-                        <Gift className={`w-3.5 h-3.5 text-amber-300 ${boosterDrawing ? 'animate-spin' : ''}`} />
-                        <span>{boosterDrawing ? 'Wähle...' : 'Zufall'}</span>
-                      </button>
                       {hasLockedSkins && !unlockAll && (
                         <button
                           type="button"
@@ -860,37 +850,31 @@ export default function SkinSwitcher({ compact = false }: SkinSwitcherProps) {
                 </div>
               )}
 
-              {/* Rarity & Collection Filter Pills (locked/unlocked filters only shown when locked skins exist) */}
-              <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono font-bold">
-                {(
-                  SKINS.length - unlockedCount > 0
-                    ? ([
-                        { id: 'all', label: `Alle (${SKINS.length})` },
-                        { id: 'unlocked', label: `✓ Frei (${unlockedCount})` },
-                        { id: 'locked', label: `🔒 Gesperrt (${SKINS.length - unlockedCount})` },
-                        { id: 'legendaer', label: '🟡 Legendär' },
-                        { id: 'episch', label: '🟣 Episch' },
-                      ] as const)
-                    : ([
-                        { id: 'all', label: `Alle (${SKINS.length})` },
-                        { id: 'legendaer', label: '🟡 Legendär' },
-                        { id: 'episch', label: '🟣 Episch' },
-                      ] as const)
-                ).map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setDeckFilter(f.id)}
-                    className={`px-2.5 py-1 rounded-full border transition ${
-                      deckFilter === f.id
-                        ? 'bg-cyan-500/25 border-cyan-300 text-cyan-100'
-                        : 'bg-slate-900/80 border-slate-700 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
+              {/* Collection Filter Pills (only shown when locked skins exist; no game-style rarity clutter) */}
+              {SKINS.length - unlockedCount > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono font-bold">
+                  {(
+                    [
+                      { id: 'all', label: `Alle (${SKINS.length})` },
+                      { id: 'unlocked', label: `✓ Frei (${unlockedCount})` },
+                      { id: 'locked', label: `🔒 Gesperrt (${SKINS.length - unlockedCount})` },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setDeckFilter(f.id)}
+                      className={`px-2.5 py-1 rounded-full border transition ${
+                        deckFilter === f.id
+                          ? 'bg-cyan-500/25 border-cyan-300 text-cyan-100'
+                          : 'bg-slate-900/80 border-slate-700 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {instantUnlockTarget && (
                 <div className="rounded-2xl border border-amber-400/60 bg-gradient-to-br from-amber-500/15 via-[#170c2b] to-cyan-500/10 p-4 space-y-3">

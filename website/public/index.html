@@ -319,6 +319,10 @@
       align-items: center;
     }
 
+    .hero-grid > * {
+      min-width: 0;
+    }
+
     .badge {
       display: inline-flex;
       align-items: center;
@@ -846,6 +850,10 @@
       color: var(--muted);
     }
 
+    .features-dots {
+      display: none;
+    }
+
     /* Comparison Table */
     .table-wrap {
       overflow-x: auto;
@@ -1272,7 +1280,8 @@
 
     .footer-links {
       display: flex;
-      gap: 20px;
+      flex-wrap: wrap;
+      gap: 10px 20px;
     }
 
     .footer-links a:hover {
@@ -1368,6 +1377,87 @@
         background: rgba(255, 255, 255, 0.04);
         border: 1px solid var(--border);
         white-space: nowrap;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .features-grid {
+        position: relative;
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 14px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: x mandatory;
+        scroll-padding-inline: 24px;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        margin: 0 -24px;
+        padding: 4px 24px 8px;
+      }
+
+      .features-grid::-webkit-scrollbar {
+        display: none;
+      }
+
+      .features-grid .card {
+        flex: 0 0 min(84%, 360px);
+        scroll-snap-align: start;
+        min-width: 0;
+      }
+
+      .features-grid .card:hover {
+        transform: none;
+      }
+
+      .features-dots {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        margin-top: 14px;
+      }
+
+      .features-dot {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        padding: 10px 5px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .features-dot::before {
+        content: "";
+        display: block;
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.35);
+        transition: width 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+      }
+
+      .features-dot.active::before {
+        width: 24px;
+        background: var(--cyan);
+        box-shadow: 0 0 10px rgba(34, 211, 238, 0.45);
+      }
+
+      .features-dot:focus-visible {
+        outline: 2px solid var(--cyan);
+        outline-offset: 2px;
+        border-radius: 999px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .features-dot::before {
+          transition: none;
+        }
       }
     }
 
@@ -1610,6 +1700,8 @@
             </p>
           </article>
         </div>
+
+        <div class="features-dots" id="highlightsDots" role="group" aria-label="Highlights"></div>
       </div>
     </section>
 
@@ -2338,6 +2430,174 @@ docker compose up -d --build</pre>
             copyBtn.textContent = 'Bitte manuell kopieren';
           }
         });
+      }
+
+      const highlightsGrid = document.querySelector('#highlights .features-grid');
+      const highlightsDots = document.getElementById('highlightsDots');
+      if (highlightsGrid && highlightsDots) {
+        const highlightCards = Array.from(highlightsGrid.querySelectorAll('.card'));
+        const dotButtons = [];
+        let activeHighlightIdx = 0;
+        let scrollSyncRaf = null;
+        let programmaticTargetLeft = null;
+        let programmaticUnlockTimer = null;
+
+        function clearProgrammaticScroll() {
+          programmaticTargetLeft = null;
+          if (programmaticUnlockTimer !== null) {
+            clearTimeout(programmaticUnlockTimer);
+            programmaticUnlockTimer = null;
+          }
+        }
+
+        function updateDotLabels() {
+          const navHighlights = document.querySelector('[data-i18n="navHighlights"]');
+          const groupLabel = navHighlights && navHighlights.textContent.trim()
+            ? navHighlights.textContent.trim()
+            : 'Highlights';
+          highlightsDots.setAttribute('aria-label', groupLabel);
+
+          dotButtons.forEach((btn, idx) => {
+            const heading = highlightCards[idx] && highlightCards[idx].querySelector('h3');
+            const title = heading ? heading.textContent.trim() : '';
+            const label = title
+              ? `${idx + 1} / ${highlightCards.length}: ${title}`
+              : `${idx + 1} / ${highlightCards.length}`;
+            btn.setAttribute('aria-label', label);
+          });
+        }
+
+        function setActiveHighlightDot(idx) {
+          const clamped = Math.max(0, Math.min(highlightCards.length - 1, idx));
+          activeHighlightIdx = clamped;
+          dotButtons.forEach((btn, i) => {
+            const isActive = i === clamped;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            if (isActive) {
+              btn.setAttribute('aria-current', 'true');
+            } else {
+              btn.removeAttribute('aria-current');
+            }
+          });
+        }
+
+        function scrollToHighlight(idx) {
+          const targetCard = highlightCards[idx];
+          if (!targetCard) return;
+          const padLeft = parseFloat(getComputedStyle(highlightsGrid).paddingLeft) || 0;
+          const maxLeft = Math.max(0, highlightsGrid.scrollWidth - highlightsGrid.clientWidth);
+          const targetLeft = Math.min(maxLeft, Math.max(0, targetCard.offsetLeft - padLeft));
+          const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          clearProgrammaticScroll();
+          if (!reduceMotion && Math.abs(highlightsGrid.scrollLeft - targetLeft) > 2) {
+            programmaticTargetLeft = targetLeft;
+            programmaticUnlockTimer = setTimeout(clearProgrammaticScroll, 900);
+          }
+          highlightsGrid.scrollTo({
+            left: targetLeft,
+            behavior: reduceMotion ? 'auto' : 'smooth',
+          });
+          setActiveHighlightDot(idx);
+        }
+
+        function syncHighlightDotFromScroll() {
+          scrollSyncRaf = null;
+          const maxLeft = highlightsGrid.scrollWidth - highlightsGrid.clientWidth;
+          if (maxLeft <= 0) return;
+          const currentLeft = highlightsGrid.scrollLeft;
+          if (programmaticTargetLeft !== null) {
+            if (Math.abs(currentLeft - programmaticTargetLeft) <= 2) {
+              clearProgrammaticScroll();
+            } else {
+              return;
+            }
+          }
+          if (currentLeft >= maxLeft - 4) {
+            setActiveHighlightDot(highlightCards.length - 1);
+            return;
+          }
+          const padLeft = parseFloat(getComputedStyle(highlightsGrid).paddingLeft) || 0;
+          let bestIdx = 0;
+          let bestDist = Infinity;
+          highlightCards.forEach((el, idx) => {
+            const snapLeft = Math.max(0, el.offsetLeft - padLeft);
+            const dist = Math.abs(currentLeft - snapLeft);
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestIdx = idx;
+            }
+          });
+          setActiveHighlightDot(bestIdx);
+        }
+
+        highlightCards.forEach((_, idx) => {
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.className = 'features-dot';
+          dot.addEventListener('click', () => scrollToHighlight(idx));
+          highlightsDots.appendChild(dot);
+          dotButtons.push(dot);
+        });
+
+        highlightsDots.addEventListener('keydown', (e) => {
+          const focusedIdx = dotButtons.indexOf(document.activeElement);
+          const baseIdx = focusedIdx >= 0 ? focusedIdx : activeHighlightIdx;
+          if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            const next = (baseIdx + 1) % highlightCards.length;
+            scrollToHighlight(next);
+            dotButtons[next].focus();
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const prev = (baseIdx - 1 + highlightCards.length) % highlightCards.length;
+            scrollToHighlight(prev);
+            dotButtons[prev].focus();
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            scrollToHighlight(0);
+            dotButtons[0].focus();
+          } else if (e.key === 'End') {
+            e.preventDefault();
+            const last = highlightCards.length - 1;
+            scrollToHighlight(last);
+            dotButtons[last].focus();
+          }
+        });
+
+        highlightsGrid.addEventListener('scroll', () => {
+          if (scrollSyncRaf !== null) return;
+          scrollSyncRaf = requestAnimationFrame(syncHighlightDotFromScroll);
+        }, { passive: true });
+
+        highlightsGrid.addEventListener('scrollend', clearProgrammaticScroll, { passive: true });
+        highlightsGrid.addEventListener('pointerdown', clearProgrammaticScroll, { passive: true });
+        highlightsGrid.addEventListener('touchstart', clearProgrammaticScroll, { passive: true });
+        highlightsGrid.addEventListener('wheel', clearProgrammaticScroll, { passive: true });
+
+        window.addEventListener('resize', () => {
+          clearProgrammaticScroll();
+          if (scrollSyncRaf !== null) return;
+          scrollSyncRaf = requestAnimationFrame(syncHighlightDotFromScroll);
+        }, { passive: true });
+
+        if (typeof MutationObserver !== 'undefined') {
+          let labelUpdateQueued = false;
+          const scheduleLabelUpdate = () => {
+            if (labelUpdateQueued) return;
+            labelUpdateQueued = true;
+            Promise.resolve().then(() => {
+              labelUpdateQueued = false;
+              updateDotLabels();
+            });
+          };
+          const i18nObserver = new MutationObserver(scheduleLabelUpdate);
+          i18nObserver.observe(highlightsGrid, { subtree: true, childList: true, characterData: true });
+          i18nObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+        }
+
+        updateDotLabels();
+        setActiveHighlightDot(0);
       }
 
       renderTrack(false);

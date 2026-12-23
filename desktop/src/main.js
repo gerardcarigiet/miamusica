@@ -720,22 +720,58 @@ ipcMain.handle('sync-watch-folder-now', async (e) => {
 // ---------------------------------------------------------------------------
 async function computeMacDiscId() {
   try {
-    const { stdout } = await execFileAsync('drutil', ['toc'], { timeout: 5000 });
-    const leadoutMatch = stdout.match(/Lead-out\s+(\d+):(\d+)\.(\d+)/i);
-    const trackMatches = [...stdout.matchAll(/Track\s+(\d+).*?(\d+):(\d+)\.(\d+)/gi)];
-    if (!leadoutMatch || trackMatches.length === 0) return null;
+    const { stdout } = await execFileAsync('drutil', ['toc'], { timeout: 6000 });
+    if (!stdout) return null;
 
     const toSectors = (m, s, f) => (parseInt(m, 10) * 60 + parseInt(s, 10)) * 75 + parseInt(f, 10);
-    const firstTrack = parseInt(trackMatches[0][1], 10);
-    const lastTrack = parseInt(trackMatches[trackMatches.length - 1][1], 10);
-    const leadout = toSectors(leadoutMatch[1], leadoutMatch[2], leadoutMatch[3]);
+    const tracks = [];
+    let leadout = null;
 
+    for (const rawLine of stdout.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line) continue;
+
+      if (/lead[\s-]*out/i.test(line)) {
+        const lbaMatch = line.match(/LBA[:\s]+(\d+)/i);
+        if (lbaMatch) {
+          leadout = parseInt(lbaMatch[1], 10) + 150;
+          continue;
+        }
+        const msfMatch = line.match(/(\d{2}):(\d{2})[.:](\d{2})/);
+        if (msfMatch) {
+          leadout = toSectors(msfMatch[1], msfMatch[2], msfMatch[3]);
+          continue;
+        }
+      }
+
+      const trackMatch = line.match(/^(?:Track\s+)?(\d+)\s*[:.]/i);
+      if (trackMatch) {
+        const trackNum = parseInt(trackMatch[1], 10);
+        if (trackNum >= 1 && trackNum <= 99) {
+          const lbaMatch = line.match(/LBA[:\s]+(\d+)/i);
+          if (lbaMatch) {
+            tracks.push([trackNum, parseInt(lbaMatch[1], 10) + 150]);
+            continue;
+          }
+          const msfMatch = line.match(/(\d{2}):(\d{2})[.:](\d{2})/);
+          if (msfMatch) {
+            tracks.push([trackNum, toSectors(msfMatch[1], msfMatch[2], msfMatch[3])]);
+            continue;
+          }
+        }
+      }
+    }
+
+    if (tracks.length === 0 || leadout === null) return null;
+    tracks.sort((a, b) => a[0] - b[0]);
+
+    const firstTrack = tracks[0][0];
+    const lastTrack = tracks[tracks.length - 1][0];
     const offsets = new Array(100).fill(0);
     offsets[0] = leadout;
-    for (const tm of trackMatches) {
-      const idx = parseInt(tm[1], 10);
+    for (const [idx, sector] of tracks) {
       if (idx >= 1 && idx <= 99) {
-        offsets[idx] = toSectors(tm[2], tm[3], tm[4]);
+        offsets[idx] = sector;
       }
     }
 
@@ -759,33 +795,70 @@ async function lookupMusicBrainzDisc(discId) {
   if (!discId) return null;
   try {
     const res = await fetch(
-      `https://musicbrainz.org/ws/2/discid/${encodeURIComponent(discId)}?inc=recordings+artist-credits&fmt=json`,
-      { headers: { 'User-Agent': 'MiaMusicaDesktop/1.0 (selfhosted)' } }
+      `https://musicbrainz.org/ws/2/discid/${encodeURIComponent(discId)}?inc=recordings+artist-credits+genres+tags&fmt=json`,
+      { headers: { 'User-Agent': 'MiaMusicaDesktop/1.0 (+https://miamusica.io)' } }
     );
     if (!res.ok) return null;
     const data = await res.json();
     const release = (data.releases || [])[0];
     if (!release) return null;
-    const artist = (release['artist-credit'] || []).map((a) => a.name).join(', ') || 'Unknown Artist';
+    const artist =
+      (release['artist-credit'] || [])
+        .map((a) => `${a.name || a.artist?.name || ''}${a.joinphrase || ''}`)
+        .join('')
+        .trim() || 'Unknown Artist';
     const album = release.title || 'Audio CD';
     const year = (release.date || '').slice(0, 4);
-    const media = (release.media || [])[0] || {};
+
+    // Pick best genre from MusicBrainz genres or tags
+    const genreCandidates = [
+      ...(release.genres || []),
+      ...(release.tags || []),
+    ].sort((a, b) => (b.count || 0) - (a.count || 0));
+    const rawGenre = genreCandidates[0]?.name || '';
+    const genre = rawGenre
+      ? rawGenre
+          .split(/\s+/)
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(' ')
+      : 'Unbekannt';
+
+    // Select the exact media matching this DiscID
+    const mediaList = release.media || [];
+    const media =
+      mediaList.find((m) => (m.discs || []).some((d) => d.id === discId)) ||
+      mediaList[0] ||
+      {};
     const mbTracks = {};
-    for (const t of media.tracks || []) {
-      const num = parseInt(t.number || t.position, 10);
+    for (const [idx, t] of (media.tracks || []).entries()) {
+      const num = parseInt(t.position || t.number || idx + 1, 10);
       if (num) {
+        const tArtist =
+          (t['artist-credit'] || t.recording?.['artist-credit'] || [])
+            .map((a) => `${a.name || a.artist?.name || ''}${a.joinphrase || ''}`)
+            .join('')
+            .trim() || artist;
+        const lenMs = t.length || t.recording?.length || 0;
         mbTracks[num] = {
           title: t.title || t.recording?.title || `Titel ${num}`,
-          artist: (t['artist-credit'] || []).map((a) => a.name).join(', ') || artist,
-          duration: t.length ? Math.round(t.length / 1000) : 0,
+          artist: tArtist,
+          duration: lenMs ? Math.round(lenMs / 1000) : 0,
         };
       }
     }
     let coverUrl = null;
     if (release.id) {
-      coverUrl = `https://coverartarchive.org/release/${release.id}/front-500`;
+      const candidateCover = `https://coverartarchive.org/release/${release.id}/front-500`;
+      try {
+        const headRes = await fetch(candidateCover, { method: 'HEAD', redirect: 'follow' });
+        if (headRes.ok) {
+          coverUrl = candidateCover;
+        }
+      } catch {
+        // ignore if Cover Art Archive is unreachable or 404
+      }
     }
-    return { album, artist, year, coverUrl, tracks: mbTracks };
+    return { album, artist, year, genre, coverUrl, tracks: mbTracks };
   } catch {
     return null;
   }
@@ -839,7 +912,7 @@ ipcMain.handle('cd-detect', async (e) => {
               album: mb?.album || volName,
               artist: mb?.artist || 'Unknown Artist',
               year: mb?.year || '',
-              genre: 'Unbekannt',
+              genre: mb?.genre || 'Unbekannt',
               cover_url: mb?.coverUrl || null,
               track_count: tracks.length,
               tracks,
@@ -1034,6 +1107,14 @@ ipcMain.handle('cd-rip-and-upload', async (e, payload) => {
         const buf = fs.readFileSync(uploadFilePath);
         const form = new FormData();
         form.append('file', new Blob([buf]), uploadFilename);
+        if (tr.title) form.append('title', String(tr.title));
+        if (tr.artist || payload.artist) form.append('artist', String(tr.artist || payload.artist));
+        if (payload.album) form.append('album', String(payload.album));
+        if (payload.genre && payload.genre !== 'Unbekannt') form.append('genre', String(payload.genre));
+        const parsedYear = parseInt(String(payload.year || '').slice(0, 4), 10);
+        if (parsedYear >= 1900 && parsedYear <= 2100) form.append('release_year', String(parsedYear));
+        if (payload.cover_url) form.append('cover_url', String(payload.cover_url));
+        form.append('force_metadata', isAudioCdTrack ? 'true' : 'false');
 
         const upRes = await fetch(`${cfg.serverUrl}/api/import/file`, {
           method: 'POST',
@@ -1043,51 +1124,6 @@ ipcMain.handle('cd-rip-and-upload', async (e, payload) => {
 
         if (upRes.ok) {
           uploaded++;
-          // Apply CD album/artist/title metadata without overwriting existing embedded tags on MP3/FLAC/M4A files
-          try {
-            const upData = await upRes.json();
-            const trackObj = upData?.track || upData || {};
-            const newId = trackObj.id;
-            if (newId) {
-              let patchBody = null;
-              if (isAudioCdTrack) {
-                if (payload.album || tr.artist || tr.title) {
-                  patchBody = {
-                    title: tr.title,
-                    artist: tr.artist || payload.artist,
-                    album: payload.album,
-                    genre: payload.genre,
-                  };
-                }
-              } else {
-                const patch = {};
-                const importedArtist = (trackObj.artist || '').trim();
-                const importedAlbum = (trackObj.album || '').trim();
-                const candidateArtist = (tr.artist || payload.artist || '').trim();
-                if ((!importedArtist || importedArtist === 'Unknown Artist') && candidateArtist && candidateArtist !== 'Unknown Artist') {
-                  patch.artist = candidateArtist;
-                }
-                if ((!importedAlbum || importedAlbum === 'Unknown Album') && payload.album) {
-                  patch.album = payload.album;
-                }
-                if (payload.genre && payload.genre !== 'Unbekannt') {
-                  patch.genre = payload.genre;
-                }
-                if (Object.keys(patch).length > 0) {
-                  patchBody = patch;
-                }
-              }
-              if (patchBody) {
-                await fetch(`${cfg.serverUrl}/api/tracks/${newId}`, {
-                  method: 'PATCH',
-                  headers: { Cookie: cookieHeader, 'Content-Type': 'application/json' },
-                  body: JSON.stringify(patchBody),
-                });
-              }
-            }
-          } catch {
-            // ignore optional metadata patch error
-          }
         } else if (upRes.status === 409) {
           skipped++;
         } else {

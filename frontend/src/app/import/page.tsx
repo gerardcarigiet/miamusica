@@ -371,6 +371,8 @@ export default function ImportPage() {
           album: cdAlbum,
           artist: cdArtist,
           genre: cdGenre,
+          year: detectedDisc?.year || '',
+          cover_url: detectedDisc?.cover_url || null,
           format: cdFormat,
           mount_path: detectedDisc?.mount_path || null,
           auto_eject: cdAutoEject,

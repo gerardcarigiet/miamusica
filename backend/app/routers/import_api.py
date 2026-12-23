@@ -243,9 +243,48 @@ def verify_audio_magic_bytes(header: bytes, filename: str = "") -> bool:
 
     return False
 
+def _download_cover_url_cached(cover_url: Optional[str]) -> Optional[str]:
+    """Download a remote cover image safely (SSRF-checked) into COVERS_DIR, deduplicated by URL hash."""
+    raw = (cover_url or "").strip()
+    if not raw or not raw.lower().startswith(("http://", "https://")):
+        return None
+    try:
+        import hashlib
+        digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+        for ext in ("jpg", "png", "webp"):
+            existing = COVERS_DIR / f"cd_{digest}.{ext}"
+            if existing.exists() and existing.stat().st_size > 256:
+                return f"/api/covers/{existing.name}"
+
+        img_bytes, content_type = safe_fetch_bytes(raw, max_bytes=5 * 1024 * 1024, timeout=8)
+        if not img_bytes or len(img_bytes) < 256:
+            return None
+        ct = (content_type or "").lower()
+        if ct and not (ct.startswith("image/") or "octet-stream" in ct):
+            return None
+        ext = "jpg"
+        if "png" in ct or img_bytes[:8] == b"\x89PNG\r\n\x1a\n":
+            ext = "png"
+        elif "webp" in ct or img_bytes[:4] == b"RIFF":
+            ext = "webp"
+        out_path = COVERS_DIR / f"cd_{digest}.{ext}"
+        out_path.write_bytes(img_bytes)
+        return f"/api/covers/{out_path.name}"
+    except Exception as e:
+        print(f"Cover URL download skipped ({raw}): {e}")
+        return None
+
+
 @router.post("/file", response_model=Track)
 async def import_file(
     file: UploadFile = File(...),
+    title_override: Optional[str] = Form(default=None, alias="title"),
+    artist_override: Optional[str] = Form(default=None, alias="artist"),
+    album_override: Optional[str] = Form(default=None, alias="album"),
+    genre_override: Optional[str] = Form(default=None, alias="genre"),
+    release_year_override: Optional[int] = Form(default=None, alias="release_year"),
+    cover_url_override: Optional[str] = Form(default=None, alias="cover_url"),
+    force_metadata: bool = Form(default=False),
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user)
 ):
@@ -297,6 +336,36 @@ async def import_file(
         str(target_audio_path), file.filename
     )
 
+    # Apply explicit CD/client metadata overrides BEFORE duplicate check
+    clean_title = (title_override or "").strip()
+    clean_artist = (artist_override or "").strip()
+    clean_album = (album_override or "").strip()
+    clean_genre = (genre_override or "").strip()
+
+    if clean_title and (force_metadata or not title or title == "Unknown Title"):
+        title = clean_title[:250]
+    if clean_artist and (
+        force_metadata or not artist or artist.strip().lower() in ("unknown artist", "unbekannt", "")
+    ):
+        artist = clean_artist[:250]
+    if clean_album and (
+        force_metadata or not album or album.strip().lower() in ("unknown album", "unbekannt", "single", "")
+    ):
+        album = clean_album[:250]
+
+    resolved_genre = "Unbekannt"
+    if clean_genre and clean_genre.lower() not in ("unbekannt", "unknown", "none"):
+        resolved_genre = clean_genre[:80]
+
+    resolved_year: Optional[int] = None
+    if release_year_override is not None and 1900 <= int(release_year_override) <= 2100:
+        resolved_year = int(release_year_override)
+
+    if cover_url_override and (force_metadata or not cover_url):
+        downloaded_cover = _download_cover_url_cached(cover_url_override)
+        if downloaded_cover:
+            cover_url = downloaded_cover
+
     # Check if title + artist already exists in family library and compare audio quality
     new_q = analyze_audio_quality(str(target_audio_path), ext)
     existing_match = find_best_existing_track(session, title, artist, family_id=fid)
@@ -340,6 +409,8 @@ async def import_file(
         title=title,
         artist=artist,
         album=album,
+        genre=resolved_genre,
+        release_year=resolved_year,
         duration=duration,
         file_path=stored_path,
         file_size_bytes=file_size_bytes,

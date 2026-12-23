@@ -6,10 +6,11 @@ from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from pydantic import BaseModel
 from sqlmodel import Session, select, or_
 from app.database import get_session, engine
-from app.models import RadioStation, User, RadioBookmark, ImportJob, RadioHistory
+from app.models import RadioStation, User, RadioBookmark, ImportJob, RadioHistory, RecommendationFeedback
 from app.auth import get_current_user, require_admin
 from app.security import validate_public_http_url
 from app.services.tenant_service import get_family_id
+from app.services.radio_recommendation_service import recommend_radio_stations
 
 router = APIRouter(prefix="/api/radios", tags=["radios"])
 
@@ -23,6 +24,11 @@ class BookmarkCreate(BaseModel):
     title: str
     artist: Optional[str] = "Unknown Artist"
     station_name: Optional[str] = "Radio Stream"
+
+
+class RadioDismissCreate(BaseModel):
+    stream_url: str
+    name: Optional[str] = ""
 
 def fetch_radio_stream_title(stream_url: str) -> Optional[Tuple[str, str]]:
     """Reads ICY StreamTitle metadata from live radio stream or station API."""
@@ -262,6 +268,65 @@ def discover_radio_stations(
             break
 
     return {"stations": stations}
+
+
+@router.get("/recommended")
+def get_recommended_radio_stations(
+    scope: str = "dach",
+    tag: Optional[str] = None,
+    limit: int = 6,
+    refresh_token: Optional[str] = None,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Personalized radio station recommendations based on the user's music favorites & taste DNA."""
+    return recommend_radio_stations(
+        session=session,
+        current_user=current_user,
+        scope=scope,
+        focus_tag=tag,
+        limit=limit,
+        refresh_token=refresh_token,
+    )
+
+
+@router.post("/recommended/dismiss")
+def dismiss_recommended_radio_station(
+    payload: RadioDismissCreate,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Hide a recommended radio station permanently for the current user."""
+    from urllib.parse import urlparse
+
+    raw_url = (payload.stream_url or "").strip()
+    parsed = urlparse(raw_url)
+    if not raw_url or parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise HTTPException(status_code=400, detail="Ungültige Stream-URL.")
+    safe_url = raw_url[:500]
+
+    norm_key = f"radio::{safe_url.lower()}"
+    existing = session.exec(
+        select(RecommendationFeedback).where(
+            RecommendationFeedback.user_id == current_user.id,
+            RecommendationFeedback.source == "radio",
+            RecommendationFeedback.norm_key == norm_key,
+            RecommendationFeedback.action == "dismiss",
+        )
+    ).first()
+    if not existing:
+        fb = RecommendationFeedback(
+            user_id=current_user.id,
+            source="radio",
+            track_id=None,
+            artist=(payload.name or "Web Radio").strip()[:120],
+            title=safe_url[:500],
+            norm_key=norm_key[:500],
+            action="dismiss",
+        )
+        session.add(fb)
+        session.commit()
+    return {"status": "ok"}
 
 
 @router.post("", response_model=RadioStation)

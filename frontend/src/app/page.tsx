@@ -74,6 +74,7 @@ import AlbumsView, { AlbumBulkEditPayload } from '@/components/views/AlbumsView'
 import ArtistsView from '@/components/views/ArtistsView';
 import QuickStartCard from '@/components/views/QuickStartCard';
 import RadioDiscoverSection from '@/components/views/RadioDiscoverSection';
+import RadioRecommendedSection, { SavedRadioMatch } from '@/components/views/RadioRecommendedSection';
 import CustomLiveRadioSection from '@/components/views/CustomLiveRadioSection';
 import RecommendationsSection, { RecommendationItem } from '@/components/views/RecommendationsSection';
 import PlaylistsView from '@/components/views/PlaylistsView';
@@ -121,6 +122,7 @@ export default function Dashboard() {
   const [favorites, setFavorites] = useState<number[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [radioStations, setRadioStations] = useState<RadioStation[]>([]);
+  const [savedRadioMatches, setSavedRadioMatches] = useState<Record<number, SavedRadioMatch>>({});
   const [recommendations, setRecommendations] = useState<RecommendationItem[]>([]);
   const [recMode, setRecMode] = useState<'library' | 'external'>('library');
   const [recLoading, setRecLoading] = useState(false);
@@ -2826,11 +2828,16 @@ export default function Dashboard() {
               .filter((st) => showHiddenRadios || !hiddenRadioIds.includes(st.id))
               .map((st) => {
                 const isHidden = hiddenRadioIds.includes(st.id);
+                const savedMatch = savedRadioMatches[st.id];
                 return (
                   <div
                     key={st.id}
                     className={`scratchy-glass-card rounded-xl p-3 flex items-center justify-between transition ${
-                      isHidden ? 'opacity-40 border-slate-700/50' : 'hover:border-cyan-400'
+                      isHidden
+                        ? 'opacity-40 border-slate-700/50'
+                        : savedMatch
+                          ? 'border-fuchsia-400/50 hover:border-fuchsia-300'
+                          : 'hover:border-cyan-400'
                     }`}
                   >
                     <div className="flex items-center gap-3 truncate pr-2">
@@ -2840,13 +2847,23 @@ export default function Dashboard() {
                       <div className="truncate">
                         <h3 className="font-bold text-xs text-slate-100 flex items-center gap-1.5 truncate">
                           <span className="truncate">{st.name}</span>
+                          {savedMatch && !isHidden && (
+                            <span
+                              title={savedMatch.reason}
+                              className="text-[9px] bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/40 px-1.5 py-0.2 rounded-full font-mono flex-shrink-0"
+                            >
+                              ✨ Tipp
+                            </span>
+                          )}
                           {isHidden && (
                             <span className="text-[9px] bg-pink-950 text-pink-300 border border-pink-500/30 px-1 py-0.2 rounded uppercase font-mono flex-shrink-0">
                               versteckt
                             </span>
                           )}
                         </h3>
-                        <p className="text-[10px] text-pink-400 truncate">{st.genre}</p>
+                        <p className="text-[10px] text-pink-400 truncate">
+                          {savedMatch && !isHidden ? savedMatch.reason : st.genre}
+                        </p>
                       </div>
                     </div>
 
@@ -2884,6 +2901,17 @@ export default function Dashboard() {
                 );
               })}
           </div>
+
+          {/* Personalized Radio Tuner (based on music favorites, moods & decades) */}
+          <RadioRecommendedSection
+            savedStreamUrls={radioStations.map((r) => r.stream_url)}
+            currentTrack={currentTrack}
+            isPlaying={isPlaying}
+            onPlayPreview={(previewTrack) => playTrack(previewTrack, [previewTrack])}
+            onTogglePlay={togglePlay}
+            onStationSaved={fetchRadios}
+            onSavedMatchesLoaded={setSavedRadioMatches}
+          />
 
           {/* Worldwide Radio Discover (40,000+ stations with Country & Genre Filters) */}
           <RadioDiscoverSection

@@ -864,10 +864,7 @@ async function lookupMusicBrainzDisc(discId) {
   }
 }
 
-ipcMain.handle('cd-detect', async (e) => {
-  if (!isTrustedIpcSender(e)) {
-    return { is_docker: false, is_desktop: true, discs: [], encoders: { formats: [] }, format_qualities: {} };
-  }
+async function detectCdDiscsInternal() {
   const discs = [];
   if (process.platform === 'darwin') {
     const volumesDir = '/Volumes';
@@ -1022,7 +1019,167 @@ ipcMain.handle('cd-detect', async (e) => {
     encoders: { formats },
     format_qualities: {},
   };
+}
+
+ipcMain.handle('cd-detect', async (e) => {
+  if (!isTrustedIpcSender(e)) {
+    return { is_docker: false, is_desktop: true, discs: [], encoders: { formats: [] }, format_qualities: {} };
+  }
+  return detectCdDiscsInternal();
 });
+
+ipcMain.handle('cd-auto-rip-get', async (e) => {
+  if (!isTrustedIpcSender(e)) return { enabled: false };
+  const cfg = loadConfig();
+  return { enabled: Boolean(cfg.cdAutoRipMode) };
+});
+
+ipcMain.handle('cd-auto-rip-set', async (e, enabled) => {
+  if (!isTrustedIpcSender(e)) return { ok: false, enabled: false };
+  const cfg = loadConfig();
+  cfg.cdAutoRipMode = Boolean(enabled);
+  saveConfig(cfg);
+  return { ok: true, enabled: cfg.cdAutoRipMode };
+});
+
+ipcMain.handle('cd-search-metadata', async (e, query) => {
+  if (!isTrustedIpcSender(e)) return { ok: false, releases: [] };
+  const q = String(query || '').trim();
+  if (q.length < 2) return { ok: true, releases: [] };
+  try {
+    const res = await fetch(
+      `https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(q)}&fmt=json&limit=6`,
+      { headers: { 'User-Agent': 'MiaMusicaDesktop/1.0 (+https://miamusica.io)' } }
+    );
+    if (!res.ok) return { ok: false, releases: [] };
+    const data = await res.json();
+    const releases = (data.releases || []).map((r) => {
+      const artist =
+        (r['artist-credit'] || [])
+          .map((a) => `${a.name || a.artist?.name || ''}${a.joinphrase || ''}`)
+          .join('')
+          .trim() || 'Unknown Artist';
+      return {
+        id: r.id,
+        title: r.title || 'Unbekanntes Album',
+        artist,
+        year: (r.date || '').slice(0, 4),
+        country: r.country || '',
+        track_count: r['track-count'] || 0,
+      };
+    });
+    return { ok: true, releases };
+  } catch {
+    return { ok: false, releases: [] };
+  }
+});
+
+ipcMain.handle('cd-load-release', async (e, releaseId) => {
+  if (!isTrustedIpcSender(e)) return { ok: false };
+  const rid = String(releaseId || '').trim();
+  if (!/^[0-9a-f-]{32,40}$/i.test(rid)) return { ok: false };
+  try {
+    const res = await fetch(
+      `https://musicbrainz.org/ws/2/release/${encodeURIComponent(rid)}?inc=recordings+artist-credits+genres+tags&fmt=json`,
+      { headers: { 'User-Agent': 'MiaMusicaDesktop/1.0 (+https://miamusica.io)' } }
+    );
+    if (!res.ok) return { ok: false };
+    const release = await res.json();
+    const artist =
+      (release['artist-credit'] || [])
+        .map((a) => `${a.name || a.artist?.name || ''}${a.joinphrase || ''}`)
+        .join('')
+        .trim() || 'Unknown Artist';
+    const album = release.title || 'Audio CD';
+    const year = (release.date || '').slice(0, 4);
+    const genreCandidates = [
+      ...(release.genres || []),
+      ...(release.tags || []),
+    ].sort((a, b) => (b.count || 0) - (a.count || 0));
+    const rawGenre = genreCandidates[0]?.name || '';
+    const genre = rawGenre
+      ? rawGenre
+          .split(/\s+/)
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(' ')
+      : 'Unbekannt';
+    const media = (release.media || [])[0] || {};
+    const tracks = {};
+    for (const [idx, t] of (media.tracks || []).entries()) {
+      const num = parseInt(t.position || t.number || idx + 1, 10);
+      if (num) {
+        const tArtist =
+          (t['artist-credit'] || t.recording?.['artist-credit'] || [])
+            .map((a) => `${a.name || a.artist?.name || ''}${a.joinphrase || ''}`)
+            .join('')
+            .trim() || artist;
+        tracks[num] = {
+          title: t.title || t.recording?.title || `Titel ${num}`,
+          artist: tArtist,
+        };
+      }
+    }
+    let coverUrl = null;
+    const candidateCover = `https://coverartarchive.org/release/${rid}/front-500`;
+    try {
+      const headRes = await fetch(candidateCover, { method: 'HEAD', redirect: 'follow' });
+      if (headRes.ok) coverUrl = candidateCover;
+    } catch {
+      // ignore
+    }
+    return { ok: true, album, artist, year, genre, cover_url: coverUrl, tracks };
+  } catch {
+    return { ok: false };
+  }
+});
+
+let cdVolumeWatcher = null;
+let cdWatcherTimer = null;
+let lastKnownCdMounts = new Set();
+
+function startCdVolumeWatcher() {
+  if (process.platform !== 'darwin' || !fs.existsSync('/Volumes')) return;
+  const scanChanges = async () => {
+    try {
+      const res = await detectCdDiscsInternal();
+      const discs = res?.discs || [];
+      const currentMounts = new Set(discs.map((d) => d.mount_path));
+
+      for (const disc of discs) {
+        if (!lastKnownCdMounts.has(disc.mount_path)) {
+          const cfg = loadConfig();
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            if (mainWindow.isMinimized()) mainWindow.restore();
+            mainWindow.show();
+            mainWindow.webContents.send('cd-inserted', {
+              disc,
+              autoRipEnabled: Boolean(cfg.cdAutoRipMode),
+            });
+          }
+        }
+      }
+      for (const oldMount of lastKnownCdMounts) {
+        if (!currentMounts.has(oldMount)) {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('cd-removed', { mount_path: oldMount });
+          }
+        }
+      }
+      lastKnownCdMounts = currentMounts;
+    } catch {
+      // ignore transient mount scan errors
+    }
+  };
+
+  try {
+    cdVolumeWatcher = fs.watch('/Volumes', () => {
+      if (cdWatcherTimer) clearTimeout(cdWatcherTimer);
+      cdWatcherTimer = setTimeout(scanChanges, 1500);
+    });
+  } catch {
+    // ignore if /Volumes watcher unavailable
+  }
+}
 
 ipcMain.handle('cd-rip-and-upload', async (e, payload) => {
   if (!isTrustedIpcSender(e)) {
@@ -1237,6 +1394,7 @@ app.whenReady().then(() => {
   refreshTrayMenu();
   registerMediaKeys();
   startWatchFolderLoop();
+  startCdVolumeWatcher();
   setTimeout(() => promptMacCdHandlerOnce(), 3500);
 });
 
@@ -1253,6 +1411,9 @@ app.on('will-quit', () => {
   miniPlayer.closeMiniPlayer();
   globalShortcut.unregisterAll();
   if (watchInterval) clearInterval(watchInterval);
+  if (cdVolumeWatcher) {
+    try { cdVolumeWatcher.close(); } catch {}
+  }
 });
 
 // ---------------------------------------------------------------------------

@@ -12,10 +12,24 @@ contextBridge.exposeInMainWorld('miamusicaDesktop', {
   ripAndUploadCD: (payload) => ipcRenderer.invoke('cd-rip-and-upload', payload),
   ejectCD: (mountPath) => ipcRenderer.invoke('cd-eject', mountPath),
   setMacDefaultCdApp: (mode) => ipcRenderer.invoke('set-mac-cd-handler', mode),
+  getCdAutoRipMode: () => ipcRenderer.invoke('cd-auto-rip-get'),
+  setCdAutoRipMode: (enabled) => ipcRenderer.invoke('cd-auto-rip-set', enabled),
+  searchCdMetadata: (query) => ipcRenderer.invoke('cd-search-metadata', query),
+  loadCdRelease: (releaseId) => ipcRenderer.invoke('cd-load-release', releaseId),
   onCdRipProgress: (cb) => {
     const listener = (_e, data) => cb(data);
     ipcRenderer.on('cd-rip-progress', listener);
     return () => ipcRenderer.removeListener('cd-rip-progress', listener);
+  },
+  onCdInserted: (cb) => {
+    const listener = (_e, data) => cb(data);
+    ipcRenderer.on('cd-inserted', listener);
+    return () => ipcRenderer.removeListener('cd-inserted', listener);
+  },
+  onCdRemoved: (cb) => {
+    const listener = (_e, data) => cb(data);
+    ipcRenderer.on('cd-removed', listener);
+    return () => ipcRenderer.removeListener('cd-removed', listener);
   },
 
   // #1 Analog LP / Cassette / MiniDisc Recorder

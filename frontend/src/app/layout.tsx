@@ -11,6 +11,7 @@ import UpdatePrompt from '@/components/UpdatePrompt';
 import FluidBackground from '@/components/FluidBackground';
 import SkinWorldBackdrop from '@/components/SkinWorldBackdrop';
 import ImportProgressToast from '@/components/ImportProgressToast';
+import CdRetterAutoOverlay from '@/components/CdRetterAutoOverlay';
 import AmbientThemeProvider from '@/components/AmbientThemeProvider';
 import AuthGuard from '@/components/AuthGuard';
 import ZenScreensaverOverlay from '@/components/ZenScreensaverOverlay';
@@ -163,6 +164,7 @@ export default function RootLayout({
               <div className={zenMode || flightMode ? 'hidden' : 'contents'}>
                 <UpdatePrompt />
                 <ImportProgressToast />
+                <CdRetterAutoOverlay />
                 <Navbar />
                 <main className="relative flex-1 w-full md:pl-60">
                   <div className="max-w-6xl w-full mx-auto px-3 py-3 md:p-6 pb-[calc(9.5rem+env(safe-area-inset-bottom))] md:pb-28">

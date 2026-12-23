@@ -275,8 +275,39 @@ def _download_cover_url_cached(cover_url: Optional[str]) -> Optional[str]:
         return None
 
 
+def _analyze_imported_track_bg(track_id: int) -> None:
+    """Background BPM/Key/Mood/Waveform analysis so ripped CDs immediately work in Personal Radio."""
+    try:
+        import json
+        from app.services.audio_analyzer import analyze_audio_file
+
+        with Session(engine) as bg_session:
+            tr = bg_session.get(Track, track_id)
+            if not tr or not tr.file_path or not os.path.exists(tr.file_path):
+                return
+            analysis = analyze_audio_file(tr.file_path)
+            if not analysis:
+                return
+            tr.bpm = analysis.get("bpm")
+            tr.musical_key = analysis.get("musical_key")
+            tr.camelot_key = analysis.get("camelot_key")
+            tr.energy = analysis.get("energy")
+            tr.danceability = analysis.get("danceability")
+            tr.valence = analysis.get("valence")
+            tr.loudness_db = analysis.get("loudness_db")
+            tr.mood_label = analysis.get("mood_label")
+            if analysis.get("waveform"):
+                tr.waveform_json = json.dumps(analysis["waveform"])
+            tr.analyzed = True
+            bg_session.add(tr)
+            bg_session.commit()
+    except Exception as e:
+        print(f"Background audio analysis skipped for track {track_id}: {e}")
+
+
 @router.post("/file", response_model=Track)
 async def import_file(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     title_override: Optional[str] = Form(default=None, alias="title"),
     artist_override: Optional[str] = Form(default=None, alias="artist"),
@@ -422,6 +453,9 @@ async def import_file(
     session.add(track)
     session.commit()
     session.refresh(track)
+
+    if track.id is not None and not storage_backend.is_s3_enabled:
+        background_tasks.add_task(_analyze_imported_track_bg, track.id)
 
     return track
 

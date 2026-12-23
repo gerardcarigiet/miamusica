@@ -31,10 +31,11 @@ def test_alembic_upgrade_and_downgrade_fresh_sqlite(tmp_path):
         assert "track" in tables
         assert "family" in tables
         assert "playlist" in tables
+        assert "vouchercode" in tables
 
         with engine.connect() as conn:
             ctx = MigrationContext.configure(conn)
-            assert ctx.get_current_revision() == "0002_add_stripe_webhook_event"
+            assert ctx.get_current_revision() == "0003_add_voucher_code"
 
             # Verify performance indexes were created
             idx_names = {
@@ -72,6 +73,6 @@ def test_alembic_stamp_existing_database(tmp_path):
         assert inspect(engine).has_table("alembic_version")
         with engine.connect() as conn:
             ctx = MigrationContext.configure(conn)
-            assert ctx.get_current_revision() == "0002_add_stripe_webhook_event"
+            assert ctx.get_current_revision() == "0003_add_voucher_code"
     finally:
         engine.dispose()

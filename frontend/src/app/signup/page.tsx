@@ -31,6 +31,14 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [countryCode, setCountryCode] = useState('CH');
   const [acceptTerms, setAcceptTerms] = useState(false);
+  const [voucherCode, setVoucherCode] = useState('');
+  const [voucherPreview, setVoucherPreview] = useState<{
+    valid: boolean;
+    status: string;
+    months: number;
+    label: string;
+    partner_slug?: string | null;
+  } | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -47,7 +55,30 @@ export default function SignupPage() {
         }
       })
       .catch(() => {});
+
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const v = (params.get('voucher') || params.get('code') || '').trim().toUpperCase();
+      if (v) {
+        setVoucherCode(v);
+      }
+    }
   }, []);
+
+  useEffect(() => {
+    const clean = voucherCode.trim().toUpperCase();
+    if (clean.length < 5) {
+      setVoucherPreview(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      axios
+        .get(`/api/entitlements/voucher-preview/${encodeURIComponent(clean)}`)
+        .then((res) => setVoucherPreview(res.data || null))
+        .catch(() => setVoucherPreview(null));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [voucherCode]);
 
   useEffect(() => {
     if (!isLoading && user) {
@@ -91,6 +122,17 @@ export default function SignupPage() {
         { withCredentials: true }
       );
       persistTokenIfNative(res.data?.token);
+      if (voucherCode.trim().length >= 5) {
+        try {
+          await axios.post(
+            '/api/entitlements/redeem-voucher',
+            { code: voucherCode.trim() },
+            { withCredentials: true }
+          );
+        } catch {
+          // Account was still created cleanly; user can retry in BillingModal
+        }
+      }
       const workspaceUrl: string | undefined = res.data?.workspace_url;
       if (workspaceUrl && typeof window !== 'undefined') {
         try {
@@ -272,6 +314,37 @@ export default function SignupPage() {
               <option value="CH">{t.countryCh}</option>
               <option value="LI">{t.countryLi}</option>
             </select>
+          </div>
+
+          <div>
+            <label htmlFor="signup-voucher" className="block text-xs text-slate-300 mb-1">
+              🎁 CD-Retter / Gutschein-Code <span className="text-slate-500">(optional)</span>
+            </label>
+            <input
+              id="signup-voucher"
+              type="text"
+              value={voucherCode}
+              onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
+              placeholder="z. B. CDRETTER-7K4M-9P2X"
+              className="w-full rounded-lg border border-white/10 bg-slate-900/80 px-3 py-2 text-sm font-mono uppercase text-white placeholder-slate-500 focus:outline-none focus:border-amber-400/60 transition"
+            />
+            {voucherPreview && (
+              <p
+                className={`mt-1.5 text-xs rounded-lg px-2.5 py-1.5 border ${
+                  voucherPreview.valid
+                    ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
+                    : 'bg-amber-500/15 border-amber-400/40 text-amber-200'
+                }`}
+              >
+                {voucherPreview.valid
+                  ? `✨ Gutschein erkannt: ${voucherPreview.label || `${voucherPreview.months} Monate Family Cloud`} wird direkt aktiviert.`
+                  : voucherPreview.status === 'redeemed'
+                    ? 'Dieser Gutschein-Code wurde bereits eingelöst.'
+                    : voucherPreview.status === 'expired'
+                      ? 'Dieser Gutschein-Code ist abgelaufen.'
+                      : 'Code nicht erkannt — bitte Schreibweise prüfen.'}
+              </p>
+            )}
           </div>
 
           <label className="flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed cursor-pointer">

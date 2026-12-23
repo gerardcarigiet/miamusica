@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiaMusica CD-Retter — Deine CD-Sammlung zurück ins Wohnzimmer &amp; ins Auto</title>
+  <meta
+    name="description"
+    content="Rette deine CD-Sammlung in 3 Klicks: Einstecken, CD einlegen, überall werbefrei hören. Die CD-Retter Box &amp; Gutscheinkarte von MiaMusica — privat, familiär, ohne Abo-Verlust."
+  />
+  <link rel="icon" type="image/png" href="/icon.png" />
+  <link rel="canonical" href="https://miamusica.io/cd-retter" />
+  <script defer src="/stats/loader.js"></script>
+  <meta property="og:title" content="MiaMusica CD-Retter — Deine CDs gehören ins Wohnzimmer, nicht in den Keller" />
+  <meta
+    property="og:description"
+    content="USB-CD-Laufwerk + 1 Jahr MiaMusica Family Cloud als Geschenk- &amp; Starterset. 1-Klick-CD-Ripper, CarPlay, Wurlitzer-Jukebox &amp; 100 % Eigentum."
+  />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://miamusica.io/cd-retter" />
+  <meta property="og:image" content="https://miamusica.io/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="MiaMusica CD-Retter — Rette deine CD-Sammlung" />
+  <meta
+    name="twitter:description"
+    content="Vom CD-Karton im Keller zur eigenen werbefreien Familien-Musikapp inkl. CarPlay &amp; Wurlitzer-Jukebox."
+  />
+  <meta name="twitter:image" content="https://miamusica.io/og-card.png" />
+  <style>
+    :root {
+      --bg: #09070e;
+      --surface: rgba(21, 16, 31, 0.88);
+      --surface-strong: rgba(28, 20, 42, 0.94);
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #f59e0b;
+      --gold-soft: #fde68a;
+      --cyan: #22d3ee;
+      --pink: #ec4899;
+      --emerald: #10b981;
+      --radius: 20px;
+      --max-w: 960px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 80% 40% at 50% 0%, rgba(245, 158, 11, 0.17), transparent 65%),
+        radial-gradient(ellipse 65% 35% at 15% 45%, rgba(236, 72, 153, 0.1), transparent 65%),
+        radial-gradient(ellipse 60% 35% at 85% 90%, rgba(34, 211, 238, 0.1), transparent 65%),
+        var(--bg);
+      line-height: 1.55;
+      padding: 20px 16px 64px;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      max-width: var(--max-w);
+      margin: 0 auto;
+    }
+
+    /* Top Nav */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      margin-bottom: 28px;
+      background: rgba(15, 11, 24, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .brand img {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+    }
+
+    .topbar-links {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .topbar-links a:hover { color: var(--text); }
+
+    .pill-cta {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--gold), #f97316);
+      color: #0f0a16;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      padding: 28px 16px 34px;
+      max-width: 760px;
+      margin: 0 auto 24px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--gold-soft);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      font-weight: 900;
+      margin-bottom: 16px;
+      background: linear-gradient(100deg, #ffffff 10%, #fde68a 52%, #67e8f9 95%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .lead {
+      font-size: clamp(1rem, 2.2vw, 1.18rem);
+      color: #cbd5e1;
+      max-width: 640px;
+      margin: 0 auto 24px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 22px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+
+    .btn-primary {
+      background: linear-gradient(90deg, #f59e0b, #ec4899);
+      color: #ffffff;
+      box-shadow: 0 10px 28px rgba(236, 72, 153, 0.28);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover { border-color: var(--cyan); }
+
+    .btn-whatsapp {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
+    }
+
+    /* Sections & Cards */
+    .section {
+      margin-top: 34px;
+    }
+
+    .section-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .section-sub {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 620px;
+      margin: 0 auto 22px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      backdrop-filter: blur(12px);
+    }
+
+    /* 3 Steps */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .step-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(34, 211, 238, 0.15);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 15px;
+    }
+
+    .step-card h3 { font-size: 16px; font-weight: 800; }
+    .step-card p { font-size: 13.5px; color: var(--muted); }
+
+    /* CD Calculator */
+    .calc-card {
+      border-color: rgba(245, 158, 11, 0.32);
+      background: linear-gradient(135deg, rgba(45, 24, 12, 0.45), rgba(21, 16, 31, 0.92));
+    }
+
+    .calc-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .calc-value {
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--gold-soft);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+      margin-bottom: 18px;
+    }
+
+    .calc-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-box {
+      background: rgba(9, 7, 14, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .stat-num { font-size: 1.35rem; font-weight: 900; margin-top: 4px; color: var(--text); }
+    .stat-hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Packages */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .pkg-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .pkg-featured {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: linear-gradient(160deg, rgba(245, 158, 11, 0.14), rgba(21, 16, 31, 0.94) 55%);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .pkg-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+    }
+
+    .badge-gold { background: rgba(245, 158, 11, 0.2); color: var(--gold-soft); border: 1px solid rgba(245, 158, 11, 0.45); }
+    .badge-cyan { background: rgba(34, 211, 238, 0.15); color: #a5f3fc; border: 1px solid rgba(34, 211, 238, 0.4); }
+
+    .price {
+      font-size: 2rem;
+      font-weight: 900;
+      margin: 6px 0 4px;
+    }
+
+    .price small { font-size: 13px; font-weight: 500; color: var(--muted); }
+
+    .pkg-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13.5px;
+      color: #e2e8f0;
+      margin-top: 12px;
+    }
+
+    .pkg-list li::before {
+      content: "✓ ";
+      color: var(--emerald);
+      font-weight: 900;
+    }
+
+    /* Redeem Box */
+    .redeem-box {
+      border-color: rgba(34, 211, 238, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .redeem-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .redeem-input {
+      flex: 1;
+      min-width: 210px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(9, 7, 14, 0.8);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 14px;
+      text-transform: uppercase;
+    }
+
+    .redeem-input:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+
+    /* Trust & Partners */
+    .trust-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .trust-item h4 { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+    .trust-item p { font-size: 12.5px; color: var(--muted); }
+
+    .partner-banner {
+      border-color: rgba(236, 72, 153, 0.35);
+      background: linear-gradient(120deg, rgba(236, 72, 153, 0.12), rgba(21, 16, 31, 0.92));
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    footer a:hover { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Topbar -->
+    <nav class="topbar" aria-label="Navigation">
+      <a href="/" class="brand">
+        <img src="/icon.png" alt="MiaMusica" />
+        <span>MiaMusica · CD-Retter</span>
+      </a>
+      <div class="topbar-links">
+        <a href="#so-gehts">So geht's</a>
+        <a href="#pakete">Pakete</a>
+        <a href="#einloesen">Code einlösen</a>
+        <a href="#pakete" class="pill-cta">Gründer-Edition</a>
+      </div>
+    </nav>
+
+    <!-- Hero -->
+    <header class="hero">
+      <div class="eyebrow">💿 Limitiert · Pilot-Serie Schweiz &amp; DACH</div>
+      <h1>Deine CDs gehören ins Wohnzimmer — nicht in den Keller.</h1>
+      <p class="lead">
+        Rette deine Lieblings-CDs in 3 Klicks: Einstecken, CD einlegen, fertig. MiaMusica erkennt Cover, Titel &amp; Genre automatisch und bringt deine eigene Sammlung werbefrei aufs Handy, in die Wurlitzer-Jukebox und ins Auto (CarPlay).
+      </p>
+      <div class="hero-actions">
+        <a href="#pakete" class="btn btn-primary">🎁 CD-Retter Box entdecken</a>
+        <a href="#einloesen" class="btn btn-secondary">🎟️ Ich habe schon eine Karte</a>
+        <a id="wa-share" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
+          💬 Geschenkidee teilen
+        </a>
+      </div>
+    </header>
+
+    <!-- Interactive CD Schatz Rechner -->
+    <section class="section">
+      <div class="card calc-card">
+        <div class="calc-top">
+          <div>
+            <h2 style="font-size: 1.15rem; font-weight: 800;">💿 Wie viel Musik schläft in deinem Regal?</h2>
+            <p style="font-size: 13px; color: var(--muted);">Schiebe den Regler auf deine ungefähre CD-Anzahl:</p>
+          </div>
+          <div class="calc-value"><span id="cd-count">120</span> CDs</div>
+        </div>
+        <input id="cd-slider" type="range" min="20" max="500" step="10" value="120" aria-label="Anzahl CDs" />
+        <div class="calc-stats">
+          <div class="stat-box">
+            <div class="stat-label">Wert deiner Sammlung</div>
+            <div class="stat-num" id="stat-value">~2'160 CHF</div>
+            <div class="stat-hint">bereits bezahlt &amp; gehört zu 100 % dir</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Songs für die Familie</div>
+            <div class="stat-num" id="stat-songs">~1'440 Titel</div>
+            <div class="stat-hint">ohne Werbung, ohne Abo-Verlust</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Streaming-Familienabo (5 J.)</div>
+            <div class="stat-num" style="color: #fda4af;">~1'260 CHF</div>
+            <div class="stat-hint">und bei Kündigung ist alles weg</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Steps -->
+    <section id="so-gehts" class="section">
+      <h2 class="section-title">So einfach rettest du deine Sammlung</h2>
+      <p class="section-sub">Kein Technik-Frust, keine 4 komplizierten Programme — gemacht für Eltern, Musikliebhaber und die ganze Familie.</p>
+      <div class="steps-grid">
+        <div class="card step-card">
+          <div class="step-num">1</div>
+          <h3>USB-Laufwerk einstecken</h3>
+          <p>Laufwerk an Mac, Windows oder Linux anstecken und die kostenlose MiaMusica Desktop-App öffnen. Auf macOS erkennt MiaMusica Audio-CDs automatisch.</p>
+        </div>
+        <div class="card step-card">
+          <div class="step-num">2</div>
+          <h3>CD einlegen · 1 Klick</h3>
+          <p>MiaMusica liest die CD in hoher Qualität ein, ergänzt automatisch Titel, Künstler, Albumcover und speichert alles privat in eurer Family Cloud.</p>
+        </div>
+        <div class="card step-card">
+          <div class="step-num">3</div>
+          <h3>Überall &amp; für immer hören</h3>
+          <p>Direkt auf Handy, Tablet, TV, CarPlay &amp; Wurlitzer-Jukebox — inklusive Familien-Erinnerungen, eigenem Personal Radio und 0 Werbung.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Packages -->
+    <section id="pakete" class="section">
+      <h2 class="section-title">Das perfekte Geschenk für Musikliebhaber</h2>
+      <p class="section-sub">Zum Start gibt es die limitierte <strong>Gründer-Edition (20 nummerierte Boxen)</strong> direkt aus Graubünden.</p>
+
+      <div class="pricing-grid">
+        <div class="card pkg-card pkg-featured">
+          <div>
+            <span class="pkg-badge badge-gold">🎁 Beliebt als Geschenk</span>
+            <h3 style="font-size: 1.3rem; font-weight: 900;">CD-Retter Box (Gründer-Edition)</h3>
+            <div class="price">89 CHF <small>einmalig · inkl. Versand CH</small></div>
+            <p style="font-size: 13px; color: #cbd5e1;">Alles drin, um sofort loszulegen — auch für Laptops ohne CD-Laufwerk.</p>
+            <ul class="pkg-list">
+              <li>Kompaktes USB-C / USB-A CD-Laufwerk (Plug &amp; Play)</li>
+              <li>Edle Allegra-Geschenkkarte mit QR-Code</li>
+              <li><strong>1 Jahr MiaMusica Family Cloud</strong> (100 GB · bis 6 Mitglieder)</li>
+              <li>Persönliche 3-Schritte-Startkarte</li>
+              <li>Inkl. Beitrag in den 30 %-Studiozeit-Topf für junge rätoromanische Musik</li>
+            </ul>
+          </div>
+          <a
+            href="mailto:allegra@miamusica.io?subject=Reservierung%20CD-Retter%20Box%20(Gr%C3%BCnder-Edition)&amp;body=Allegra%20MiaMusica-Team%2C%0A%0Aich%20m%C3%B6chte%20gerne%20eine%20CD-Retter%20Box%20(Gr%C3%BCnder-Edition%20f%C3%BCr%2089%20CHF)%20reservieren.%0A%0AName%3A%20%0AAdresse%3A%20%0AAnzahl%3A%201%0A"
+            class="btn btn-primary"
+            style="width: 100%;"
+          >
+            🎁 Gründer-Box reservieren
+          </a>
+        </div>
+
+        <div class="card pkg-card">
+          <div>
+            <span class="pkg-badge badge-cyan">🎟️ Für alle mit eigenem Laufwerk</span>
+            <h3 style="font-size: 1.3rem; font-weight: 900;">CD-Retter Gutscheinkarte</h3>
+            <div class="price">55 CHF <small>einmalig · digital oder gedruckt</small></div>
+            <p style="font-size: 13px; color: #cbd5e1;">Ideal als Geschenk oder direkt an der Kasse unserer Partner-Plattenläden.</p>
+            <ul class="pkg-list">
+              <li>Einlösbarer QR-Gutschein ohne Kreditkarte</li>
+              <li><strong>1 Jahr MiaMusica Family Cloud</strong> (100 GB · bis 6 Mitglieder)</li>
+              <li>Kostenlose MiaMusica Desktop-App (macOS / Windows / Linux)</li>
+              <li>Jederzeit exportierbar — deine Musik bleibt zu 100 % deine</li>
+              <li>Nach Jahr 1 keine versteckte Falle — volle Entscheidungsfreiheit</li>
+            </ul>
+          </div>
+          <a
+            href="mailto:allegra@miamusica.io?subject=Bestellung%20CD-Retter%20Gutscheinkarte&amp;body=Allegra%20MiaMusica-Team%2C%0A%0Aich%20m%C3%B6chte%20gerne%20eine%20CD-Retter%20Gutscheinkarte%20(55%20CHF)%20bestellen.%0A%0AName%3A%20%0AVersandart%20(Digital%20PDF%20oder%20gedruckt%20per%20Post)%3A%20%0A"
+            class="btn btn-secondary"
+            style="width: 100%;"
+          >
+            🎟️ Gutscheinkarte anfragen
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Redeem Voucher -->
+    <section id="einloesen" class="section">
+      <div class="card redeem-box">
+        <div>
+          <h2 style="font-size: 1.2rem; font-weight: 800;">✨ Du hast bereits eine CD-Retter Karte?</h2>
+          <p style="font-size: 13.5px; color: var(--muted); margin-top: 4px;">
+            Gib deinen Gutschein-Code ein — wir bringen dich direkt zur Aktivierung deines Family-Cloud-Jahres.
+          </p>
+        </div>
+        <form id="redeem-form" class="redeem-form">
+          <input
+            id="redeem-code"
+            class="redeem-input"
+            type="text"
+            placeholder="z. B. CDRETTER-7K4M-9P2X"
+            autocomplete="off"
+            required
+          />
+          <button type="submit" class="btn btn-primary">Jetzt aktivieren →</button>
+        </form>
+        <p style="font-size: 12px; color: var(--muted);">
+          Du hast schon ein MiaMusica-Konto? Logge dich einfach auf <a href="https://app.miamusica.io" style="color: var(--cyan); text-decoration: underline;">app.miamusica.io</a> ein und löse den Code unter <em>Profil → Abo &amp; Speicher</em> ein.
+        </p>
+      </div>
+    </section>
+
+    <!-- Trust Anchors -->
+    <section class="section">
+      <div class="trust-grid">
+        <div class="card trust-item">
+          <h4>🇨🇭 Privat &amp; rechtssicher</h4>
+          <p>Gebaut für deine eigenen CDs &amp; Tonträger (Privatkopie im Familienkreis). Hosting in CH/EU, 0 Werbung, 0 Tracking.</p>
+        </div>
+        <div class="card trust-item">
+          <h4>🔓 Open Source · Kein Lock-in</h4>
+          <p>MiaMusica ist Open Source (AGPL-3.0). Deine Audiodateien gehören immer dir — auch lokal ohne Cloud nutzbar.</p>
+        </div>
+        <div class="card trust-item">
+          <h4>🏔️ 30 % für junge Musik</h4>
+          <p>30 % unserer freiwilligen Förderbeiträge fliessen in einen Studiozeit-Topf für junge rätoromanische Musikerinnen &amp; Musiker.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Partner Banner -->
+    <section class="section">
+      <div class="card partner-banner">
+        <div style="max-width: 600px;">
+          <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 4px;">🏪 Plattenladen oder Hi-Fi-Geschäft?</h3>
+          <p style="font-size: 13px; color: #cbd5e1;">
+            Biete deinen Kundinnen und Kunden die CD-Retter Gutscheinkarte oder Box risikofrei auf Kommission an der Theke an — inkl. kleinem Aufsteller und fairer Marge.
+          </p>
+        </div>
+        <a
+          href="mailto:allegra@miamusica.io?subject=Partner-Anfrage%20CD-Retter%20(Platten-%20%2F%20Hi-Fi-Laden)"
+          class="btn btn-secondary"
+        >
+          Partner-Infos anfordern →
+        </a>
+      </div>
+    </section>
+
+    <footer>
+      <span>© MiaMusica · Privat, werbefrei, für die ganze Familie.</span>
+      <div style="display: flex; gap: 14px;">
+        <a href="/">Startseite</a>
+        <a href="/festtage">Festtags-Jukebox</a>
+        <a href="/impressum.html">Impressum</a>
+        <a href="/datenschutz.html">Datenschutz</a>
+        <a href="/agb.html">AGB</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var slider = document.getElementById('cd-slider');
+      var countEl = document.getElementById('cd-count');
+      var valueEl = document.getElementById('stat-value');
+      var songsEl = document.getElementById('stat-songs');
+
+      function fmtChf(n) {
+        return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, "'");
+      }
+
+      function updateCalc() {
+        var cds = parseInt(slider.value, 10) || 120;
+        countEl.textContent = String(cds);
+        valueEl.textContent = "~" + fmtChf(cds * 18) + " CHF";
+        songsEl.textContent = "~" + fmtChf(cds * 12) + " Titel";
+      }
+
+      if (slider) {
+        slider.addEventListener('input', updateCalc);
+        updateCalc();
+      }
+
+      var form = document.getElementById('redeem-form');
+      var input = document.getElementById('redeem-code');
+      if (form && input) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var code = (input.value || '').trim().toUpperCase().replace(/\s+/g, '');
+          if (!code) return;
+          window.location.href = 'https://app.miamusica.io/signup?voucher=' + encodeURIComponent(code);
+        });
+      }
+
+      var wa = document.getElementById('wa-share');
+      if (wa) {
+        var text = 'Schau dir mal den MiaMusica CD-Retter an — alte CDs in 3 Klicks digitalisieren und werbefrei im Wohnzimmer & Auto hören: https://miamusica.io/cd-retter';
+        wa.href = 'https://wa.me/?text=' + encodeURIComponent(text);
+      }
+    })();
+  </script>
+</body>
+</html>

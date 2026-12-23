@@ -43,6 +43,11 @@
     }
     rewrite @festtage /festtage.html
 
+    @cd_retter {
+        path /cd-retter /cd-retter/
+    }
+    rewrite @cd_retter /cd-retter.html
+
     @static {
         path *.png *.jpg *.jpeg *.webp *.svg *.ico *.css *.js *.mp3
         not path /stats/*

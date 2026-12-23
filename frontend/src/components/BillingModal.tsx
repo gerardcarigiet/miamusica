@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   CreditCard,
   Clock,
+  Gift,
 } from 'lucide-react';
 import { isSafeHttpsUrl } from '@/lib/freemiumEvents';
 import { isNativeIosApp } from '@/lib/platform';
@@ -99,6 +100,9 @@ export default function BillingModal({
   const [portalLoading, setPortalLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [showSuccessBanner, setShowSuccessBanner] = useState(false);
+  const [voucherCode, setVoucherCode] = useState('');
+  const [voucherLoading, setVoucherLoading] = useState(false);
+  const [voucherFeedback, setVoucherFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -183,6 +187,43 @@ export default function BillingModal({
       setStatusMessage(msg);
     } finally {
       setCheckoutLoading(null);
+    }
+  };
+
+  const handleRedeemVoucher = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = voucherCode.trim().toUpperCase();
+    if (clean.length < 5) {
+      setVoucherFeedback({ ok: false, text: 'Bitte einen gültigen Gutschein-Code eingeben.' });
+      return;
+    }
+    setVoucherLoading(true);
+    setVoucherFeedback(null);
+    try {
+      const res = await axios.post(
+        '/api/entitlements/redeem-voucher',
+        { code: clean },
+        { withCredentials: true }
+      );
+      setVoucherFeedback({
+        ok: true,
+        text: res.data?.message || 'Gutschein erfolgreich eingelöst!',
+      });
+      setVoucherCode('');
+      if (res.data?.plan) {
+        setPlan(res.data.plan);
+      } else {
+        const refreshed = await axios.get('/api/extras/plan', { withCredentials: true });
+        setPlan(refreshed.data);
+      }
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail;
+      setVoucherFeedback({
+        ok: false,
+        text: typeof detail === 'string' ? detail : 'Gutschein konnte nicht eingelöst werden.',
+      });
+    } finally {
+      setVoucherLoading(false);
     }
   };
 
@@ -550,6 +591,48 @@ export default function BillingModal({
                   )}
                 </div>
               </div>
+
+              {/* CD-Retter / Gift Voucher Redemption (hidden on native iOS per App Store Guideline 3.1.1) */}
+              {!isNativeIos && (
+                <div className="rounded-xl border border-amber-500/30 bg-gradient-to-r from-amber-950/30 via-slate-900/80 to-slate-900/75 p-4 space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <Gift className="w-4 h-4 text-amber-400 shrink-0" />
+                    <h3 className="text-xs font-bold text-amber-100">
+                      CD-Retter oder Gutschein-Code einlösen
+                    </h3>
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">
+                    Du hast eine CD-Retter Box oder eine MiaMusica-Gutscheinkarte erhalten? Gib deinen Code hier ein, um dein Family-Cloud-Jahr sofort zu aktivieren.
+                  </p>
+                  <form onSubmit={handleRedeemVoucher} className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={voucherCode}
+                      onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
+                      placeholder="CDRETTER-XXXX-XXXX"
+                      className="flex-1 rounded-xl border border-slate-700 bg-slate-950/85 px-3 py-2 text-xs font-mono uppercase text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                    />
+                    <button
+                      type="submit"
+                      disabled={voucherLoading || voucherCode.trim().length < 5}
+                      className="shrink-0 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition disabled:opacity-50"
+                    >
+                      {voucherLoading ? 'Prüfe…' : 'Einlösen'}
+                    </button>
+                  </form>
+                  {voucherFeedback && (
+                    <p
+                      className={`text-xs rounded-lg px-3 py-2 border ${
+                        voucherFeedback.ok
+                          ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
+                          : 'bg-rose-500/15 border-rose-400/40 text-rose-200'
+                      }`}
+                    >
+                      {voucherFeedback.text}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Self-Hosting & Independence Info Block */}
               <div className="rounded-xl border border-indigo-500/25 bg-gradient-to-r from-indigo-950/35 via-slate-900/75 to-slate-900/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

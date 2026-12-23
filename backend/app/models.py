@@ -379,6 +379,23 @@ class TvDevice(SQLModel, table=True):
     command_seq: int = Field(default=0)
 
 
+class VoucherCode(SQLModel, table=True):
+    """Single-use gift/partner voucher code (e.g. CD-Retter Box or store card) for Family Cloud."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    code: str = Field(index=True, unique=True)
+    product: str = Field(default="family_cloud")
+    months: int = Field(default=12)
+    partner_slug: Optional[str] = Field(default=None, index=True)
+    label: str = Field(default="CD-Retter · 1 Jahr Family Cloud")
+    created_by_user_id: Optional[int] = Field(default=None, foreign_key="user.id")
+    created_at: datetime = Field(default_factory=utcnow)
+    expires_at: Optional[datetime] = Field(default=None)
+    redeemed_by_user_id: Optional[int] = Field(default=None, foreign_key="user.id")
+    redeemed_by_family_id: Optional[int] = Field(default=None, foreign_key="family.id", index=True)
+    redeemed_at: Optional[datetime] = Field(default=None)
+    valid_until: Optional[datetime] = Field(default=None)
+
+
 
 
 

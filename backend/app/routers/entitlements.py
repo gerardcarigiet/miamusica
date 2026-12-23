@@ -2,8 +2,11 @@ import hashlib
 import hmac
 import json
 import os
+import re
+import secrets
 import threading
 import time
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
 from urllib.parse import urlparse
@@ -16,7 +19,7 @@ from sqlmodel import Session, select
 
 from app.auth import get_current_user, is_superadmin
 from app.database import get_session
-from app.models import Family, PlayEvent, StripeWebhookEvent, User
+from app.models import Family, PlayEvent, StripeWebhookEvent, User, VoucherCode, utcnow
 from app.security import get_trusted_forwarded_host
 from app.services.plan_service import get_user_plan_status
 from app.services.tenant_service import apply_family_cloud_entitlement, get_app_base_domain, get_family_id
@@ -889,4 +892,265 @@ async def stripe_webhook(
         "user_id": user.id,
         "product": product,
         "updated": changed,
+    }
+
+
+# ---------------------------------------------------------------------------
+# CD-Retter & Partner Voucher Codes
+# ---------------------------------------------------------------------------
+
+_VOUCHER_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def _normalize_voucher_code(raw: str) -> str:
+    cleaned = re.sub(r"\s+", "", (raw or "").strip().upper())
+    return cleaned[:64]
+
+
+def _ensure_utc_dt(dt: Optional[datetime]) -> Optional[datetime]:
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+class VoucherRedeemRequest(BaseModel):
+    code: str
+
+
+class VoucherGenerateRequest(BaseModel):
+    count: int = 10
+    months: int = 12
+    prefix: str = "CDRETTER"
+    partner_slug: Optional[str] = None
+    label: Optional[str] = None
+    expires_in_days: Optional[int] = None
+
+
+@router.get("/voucher-preview/{code}")
+def preview_voucher_code(
+    code: str,
+    session: Session = Depends(get_session),
+):
+    """Public preview of a voucher code for /signup?voucher=... (does not expose PII)."""
+    norm_code = _normalize_voucher_code(code)
+    if not norm_code or len(norm_code) < 5:
+        return {
+            "valid": False,
+            "status": "not_found",
+            "months": 0,
+            "label": "",
+            "partner_slug": None,
+        }
+
+    voucher = session.exec(select(VoucherCode).where(VoucherCode.code == norm_code)).first()
+    if not voucher:
+        return {
+            "valid": False,
+            "status": "not_found",
+            "months": 0,
+            "label": "",
+            "partner_slug": None,
+        }
+
+    now = datetime.now(timezone.utc)
+    if voucher.redeemed_at is not None:
+        return {
+            "valid": False,
+            "status": "redeemed",
+            "months": voucher.months,
+            "label": voucher.label,
+            "partner_slug": voucher.partner_slug,
+        }
+
+    exp = _ensure_utc_dt(voucher.expires_at)
+    if exp is not None and exp < now:
+        return {
+            "valid": False,
+            "status": "expired",
+            "months": voucher.months,
+            "label": voucher.label,
+            "partner_slug": voucher.partner_slug,
+        }
+
+    return {
+        "valid": True,
+        "status": "valid",
+        "months": voucher.months,
+        "label": voucher.label,
+        "partner_slug": voucher.partner_slug,
+    }
+
+
+@router.post("/redeem-voucher")
+def redeem_voucher_code(
+    payload: VoucherRedeemRequest,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Redeem a single-use CD-Retter / partner voucher code and activate Family Cloud."""
+    norm_code = _normalize_voucher_code(payload.code)
+    if not norm_code or len(norm_code) < 5:
+        raise HTTPException(status_code=400, detail="Bitte einen gültigen Gutschein-Code eingeben.")
+
+    voucher = session.exec(select(VoucherCode).where(VoucherCode.code == norm_code)).first()
+    if not voucher:
+        raise HTTPException(status_code=404, detail="Gutschein-Code nicht gefunden. Bitte Schreibweise prüfen.")
+
+    if voucher.redeemed_at is not None:
+        raise HTTPException(status_code=400, detail="Dieser Gutschein-Code wurde bereits eingelöst.")
+
+    now = datetime.now(timezone.utc)
+    exp = _ensure_utc_dt(voucher.expires_at)
+    if exp is not None and exp < now:
+        raise HTTPException(status_code=400, detail="Dieser Gutschein-Code ist leider abgelaufen.")
+
+    fid = get_family_id(current_user)
+    valid_until = now + timedelta(days=max(30, round(voucher.months * 30.4375)))
+
+    current_user.family_cloud = True
+    current_user.all_worlds_pass = True
+    session.add(current_user)
+    apply_family_cloud_entitlement(session, current_user, True)
+
+    voucher.redeemed_by_user_id = current_user.id
+    voucher.redeemed_by_family_id = fid
+    voucher.redeemed_at = now
+    voucher.valid_until = valid_until
+    session.add(voucher)
+    session.commit()
+    session.refresh(voucher)
+
+    plan_status = get_user_plan_status(session, current_user)
+    return {
+        "status": "ok",
+        "message": f"Allegra! Dein Gutschein ({voucher.months} Monate Family Cloud) ist jetzt aktiv.",
+        "code": voucher.code,
+        "months": voucher.months,
+        "label": voucher.label,
+        "partner_slug": voucher.partner_slug,
+        "valid_until": valid_until.isoformat(),
+        "plan": plan_status,
+    }
+
+
+@router.post("/admin/vouchers/generate")
+def generate_voucher_codes(
+    payload: VoucherGenerateRequest,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Superadmin: generate a batch of CD-Retter / partner voucher codes with QR signup URLs."""
+    if not is_superadmin(current_user):
+        raise HTTPException(status_code=403, detail="Nur für Superadmins erlaubt.")
+
+    safe_count = max(1, min(int(payload.count or 1), 100))
+    safe_months = max(1, min(int(payload.months or 12), 60))
+    raw_prefix = re.sub(r"[^A-Z0-9]+", "", (payload.prefix or "CDRETTER").upper())[:12] or "CDRETTER"
+    partner_slug = (
+        re.sub(r"[^a-z0-9_-]+", "-", (payload.partner_slug or "").strip().lower()).strip("-")[:48]
+        or None
+    )
+    label = (payload.label or f"CD-Retter · {safe_months} Monate Family Cloud").strip()[:120]
+
+    expires_at: Optional[datetime] = None
+    if payload.expires_in_days is not None and payload.expires_in_days > 0:
+        expires_at = datetime.now(timezone.utc) + timedelta(days=min(int(payload.expires_in_days), 1825))
+
+    base_domain = (get_app_base_domain() or os.getenv("APP_DOMAIN") or "app.miamusica.io").strip()
+    if not base_domain.startswith("http"):
+        signup_base = f"https://{base_domain}/signup"
+    else:
+        signup_base = f"{base_domain.rstrip('/')}/signup"
+
+    created: List[Dict[str, object]] = []
+    attempts = 0
+    while len(created) < safe_count and attempts < safe_count * 5:
+        attempts += 1
+        part1 = "".join(secrets.choice(_VOUCHER_ALPHABET) for _ in range(4))
+        part2 = "".join(secrets.choice(_VOUCHER_ALPHABET) for _ in range(4))
+        code = f"{raw_prefix}-{part1}-{part2}"
+        exists = session.exec(select(VoucherCode.id).where(VoucherCode.code == code)).first()
+        if exists is not None:
+            continue
+        row = VoucherCode(
+            code=code,
+            product="family_cloud",
+            months=safe_months,
+            partner_slug=partner_slug,
+            label=label,
+            created_by_user_id=current_user.id,
+            expires_at=expires_at,
+        )
+        session.add(row)
+        created.append(
+            {
+                "code": code,
+                "months": safe_months,
+                "partner_slug": partner_slug,
+                "label": label,
+                "expires_at": expires_at.isoformat() if expires_at else None,
+                "redeem_url": f"{signup_base}?voucher={code}",
+            }
+        )
+
+    session.commit()
+    return {"count": len(created), "vouchers": created}
+
+
+@router.get("/admin/vouchers")
+def list_voucher_codes(
+    partner_slug: Optional[str] = None,
+    redeemed: str = "all",
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Superadmin: list voucher codes and per-partner redemption stats for commission accounting."""
+    if not is_superadmin(current_user):
+        raise HTTPException(status_code=403, detail="Nur für Superadmins erlaubt.")
+
+    stmt = select(VoucherCode).order_by(VoucherCode.created_at.desc())
+    if partner_slug and partner_slug.strip():
+        stmt = stmt.where(VoucherCode.partner_slug == partner_slug.strip().lower())
+    rows = session.exec(stmt).all()
+
+    by_partner: Dict[str, Dict[str, int]] = {}
+    for r in rows:
+        key = r.partner_slug or "direkt"
+        stat = by_partner.setdefault(key, {"total": 0, "redeemed": 0, "open": 0})
+        stat["total"] += 1
+        if r.redeemed_at is not None:
+            stat["redeemed"] += 1
+        else:
+            stat["open"] += 1
+
+    filtered = rows
+    if redeemed == "yes":
+        filtered = [r for r in rows if r.redeemed_at is not None]
+    elif redeemed == "no":
+        filtered = [r for r in rows if r.redeemed_at is None]
+
+    return {
+        "total": len(rows),
+        "redeemed_count": sum(1 for r in rows if r.redeemed_at is not None),
+        "open_count": sum(1 for r in rows if r.redeemed_at is None),
+        "by_partner": [
+            {"partner_slug": k, **v} for k, v in sorted(by_partner.items())
+        ],
+        "vouchers": [
+            {
+                "id": r.id,
+                "code": r.code,
+                "months": r.months,
+                "partner_slug": r.partner_slug,
+                "label": r.label,
+                "created_at": r.created_at.isoformat() if r.created_at else None,
+                "expires_at": r.expires_at.isoformat() if r.expires_at else None,
+                "redeemed_at": r.redeemed_at.isoformat() if r.redeemed_at else None,
+                "redeemed_by_family_id": r.redeemed_by_family_id,
+                "valid_until": r.valid_until.isoformat() if r.valid_until else None,
+            }
+            for r in filtered[:200]
+        ],
     }

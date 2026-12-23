@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   isConsecutiveAlbumPair,
   resolveMediaSessionArtworkUrl,
+  computeAdaptiveCrossfadeSec,
+  computeLufsGainFactor,
 } from '@/lib/audioEngineHelpers';
 import type { Track } from '@/types';
 
@@ -67,5 +69,34 @@ describe('resolveMediaSessionArtworkUrl', () => {
     expect(resolveMediaSessionArtworkUrl('https://cdn.example.com/cover.png', 'https://app.miamusica.ch')).toBe(
       'https://cdn.example.com/cover.png'
     );
+  });
+});
+
+describe('computeAdaptiveCrossfadeSec', () => {
+  it('extends crossfade smoothly when BPM and energy match closely', () => {
+    const a = makeTrack({ id: 1, bpm: 120, energy: 0.72 });
+    const b = makeTrack({ id: 2, bpm: 124, energy: 0.75 });
+    expect(computeAdaptiveCrossfadeSec(4, a, b)).toBeGreaterThan(4);
+  });
+
+  it('tightens crossfade on strong BPM and energy contrasts', () => {
+    const a = makeTrack({ id: 1, bpm: 72, energy: 0.25 });
+    const b = makeTrack({ id: 2, bpm: 138, energy: 0.85 });
+    expect(computeAdaptiveCrossfadeSec(4, a, b)).toBeLessThan(3);
+  });
+});
+
+describe('computeLufsGainFactor', () => {
+  it('attenuates brickwall-loud tracks relative to -14 LUFS target', () => {
+    const loud = makeTrack({ id: 1, loudness_lufs: -8 });
+    const gain = computeLufsGainFactor(loud, true, -14);
+    expect(gain).toBeGreaterThanOrEqual(0.55);
+    expect(gain).toBeLessThan(0.7);
+  });
+
+  it('returns 1.0 when disabled or track is already at/below target LUFS', () => {
+    const soft = makeTrack({ id: 2, loudness_lufs: -16 });
+    expect(computeLufsGainFactor(soft, true, -14)).toBe(1.0);
+    expect(computeLufsGainFactor(makeTrack({ id: 3, loudness_lufs: -7 }), false, -14)).toBe(1.0);
   });
 });

@@ -70,6 +70,7 @@ import { askConfirm, showToast } from '@/lib/appFeedback';
 import { installFreemiumInterceptor, openBillingModal } from '@/lib/freemiumEvents';
 import FamilyTipsCard from '@/components/views/FamilyTipsCard';
 import DiscoverStage, { type DiscoverFeedItem } from '@/components/views/DiscoverStage';
+import PersonalRadioCard from '@/components/views/PersonalRadioCard';
 import AlbumsView, { AlbumBulkEditPayload } from '@/components/views/AlbumsView';
 import ArtistsView from '@/components/views/ArtistsView';
 import QuickStartCard from '@/components/views/QuickStartCard';
@@ -1855,6 +1856,9 @@ export default function Dashboard() {
             )}
           </div>
           )}
+
+          {/* 1:1 Personal Radio ("Mein Radio" Hot Clock + Live Skip-Steering) */}
+          <PersonalRadioCard totalTrackCount={tracks.length} />
 
           {/* Spectacular Discovery-First Stage (Spotlight / 3D Cover-Flow / Bento) */}
           {(() => {

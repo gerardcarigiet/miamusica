@@ -42,8 +42,68 @@ from app.services.taste_service import (
     taste_affinity_score,
     weighted_diverse_sample,
 )
+from app.services.radio_flow_service import (
+    build_personal_radio_batch,
+    compute_daypart_profile,
+    detect_taste_clusters,
+    get_genre_family,
+    pick_active_cluster,
+    sequence_tracks_for_radio,
+)
 
 router = APIRouter(prefix="/api/extras", tags=["extras"])
+
+
+def _parse_int_csv(raw: Optional[str], max_items: int = 120) -> List[int]:
+    if not raw:
+        return []
+    out: List[int] = []
+    for part in str(raw).split(","):
+        part = part.strip()
+        if part.isdigit():
+            val = int(part)
+            if val > 0:
+                out.append(val)
+        if len(out) >= max_items:
+            break
+    return out
+
+
+# --- 0. 1:1 Personal Radio ("Mein Radio" Hot Clock + Live Skip-Steering) ---
+
+@router.get("/personal-radio")
+def get_personal_radio(
+    limit: int = Query(default=20, ge=6, le=40),
+    discovery: float = Query(default=0.30, ge=0.0, le=1.0),
+    tz_offset_minutes: int = Query(default=0, ge=-840, le=840),
+    cluster_id: Optional[str] = Query(default=None, max_length=64),
+    steer: Optional[str] = Query(default=None, max_length=32),
+    current_track_id: Optional[int] = Query(default=None),
+    played_ids: Optional[str] = Query(default=None, max_length=1000),
+    skipped_ids: Optional[str] = Query(default=None, max_length=500),
+    refresh: Optional[str] = Query(default=None, max_length=64),
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    1:1 Personal Radio ('Mein Radio'):
+    Builds a radio-sequenced endless batch using a personal Hot Clock
+    (Anker / Comeback / Entdeckung + Sandwich Rule), Multi-Cluster taste
+    coherence, learned circadian dayparting, and reactive skip-steering.
+    """
+    return build_personal_radio_batch(
+        session=session,
+        current_user=current_user,
+        limit=limit,
+        discovery_level=discovery,
+        tz_offset_minutes=tz_offset_minutes,
+        cluster_id=cluster_id,
+        steer=steer,
+        current_track_id=current_track_id,
+        played_track_ids=_parse_int_csv(played_ids, max_items=150),
+        skipped_track_ids=_parse_int_csv(skipped_ids, max_items=40),
+        refresh_token=refresh,
+    )
 
 
 # --- 1. Smart Playlists & Similar-Track Mix ---
@@ -233,6 +293,20 @@ def get_smart_playlists(
 
     recent = build_recent_mix(all_tracks, profile, recent_rng, limit=30)
     top_played = build_top_played_mix(all_tracks, profile, top_rng, limit=30)
+
+    # Sequence every smart playlist with radio wave-pacing & pairwise flow transitions
+    vibe_pacing = "build" if 5 <= local_hour < 11 else ("wind_down" if local_hour >= 18 or local_hour < 5 else "wave")
+    vibe_tracks = sequence_tracks_for_radio(vibe_tracks, pacing=vibe_pacing, artist_gap=4, album_gap=3, rng=discover_rng)
+    unplayed = sequence_tracks_for_radio(unplayed, pacing="wave", artist_gap=4, album_gap=3, rng=unplayed_rng)
+    out_of_bubble = sequence_tracks_for_radio(out_of_bubble, pacing="wave", artist_gap=4, album_gap=3, rng=other_rng)
+    if decade_tracks:
+        decade_tracks = sequence_tracks_for_radio(decade_tracks, pacing="wave", artist_gap=3, album_gap=2, rng=discover_rng)
+    if energy_tracks:
+        energy_tracks = sequence_tracks_for_radio(energy_tracks, pacing="wave", base_energy=0.74, artist_gap=4, album_gap=2, rng=other_rng)
+    if chill_tracks:
+        chill_tracks = sequence_tracks_for_radio(chill_tracks, pacing="wind_down", base_energy=0.35, artist_gap=4, album_gap=2, rng=other_rng)
+    recent = sequence_tracks_for_radio(recent, pacing="wave", artist_gap=3, album_gap=2, rng=recent_rng)
+    top_played = sequence_tracks_for_radio(top_played, pacing="wave", artist_gap=4, album_gap=2, rng=top_rng)
 
     playlists: List[Dict[str, Any]] = []
     if vibe_tracks:
@@ -648,7 +722,18 @@ def get_auto_harmonic_dj_mix(
         return cam_d * 2.2 + (bpm_diff / 8.0) + energy_diff * 4.0 + val_diff * 2.0 + genre_bonus + unanalyzed_penalty + jitter
 
     candidates.sort(key=_score)
-    chosen = [seed] + candidates[: max(1, min(limit - 1, 40))]
+    pool_limit = max(1, min(limit - 1, 40))
+    # Select a slightly wider harmonic pool, then chain song-to-song (A -> B -> C) instead of seed-distance sorting
+    harmonic_pool = [seed] + candidates[: min(len(candidates), max(pool_limit, int(pool_limit * 1.4)))]
+    chained = sequence_tracks_for_radio(
+        harmonic_pool,
+        seed_track=seed,
+        pacing="steady",
+        base_energy=seed_energy,
+        artist_gap=3,
+        album_gap=2,
+    )
+    chosen = chained[: pool_limit + 1]
     bpm_label = f"{round(seed.bpm)} BPM" if seed.bpm else "? BPM"
     key_label = seed.musical_key or "?"
     cam_label = f" ({seed.camelot_key})" if seed.camelot_key else ""
@@ -663,10 +748,12 @@ def get_auto_harmonic_dj_mix(
 def get_user_dna_mix(
     limit: int = 25,
     reshuffle: bool = False,
+    cluster_id: Optional[str] = Query(default=None, max_length=64),
+    tz_offset_minutes: int = Query(default=0, ge=-840, le=840),
     session: Session = Depends(get_session),
     current_user: User = Depends(require_feature("audio_analysis_mood_radar")),
 ):
-    """Return per-user Smart DNA Mix (unlocked after >= 10 signal points & >= 3 analyzed tracks)."""
+    """Return per-user Smart DNA Mix (cluster-aware + radio-sequenced, unlocked after >= 10 signal points)."""
     required_signals = 10
     min_unique_tracks = 3
 
@@ -696,12 +783,19 @@ def get_user_dna_mix(
 
     unlocked = signal_score >= required_signals and unique_tracks >= min_unique_tracks
 
+    profile = build_user_taste_profile(session, current_user, all_tracks)
+    local_now = datetime.now(timezone.utc) - timedelta(minutes=tz_offset_minutes)
+    daypart = compute_daypart_profile(local_now.hour, is_weekend=local_now.weekday() >= 5)
+    clusters = detect_taste_clusters(all_tracks, profile, max_clusters=4)
+    active_cluster = pick_active_cluster(clusters, daypart["target_energy"], preferred_cluster_id=cluster_id)
+
     mix_tracks: List[Track] = []
     if unlocked:
         disliked_ids = {d.track_id for d in user_dislikes}
-        target_e = u_dna["avg_energy"] / 100.0
-        target_v = u_dna["avg_valence"] / 100.0
-        target_bpm = u_dna["avg_bpm"] or 115.0
+        # Use coherent cluster center instead of a lukewarm global average when available
+        target_e = active_cluster.avg_energy if active_cluster else (u_dna["avg_energy"] / 100.0)
+        target_v = active_cluster.avg_valence if active_cluster else (u_dna["avg_valence"] / 100.0)
+        target_bpm = (active_cluster.avg_bpm if (active_cluster and active_cluster.avg_bpm) else u_dna["avg_bpm"]) or 115.0
         max_w = max(weights.values()) if weights else 1.0
 
         candidates = [
@@ -723,12 +817,25 @@ def get_user_dna_mix(
             mood_dist = ((e - target_e) ** 2 + (v - target_v) ** 2) * 3.0
             bpm_diff = abs((tr.bpm or target_bpm) - target_bpm) / 40.0
             affinity = min(1.0, weights.get(tr.id, 0.0) / max_w) if tr.id in weights else 0.0
+            cluster_bonus = (
+                -0.32
+                if (active_cluster is not None and get_genre_family(tr.genre) == active_cluster.family)
+                else 0.0
+            )
             key_bonus = -0.15 if (u_dna["top_key"] and tr.musical_key == u_dna["top_key"]) else 0.0
             jitter = random.uniform(0.0, 0.35) if reshuffle else random.uniform(0.0, 0.08)
-            return mood_dist + bpm_diff - (0.35 * affinity) + key_bonus + jitter
+            return mood_dist + bpm_diff - (0.35 * affinity) + cluster_bonus + key_bonus + jitter
 
         candidates.sort(key=_dna_score)
-        mix_tracks = candidates[: max(1, min(limit, 50))]
+        safe_lim = max(1, min(limit, 50))
+        pool = candidates[: min(len(candidates), max(safe_lim, int(safe_lim * 1.4)))]
+        mix_tracks = sequence_tracks_for_radio(
+            pool,
+            pacing=daypart["pacing"],
+            base_energy=target_e,
+            artist_gap=4,
+            album_gap=2,
+        )[:safe_lim]
 
     return {
         "unlocked": unlocked,
@@ -748,6 +855,8 @@ def get_user_dna_mix(
             "top_key": u_dna["top_key"],
             "top_mood": u_dna["top_mood"],
         },
+        "active_cluster": active_cluster.to_dict() if active_cluster else None,
+        "clusters": [c.to_dict() for c in clusters],
         "tracks": mix_tracks,
     }
 
@@ -759,7 +868,7 @@ def get_harmonic_auto_dj_mix(
     session: Session = Depends(get_session),
     current_user: User = Depends(require_feature("sweet_fades_auto_dj")),
 ):
-    """Build a harmonic Auto-DJ mix ordered by Camelot Wheel compatibility, BPM & energy."""
+    """Build a harmonic Auto-DJ mix chained by Camelot Wheel compatibility, BPM & energy."""
     from app.services.audio_analyzer import camelot_distance
 
     fid = get_family_id(current_user)
@@ -786,7 +895,16 @@ def get_harmonic_auto_dj_mix(
         return cam_d * 2.2 + (bpm_diff / 8.0) + energy_diff * 4.0 + val_diff * 2.0 + genre_bonus + unanalyzed_penalty
 
     candidates.sort(key=_score)
-    chosen = [seed] + candidates[: max(1, min(limit - 1, 40))]
+    pool_limit = max(1, min(limit - 1, 40))
+    harmonic_pool = [seed] + candidates[: min(len(candidates), max(pool_limit, int(pool_limit * 1.4)))]
+    chosen = sequence_tracks_for_radio(
+        harmonic_pool,
+        seed_track=seed,
+        pacing="steady",
+        base_energy=seed_energy,
+        artist_gap=3,
+        album_gap=2,
+    )[: pool_limit + 1]
     return {
         "seed": seed,
         "tracks": chosen,

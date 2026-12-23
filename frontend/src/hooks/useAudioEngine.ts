@@ -18,6 +18,9 @@ import {
   isSafariBrowser,
   isConsecutiveAlbumPair,
   resolveMediaSessionArtworkUrl,
+  computeAdaptiveCrossfadeSec,
+  computeLufsGainFactor,
+  getPersonalDjNote,
 } from '@/lib/audioEngineHelpers';
 import { computeClampedSeekTarget, SEEK_DELTA_EVENT } from '@/hooks/useHoldToSeek';
 import { speakDjAnnouncement, generateDjIntro } from '@/components/DjSettingsModal';
@@ -1424,7 +1427,7 @@ export function useAudioEngine() {
       nextState.tracksPlayedCount > 0 &&
       nextState.tracksPlayedCount % djFrequency === 0
     ) {
-      const text = generateDjIntro(nextTrack.title, nextTrack.artist);
+      const text = generateDjIntro(nextTrack.title, nextTrack.artist, getPersonalDjNote(nextTrack.id));
       speakDjAnnouncement(
         text,
         () => {
@@ -1560,7 +1563,11 @@ export function useAudioEngine() {
           afterState.tracksPlayedCount > 0 &&
           afterState.tracksPlayedCount % djFrequency === 0
         ) {
-          const text = generateDjIntro(afterState.currentTrack.title, afterState.currentTrack.artist);
+          const text = generateDjIntro(
+            afterState.currentTrack.title,
+            afterState.currentTrack.artist,
+            getPersonalDjNote(afterState.currentTrack.id)
+          );
           speakDjAnnouncement(
             text,
             () => setIsDucking(true),
@@ -1719,7 +1726,8 @@ export function useAudioEngine() {
       !crossfadePendingRef.current;
 
     const outroStart = getTrackCuePoints(currentTrack).outro_start_sec;
-    const effectiveCrossfadeSec = Math.min(crossfadeDuration, Math.max(1.5, (dur || 0) * 0.25));
+    const adaptiveCrossfade = computeAdaptiveCrossfadeSec(crossfadeDuration, currentTrack, upcomingTrack);
+    const effectiveCrossfadeSec = Math.min(adaptiveCrossfade, Math.max(1.5, (dur || 0) * 0.25));
 
     if (canDualDeckNow) {
       const hitOutro = Boolean(outroStart && dur > 15 && cur >= outroStart && cur < dur - 0.35);
@@ -1765,15 +1773,16 @@ export function useAudioEngine() {
 
     // Single-deck Crossfade volume ramp down fallback near track end (non-iOS) — capped to 1.5s to avoid long dead air
     if (!ios) {
+      const lufsGain = computeLufsGainFactor(currentTrack, normalizeVolume);
       const singleDeckFadeSec = Math.min(1.5, crossfadeDuration);
       if (crossfadeDuration > 0 && dur > 5 && dur - cur <= singleDeckFadeSec) {
         const factor = Math.max(0, (dur - cur) / singleDeckFadeSec);
         if (!isDuckingRef.current) {
           audioRef.current.volume =
-            volume * Math.cos((Math.PI / 2) * (1 - factor)) * sleepFadeFactorRef.current * endSleepFade * sweetFadeFactor;
+            volume * lufsGain * Math.cos((Math.PI / 2) * (1 - factor)) * sleepFadeFactorRef.current * endSleepFade * sweetFadeFactor;
         }
       } else if (!isDuckingRef.current) {
-        audioRef.current.volume = volume * sleepFadeFactorRef.current * endSleepFade * sweetFadeFactor;
+        audioRef.current.volume = volume * lufsGain * sleepFadeFactorRef.current * endSleepFade * sweetFadeFactor;
       }
     }
   };

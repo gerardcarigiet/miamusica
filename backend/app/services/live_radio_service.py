@@ -23,6 +23,10 @@ from sqlmodel import Session, select
 
 from app.database import engine
 from app.models import CustomRadioStation, Track
+from app.services.radio_flow_service import (
+    compute_daypart_profile,
+    wave_target_energy,
+)
 
 
 @dataclass
@@ -207,6 +211,9 @@ class StationSchedule:
         self.recent_artists: deque[str] = deque(maxlen=8)
         self.last_bpm: Optional[float] = None
         self.last_camelot: Optional[str] = None
+        self.last_energy: Optional[float] = None
+        self.last_lufs: Optional[float] = None
+        self.slot_counter: int = 0
 
     def _load_playable_tracks(
         self,
@@ -337,6 +344,27 @@ class StationSchedule:
         neg_artists = neg.get("artists") or set()
         keywords = theme_keywords or []
 
+        # Dayparting + Wave-Pacing target energy (70% station seed DNA + 30% local time-of-day)
+        lt = time.localtime()
+        daypart = compute_daypart_profile(local_hour=lt.tm_hour, is_weekend=(lt.tm_wday >= 5))
+        base_energy = (
+            0.70 * dna["avg_energy"] + 0.30 * daypart["target_energy"]
+            if dna["avg_energy"] is not None
+            else daypart["target_energy"]
+        )
+        wave_energy = wave_target_energy(
+            position=self.slot_counter,
+            total=24,
+            base_energy=base_energy,
+            amplitude=0.11,
+            pacing=daypart["pacing"],
+        )
+        target_valence = (
+            0.75 * dna["avg_valence"] + 0.25 * daypart["target_valence"]
+            if dna["avg_valence"] is not None
+            else daypart["target_valence"]
+        )
+
         scored: List[tuple[float, Track]] = []
         for t in playable:
             score = 1.0
@@ -372,11 +400,22 @@ class StationSchedule:
                 # Negative DNA training: downrank artists whose tracks were blocked
                 score -= 2.2
 
-            # Energy & Valence DNA match
-            if dna["avg_energy"] is not None and t.energy is not None:
-                score += max(0.0, 1.5 - abs(dna["avg_energy"] - t.energy) * 2.5)
-            if dna["avg_valence"] is not None and t.valence is not None:
-                score += max(0.0, 1.5 - abs(dna["avg_valence"] - t.valence) * 2.5)
+            # Energy & Valence DNA + Daypart Wave match
+            if t.energy is not None:
+                score += max(0.0, 1.5 - abs(wave_energy - t.energy) * 2.4)
+                # Smooth energy step protection from previous track
+                if self.last_energy is not None:
+                    e_jump = abs(self.last_energy - t.energy)
+                    if e_jump > 0.32:
+                        score -= min(1.2, (e_jump - 0.32) * 3.0)
+            if t.valence is not None:
+                score += max(0.0, 1.3 - abs(target_valence - t.valence) * 2.2)
+
+            # Loudness jump protection
+            if self.last_lufs is not None and t.loudness_lufs is not None:
+                lufs_jump = abs(self.last_lufs - t.loudness_lufs)
+                if lufs_jump > 6.5:
+                    score -= min(0.8, (lufs_jump - 6.5) * 0.12)
 
             # Negative DNA acoustic repulsion (only if closer to blocked profile than seed profile)
             if neg.get("avg_energy") is not None and t.energy is not None:
@@ -421,6 +460,11 @@ class StationSchedule:
             self.last_bpm = chosen.bpm
         if chosen.camelot_key:
             self.last_camelot = chosen.camelot_key
+        if chosen.energy is not None:
+            self.last_energy = chosen.energy
+        if chosen.loudness_lufs is not None:
+            self.last_lufs = chosen.loudness_lufs
+        self.slot_counter += 1
         return chosen
 
     def invalidate_upcoming(

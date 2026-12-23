@@ -47,7 +47,15 @@ export function speakDjAnnouncement(text: string, onStart?: () => void, onEnd?: 
   window.speechSynthesis.speak(utterance);
 }
 
-export function generateDjIntro(nextTitle: string, nextArtist: string): string {
+export function generateDjIntro(nextTitle: string, nextArtist: string, personalNote?: string | null): string {
+  if (personalNote && personalNote.trim()) {
+    const personalIntros = [
+      `${personalNote.trim()}. Jetzt läuft ${nextTitle} von ${nextArtist}.`,
+      `Für dein persönliches Radio: ${personalNote.trim()} – hier kommt ${nextTitle} von ${nextArtist}.`,
+      `Gleich für dich: ${nextTitle} von ${nextArtist}. ${personalNote.trim()}.`,
+    ];
+    return personalIntros[Math.floor(Math.random() * personalIntros.length)];
+  }
   const intros = [
     `Hier ist DJFantastix! Als nächstes spielt für dich ${nextTitle} von ${nextArtist}. Geniess die Musik!`,
     `MiaMusica Radio mit DJFantastix am Start! Jetzt am Start: ${nextTitle} von ${nextArtist}!`,
